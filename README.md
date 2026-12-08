@@ -58,6 +58,6 @@ last character, sound setting. To store elsewhere (e.g. the CrazyGames SDK data 
 
 ## Controls
 
-- Keyboard: WASD move, arrows attack, E or Space bomb, P or Esc pause.
-- Touch: left stick moves, right stick attacks, bomb button. In full screen the sticks float under the thumbs.
+- Keyboard: WASD move, arrows attack, E or Space flare, P or Esc pause.
+- Touch: left stick moves, right stick attacks, flare button. In full screen the sticks float under the thumbs.
 - New input methods (e.g. a gamepad) only need to write into `Input.sticks`.
