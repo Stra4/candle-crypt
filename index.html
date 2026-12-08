@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candle Crypt</title>
+<meta name="claude:search" content="A small roguelike action game for the browser, a twin-stick shooter set in rooms. You play a candle that throws sparks and bombs: clear rooms of bats, slimes, spiders, skulls and ghosts, find gold and silver keys for locked doors and chests, blow open secret rooms, spend coins in a shop and defeat a stone warden to go a floor deeper. Dark crypt lit by candlelight, keyboard or touch joysticks, with a landscape full-screen mode.">
+<link rel="preload" href="fonts/alegreya-sc-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div><h1>Candle Crypt</h1><p>Test build 8 · ready for ads and mobile</p></div>
+  <div class="ctl"><button class="btn" id="fsb">Full screen</button><button class="btn" id="pz">Pause</button><button class="btn" id="snd">Sound: on</button></div>
+</header>
+
+<section class="stage">
+  <div class="screen">
+    <canvas id="cv" width="720" height="432" aria-label="Game screen"></canvas>
+    <div class="ov" id="ov">
+      <h2>Candle Crypt</h2>
+      <p class="story">The sun is dying. You are the last flame. Descend to the heart of the world and rekindle it.</p>
+      <div class="pick"><button class="arr" data-a="prev" aria-label="Previous character">&lsaquo;</button><div class="card"><canvas id="pc" width="72" height="72"></canvas><div><b id="cn">Candle</b><p id="cd"></p><div class="stats" id="cs"></div></div></div><button class="arr" data-a="next" aria-label="Next character">&rsaquo;</button></div>
+      <p class="keys">WASD: move · Arrows: attack · E or Space: bomb · P: pause · A/D here: change character</p>
+      <p class="tk" style="font-size:13px;color:var(--dim)">Left stick: move · Right stick: attack · Bomb button: bomb</p>
+      <div class="row"><button class="btn main" data-a="start">Play</button><button class="btn" data-a="fsplay">Play full screen</button></div>
+    </div>
+  </div>
+  <div class="pad" id="padL"><div class="base"><div class="knob"></div></div><span>Move</span></div>
+  <div class="bw"><button id="bomb" aria-label="Bomb"><i></i></button><span>Bomb</span></div>
+  <div class="pad" id="padR"><div class="base"><div class="knob"></div></div><span>Sparks</span></div>
+  <button id="bombF" aria-label="Bomb"><i></i></button>
+  <div class="fsbar"><button class="btn" id="fsx">Exit</button><button class="btn" id="pz2">Pause</button></div>
+  <div class="rot"><div class="phone"></div><b>Turn your phone sideways</b><p>Full screen plays in landscape for a bigger view.</p><button class="btn" id="fsx2">Exit full screen</button></div>
+</section>
+
+<section class="guide">
+  <div><h3>Characters</h3><ul><li><b>Candle</b>: balanced, medium-range sparks.</li><li><b>Tallow</b>: huge close-range swing that also swats away shots; 4 hearts, slower.</li><li><b>Match</b>: 1 heart, very fast, rapid fire.</li><li><b>Lantern</b>: 4 hearts, slowest, heavy hitting sparks, 3 bombs.</li><li><b>Tealight</b>: tiny hitbox, weak homing sparks, 2 hearts.</li></ul></div>
+  <div><h3>The descent</h3><ul>
+    <li><b>Goal</b>: the sun is dying. Reach floor 10, the heart of the world, and defeat <b>The Devourer</b> to rekindle it.</li>
+    <li><b>Light</b>: rooms are dark and your light shrinks as you lose health. Hit wall sconces with a spark, a swing or a bomb to light them. A <b>Gloom</b> (floor 3+) swallows light around it.</li>
+    <li>Every floor takes you deeper: <b>The Crypt</b>, <b>The Caverns</b>, <b>Crystal Depths</b>, <b>Magma Veins</b>, then <b>The Core</b>. Lava pools burn; step around them.</li>
+    <li>Each floor has a gold lock, a silver lock or both, on a door or a chest. Their keys appear when you clear certain rooms, and the shop sometimes sells them.</li>
+    <li>Coins are scarce and vary per floor. Cracked wall? Bomb it for a secret room.</li></ul></div>
+  <div><h3>Enemies</h3><ul><li><b>Bat, Slime, Spider, Skull</b> from the start.</li><li><b>Ghost</b> from floor 2, <b>Beetle</b> (charges in straight lines) from 3, <b>Eye</b> (8-way bursts) from 4, <b>Frost Wisp</b> (circles you) from 5.</li><li>From floor 3, glowing red <b>champions</b> have double health.</li><li>Enemies get tougher and more numerous every floor.</li></ul></div>
+  <div><h3>Bosses</h3><ul><li><b>The Warden</b>: rings, bursts and charges.</li><li><b>Brood Mother</b> (floor 2+): calls her spiders and pounces.</li><li><b>The Wraith</b> (floor 3+): spiral streams and teleports.</li><li><b>Molten Heart</b> (floor 4+): bounces around spinning fire.</li><li><b>Twin Wardens</b> (3+) and boss pairs (6+). Every boss drops an item.</li></ul></div>
+</section>
+</div>
+
+<!-- Order matters: helpers first, the game last. Each file is plain JavaScript, no libraries. -->
+<script src="js/storage.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ads.js"></script>
+<script src="js/input.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

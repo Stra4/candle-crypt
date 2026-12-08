@@ -1,0 +1,91 @@
+/* Candle Crypt — all styles. Fonts are bundled locally (no external requests). */
+@font-face{font-family:"Alegreya SC";src:url("../fonts/alegreya-sc-latin-700-normal.woff2") format("woff2");font-weight:700 800;font-style:normal;font-display:swap}
+/* VOICE: dark, playful, warm
+   IDEA: an arcade cabinet carved into crypt stone
+   PICTURE: the game itself, lit by the candle's flame
+   COLOUR+TYPE: purple-black stone, amber flame, violet magic · Alegreya SC (bundled, OFL) + system UI font
+   LAYOUT: small title, game screen, touch sticks, short guide; full screen = game only */
+:root{color-scheme:dark;--bg:#120b14;--ink:#efe3d0;--dim:#a8949c;--amber:#ffb12e;--line:#3d2d40}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#2b1a2d 0%,var(--bg) 62%) var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.btn{font-family:"Alegreya SC",Georgia,serif}
+.wrap{max-width:980px;margin:0 auto;padding:16px max(3vw,10px) 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.top h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;color:var(--amber);text-wrap:balance}
+.top p{margin:2px 0 0;color:var(--dim);font-size:14px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid #5a4253;background:#24172a;color:var(--ink);font-size:17px;padding:0 16px;min-height:44px;border-radius:10px;cursor:pointer}
+.btn:hover{border-color:var(--amber)}.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.btn.main{background:var(--amber);color:#2a1606;border-color:var(--amber);font-size:20px;padding:0 28px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"g g g" "l b r";gap:10px;align-items:center}
+.screen{grid-area:g;position:relative;aspect-ratio:5/3;border-radius:14px;overflow:hidden;border:3px solid #3d2a3a;box-shadow:0 0 0 6px #1b111d,0 20px 60px rgba(0,0,0,.6),0 0 90px rgba(255,140,40,.08);background:#0b060d}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:16px;background:rgba(10,5,12,.8)}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font-size:clamp(26px,5vw,46px);line-height:1.05;color:var(--amber)}
+.ov p{margin:0;max-width:48ch;color:#d8c8bd;font-size:15px}
+.ov .keys{font-size:13px;color:var(--dim)}
+.ov .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ov .story{font-size:14px;font-style:italic;color:#d8c8bd;margin-top:-4px}
+.pick{display:flex;align-items:center;gap:8px;width:min(100%,470px)}
+.arr{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #5a4253;background:#24172a;color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
+.arr:hover{border-color:var(--amber)}.arr:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.card{flex:1;display:flex;gap:10px;align-items:center;background:rgba(36,23,42,.75);border:1px solid #5a4253;border-radius:12px;padding:8px 10px;text-align:left}
+#pc{width:72px;height:72px;flex:none}
+.card b{font-family:"Alegreya SC",Georgia,serif;font-size:21px;color:var(--amber);display:block;line-height:1.1}
+.ov .card p{margin:2px 0 5px;font-size:13px;line-height:1.35;color:#d8c8bd;max-width:none}
+.stats{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:12px;color:var(--dim)}
+.stats span{white-space:nowrap;display:flex;align-items:center;gap:2px}.stats span em{font-style:normal;min-width:4.4em}
+.stats i{display:inline-block;flex:none;width:8px;height:8px;border-radius:2px;background:#4a3546}.stats i.on{background:var(--amber)}
+@media (max-width:560px),(max-height:330px){.ov{gap:6px;padding:6px}.ov h2{font-size:22px}.ov .card p{display:none}.stats{grid-template-columns:auto;gap:0;font-size:11px}.ov .tk,.ov .story{display:none!important}.stats i{width:7px;height:7px}.card{padding:5px 8px}#pc{width:56px;height:56px}.ov p.intro{display:none}.ov .btn{min-height:44px;font-size:16px;padding:0 14px}}
+.pad{display:none;touch-action:none;user-select:none;-webkit-user-select:none;flex-direction:column;align-items:center;gap:4px;padding:4px 0}
+.pad span,.bw span{font-size:13px;color:var(--dim)}
+.base{width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,#2a1d2c,#170e19);border:2px solid #4a3546;display:grid;place-items:center}
+.knob{width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e9c9ff,#7d4bb0);box-shadow:0 0 16px rgba(170,110,255,.4);pointer-events:none}
+#padR .knob{background:radial-gradient(circle at 35% 30%,#ffe9a8,#e0741a);box-shadow:0 0 18px rgba(255,170,60,.5)}
+#padL{grid-area:l}#padR{grid-area:r}
+.bw{grid-area:b;display:none;flex-direction:column;align-items:center;gap:4px;touch-action:none;user-select:none;-webkit-user-select:none}
+#bomb{width:70px;height:70px;border-radius:50%;border:2px solid #6a5060;background:radial-gradient(circle at 38% 32%,#5a5466,#1c1820);display:grid;place-items:center;cursor:pointer}
+#bomb:active{transform:scale(.94)}
+#bomb i{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#777,#222);position:relative}
+#bomb i::after{content:"";position:absolute;width:4px;height:10px;background:#ffb12e;top:-9px;left:16px;border-radius:2px;transform:rotate(20deg)}
+.tk{display:none}
+.fsbar{display:none;position:fixed;top:8px;left:8px;z-index:12;gap:6px}
+.fsbar .btn{min-height:40px;font-size:15px;padding:0 12px;background:rgba(36,23,42,.85)}
+.rot{display:none}
+@media (pointer:coarse){.pad,.bw{display:flex}.ov .keys{display:none}.tk{display:block}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ .wrap{padding-top:6px}.top{display:none}
+ .stage{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"l g r" "l g b"}
+ .screen{height:88vh;width:auto;max-width:100%;justify-self:center}.base{width:116px;height:116px}}
+/* full screen: game fills the whole display, sticks float over it */
+body.fs{overflow:hidden}
+body.fs .top,body.fs .guide{display:none}
+body.fs .wrap{padding:0;max-width:none}
+body.fs .fsbar{display:flex}
+body.fs .stage{position:fixed;inset:0;z-index:10;background:#07040a;display:block}
+body.fs .screen{position:absolute;inset:0;width:100%;height:100%;max-width:none;justify-self:stretch;align-self:stretch;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+body.fs .pad,body.fs .bw{display:none!important}
+.fsbar{opacity:.85;flex-direction:column;left:max(8px,env(safe-area-inset-left))}.fsbar .btn{min-width:72px;min-height:40px}
+#bombF{display:none;position:fixed;right:max(16px,env(safe-area-inset-right));top:30%;z-index:12;width:66px;height:66px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(30,22,36,.45);place-items:center;touch-action:none;cursor:pointer}
+#bombF i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#888,#222);position:relative}
+#bombF i::after{content:"";position:absolute;width:4px;height:10px;background:#ffb12e;top:-9px;left:15px;border-radius:2px;transform:rotate(20deg)}
+#bombF:active{transform:scale(.92)}
+@media (pointer:coarse){body.fs #bombF{display:grid}}
+@media (pointer:coarse) and (orientation:portrait){
+ body.fs .rot{display:flex;position:fixed;inset:0;z-index:20;background:#0b060d;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+ .rot b{font-family:"Alegreya SC",Georgia,serif;font-size:30px;color:var(--amber);line-height:1.1}
+ .rot p{margin:0;color:var(--dim);max-width:30ch}
+ .phone{width:46px;height:78px;border:4px solid var(--ink);border-radius:9px;animation:turn 2s ease-in-out infinite}
+ @keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px;margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
+.guide h3{margin:0 0 6px;font-size:21px;color:var(--amber);line-height:1.1}
+.guide p,.guide li{font-size:15px;color:#d6c7bc;margin:0}
+.guide ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.guide b{color:var(--ink)}
+/* placeholder ad (test mode only, see js/ads.js) */
+.adfake{position:fixed;inset:0;z-index:100;background:rgba(5,2,8,.92);display:grid;place-items:center;font-family:system-ui,sans-serif;color:#efe3d0}
+.adfake div{display:grid;gap:8px;justify-items:center;padding:24px 30px;border:1px dashed #6a5060;border-radius:14px;background:#1b111d;min-width:240px}
+.adfake b{font-family:"Alegreya SC",Georgia,serif;font-size:26px;color:#ffb12e}.adfake span{font-size:14px;color:#a8949c}
+.adfake i{display:block;height:6px;width:0;background:#ffb12e;border-radius:3px;justify-self:start;transition:width .1s linear}

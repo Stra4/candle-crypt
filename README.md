@@ -1,2 +1,63 @@
-# candle-crypt
-Candle Crypt - a small roguelike for the browser
+# Candle Crypt
+
+A small roguelike for the browser. Plain HTML, CSS and JavaScript: no libraries, no build step, no external requests.
+
+## Files
+
+```
+index.html                 page markup, loads the files below in order
+css/style.css              all styles (bundled font, no Google Fonts call)
+fonts/                     Alegreya SC 700 (SIL Open Font License, see OFL-Alegreya-SC.txt)
+js/storage.js   Save       progress + settings in ONE localStorage record: "candlecrypt.save.v1"
+js/audio.js     Sound      synthesized sound effects; player mute + forced silence during ads
+js/ads.js       Ads        the only file that talks to an ad platform
+js/input.js     Input      keyboard + touch (two virtual joysticks), as move()/aim() + actions
+js/game.js                 the game itself; uses only the four objects above
+```
+
+Everything in the game (graphics, sounds, names, story) is original: graphics are drawn in code,
+sounds are generated in code, and the only third-party asset is the OFL-licensed font.
+
+## Running locally
+
+Open `index.html` directly, or serve the folder (needed for some browsers):
+
+```
+python3 -m http.server 8000      # then open http://localhost:8000
+```
+
+## Ads
+
+The game calls only:
+
+| Call | When |
+|---|---|
+| `Ads.showInterstitial(done)` | after a game over, when the player picks "Try again" or "Change character" |
+| `Ads.showRewardedAd(onReward, onFail)` | "Watch an ad to continue", once per run |
+| `Ads.gameplayStart()` / `Ads.gameplayStop()` | sent automatically whenever play starts or stops (pause, menus, ads, game over) |
+| `Ads.happytime()` | on winning a run |
+
+While an ad plays, `Ads` calls the game's `onPause` (game frozen, input cleared, sound suspended)
+and `onResume` afterwards. A rewarded ad that fails gives no reward; the player sees a short note instead.
+
+`js/ads.js` → `CONFIG`:
+
+- `provider: 'none'` — no real ads. Currently `simulate: false`: nothing ad-like appears, "Try again" starts straight away and the continue button is hidden.
+- URL switch for testing the ad flow: `?ads=test` shows a short "Ad placeholder" and the continue button.
+- `provider: 'crazygames'` — skeleton for the CrazyGames HTML5 SDK v3. To finish it:
+  1. add `<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>` before `js/ads.js` in `index.html`
+  2. in `providers.crazygames.init` return `window.CrazyGames.SDK.init()`
+  3. check the method names against docs.crazygames.com, set `CONFIG.provider = 'crazygames'`, test with their QA tool.
+- Android later: add a `capacitor` provider with the same `init / available / request / gameplayStart...` shape.
+
+## Saving
+
+`Save.get / Save.set / Save.getSetting / Save.setSetting`. Data: best floor, wins, best time,
+last character, sound setting. To store elsewhere (e.g. the CrazyGames SDK data module), replace
+`Save.backend` with any object that has `getItem(key)` and `setItem(key, value)`.
+
+## Controls
+
+- Keyboard: WASD move, arrows attack, E or Space bomb, P or Esc pause.
+- Touch: left stick moves, right stick attacks, bomb button. In full screen the sticks float under the thumbs.
+- New input methods (e.g. a gamepad) only need to write into `Input.sticks`.
