@@ -20,7 +20,7 @@ const BIOMES=[
  {n:'The Core',from:9,wall:[20,55,13],floor:['#7c3a14','#381306'],rock:[16,28,22],bg:'#190602',dark:'22,6,0',da:.55,deco:'core'}];
 const FINAL=10;const NIGHT={'The Crypt':.93,'The Caverns':.94,'Crystal Depths':.9,'Magma Veins':.87,'The Core':.76};
 const biome=()=>{let b=BIOMES[0];for(const x of BIOMES)if(floorN>=x.from)b=x;return b};
-const BOSS={devourer:{n:'The Hollow Wick',d:'What you become if your flame goes out',hp:2300,r:44},eclipse:{n:'The Eclipse',d:'A black sun that opens its eye only to strike',hp:110,r:44},moth:{n:'The Moth Queen',d:'Drawn to the last flame',hp:200,r:40},warden:{n:'The Warden',d:'Stone guardian of the crypt',hp:60,r:38},brood:{n:'Brood Mother',d:'Her children are never far away',hp:70,r:34},wraith:{n:'The Wraith',d:'It drifts between the walls',hp:65,r:32},molten:{n:'Molten Heart',d:'A shard of the burning core',hp:90,r:34}};
+const BOSS={devourer:{n:'The Hollow Wick',d:'What you become if your flame goes out',hp:420,r:44},eclipse:{n:'The Eclipse',d:'A black sun that opens its eye only to strike',hp:110,r:44},moth:{n:'The Moth Queen',d:'Drawn to the last flame',hp:100,r:40},warden:{n:'The Warden',d:'Stone guardian of the crypt',hp:60,r:38},brood:{n:'Brood Mother',d:'Her children are never far away',hp:70,r:34},wraith:{n:'The Wraith',d:'It drifts between the walls',hp:65,r:32},molten:{n:'Molten Heart',d:'A shard of the burning core',hp:90,r:34}};
 function bossFor(f){if(f>=FINAL)return 'devourer';if(f===FINAL-1)return 'moth';if(f===FINAL-2)return 'eclipse';let pool=['warden'];if(f>=2)pool=['warden','brood'];if(f>=3)pool=['brood','wraith','twin'];if(f>=4)pool=['wraith','twin','molten','brood'];if(f>=6)pool=['twin','molten','wraith','brood','duo','duo'];return pick(pool)}
 const KCOL={gold:'#ffc83a',silver:'#d3dbe3'},KNAME={gold:'gold',silver:'silver'};
 // wax seals replace keys: melt them with embers. 'gold' = great seal, 'silver' = seal
@@ -193,13 +193,22 @@ function go(d){const nb=cur.doors[d];cur=nb;tears=[];eb=[];booms=[];
  if(!nb.spawned){nb.spawned=true;if(nb.type==='normal')spawnRoom(nb);
   if(nb.type==='boss'){spawnBoss(nb);snd(90,0.8,'sawtooth',0.06)}}
  if(nb.type!=='boss'&&!(banner&&banner.l>0))roomTips(nb);saveRun()}
-function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=(1+0.35*(floorN-1))*(1.6+0.4*floorN);const e={type:'boss',kind,x,y,t:rnd(0,6),flash:0,wake:0.9,vx:0,vy:0,n:0,r:mul<1?Math.round(B.r*0.8):B.r,hp:B.hp*s*mul,ac:1.6,ch:0,wind:0,sp:0,ph:2,app:0};
+function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=1+0.35*(floorN-1);const e={type:'boss',kind,x,y,t:rnd(0,6),flash:0,wake:0.9,vx:0,vy:0,n:0,r:mul<1?Math.round(B.r*0.8):B.r,hp:B.hp*s*mul,ac:1.6,ch:0,wind:0,sp:0,ph:2,app:0};
  if(kind==='devourer'){e.hp=B.hp;e.phase=1;e.st=0;e.relit=0}
  e.mhp=e.hp;if(kind==='molten'){const a=rnd(0.5,1.1)+Math.PI*ri(0,1);e.vx=Math.cos(a)*110;e.vy=Math.sin(a)*110}return e}
+/* Boss health is set from the player's real damage when they walk in, aimed at a fight length.
+   Build 18's health is the floor: a boss is never weaker than it used to be. */
+function playerDPS(){const shots=P.melee?1:P.multi>=5?1+4*0.8:P.multi===3?1+2*0.85:P.multi===2?1.9:1;
+ let d=P.dmg*(P.sun?1.25:1)*shots/P.rate;if(P.burn)d+=(0.6+P.dmg*0.15)*2*0.8;if(P.moths)d+=P.moths*1.5;return d}
+const BOSS_HIT=0.6; // share of damage an average player actually lands on a boss
+function bossTime(k){if(k==='devourer')return 22.5; // per life; it has two
+ if(floorN<=1)return 11;if(k==='moth')return 32;if(k==='eclipse')return 18; // its closed eye shrugs off most hits, so it needs less health for the same fight
+ return 20+(Math.min(floorN,7)-2)*2}
 function spawnBoss(r){const k=r.boss;let list;
  if(k==='twin')list=[mkBoss('warden',CX-110,CY-20,0.6),mkBoss('warden',CX+110,CY-20,0.6)];
  else if(k==='duo')list=[mkBoss(r.duo[0],CX-110,CY-20,0.6),mkBoss(r.duo[1],CX+110,CY-20,0.6)];
  else list=[mkBoss(k,CX,k==='devourer'?CY-40:CY-20)];
+ const want=playerDPS()*BOSS_HIT*bossTime(list[0].kind)*(list.length>1?1.15:1)/list.length;for(const e of list){e.hp=Math.max(e.hp,want);e.mhp=e.hp}
  r.en.push(...list);r.bossMax=list.reduce((a,e)=>a+e.mhp,0);r.bossName=k==='twin'?'Twin Wardens':list.map(e=>BOSS[e.kind].n).join(' & ');
  banner={t:r.bossName,d:list.length>1?'Two of them this time':BOSS[k].d,l:2.6}}
 function tip(id,t,d){const seen=Save.get('tips')||[];if(seen.includes(id))return false;seen.push(id);Save.set('tips',seen);banner={t,d,l:3.6};return true}
@@ -292,7 +301,7 @@ function mothAI(e,dt,ux,uy,rage){
   if(p===0)for(let i=0;i<14;i++)shoot(e.x,e.y,i*0.449+e.t,90+floorN*6,'#e8dcb8');
   else if(p===1){if(rage&&cur.en.filter(o=>o.type==='bat'&&!o.dead).length<4){for(const sd of[-1,1]){const b=mk('bat',e.x+sd*40,e.y);b.wake=0.3;cur.en.push(b)}snd(300,0.2,'sine',0.04)}
    else{const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.25,170,'#d9c9ff')}}
-  else e.wind=0.6}}
+  else e.wind=floorN<=2?0.9:0.65}}
 function brood(e,dt,ux,uy,rage){
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.vx=ux*380;e.vy=uy*380;e.ch=0.55;snd(120,0.25,'square',0.05)}return}
  if(e.ch>0){e.ch-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;return}
@@ -300,7 +309,7 @@ function brood(e,dt,ux,uy,rage){
  if(e.ac<=0){e.n++;e.ac=(rage?1.6:2.2)-Math.min(0.5,(floorN-1)*0.08);const p=e.n%3;
   if(p===0){if(cur.en.filter(o=>o.type==='spider'&&!o.dead).length<6)for(const s of[-1,1]){const k=mk('spider',e.x+s*30,e.y+24);k.wake=0.3;cur.en.push(k)}snd(260,0.2,'sine',0.04)}
   else if(p===1){const a=Math.atan2(uy,ux),n=rage?5:3;for(let i=0;i<n;i++)shoot(e.x,e.y,a+(i-(n-1)/2)*0.22,170+floorN*10,'#efeaf5')}
-  else e.wind=0.45}}
+  else e.wind=floorN<=2?0.75:0.5}}
 function wraith(e,dt,ux,uy,rage){e.ph-=dt;
  if(!e.mode){e.x+=ux*40*dt;e.y+=uy*40*dt;e.ac-=dt;
   if(e.ac<=0){e.ac=rage?0.09:0.13;e.sp+=0.37;for(const o of rage?[0,2.094,4.189]:[0,Math.PI])shoot(e.x,e.y,e.sp+o,125+floorN*8)}
@@ -319,7 +328,7 @@ function warden(e,dt,ux,uy){
  if(e.ac<=0){e.n++;const rage=e.hp<e.mhp/2;e.ac=(rage?1.5:2.1)-Math.min(0.5,(floorN-1)*0.12);const p=e.n%3;
   if(p===0)ring(e,rage?16:12);
   else if(p===1){const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.18,190+floorN*10)}
-  else e.wind=0.55}}
+  else e.wind=floorN<=2?0.95:0.6}}
 function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();return}}
  const mv=Input.move(),av=Input.aim();let mx=mv.x,my=mv.y;const ax=av.x,ay=av.y,am=av.m;
  const locked=cur.en.length>0,open=d=>cur.doors[d]&&!locked&&!cur.lk[d]&&!cur.hid[d],r=P.r;
@@ -377,8 +386,8 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
     if(e.cool<=0&&d<330&&(Math.abs(dx)<16||Math.abs(dy)<16)){const sp=300+floorN*12;e.vs=sp;if(Math.abs(dx)<16){e.vx=0;e.vy=Math.sign(dy)*sp}else{e.vy=0;e.vx=Math.sign(dx)*sp}e.ch=1.2;e.cool=1.4;snd(240,0.15,'square',0.03)}}}
   else if(e.type==='eye'){e.x+=Math.cos(e.t*0.5)*18*dt;e.y+=Math.sin(e.t*0.4)*18*dt;e.st-=dt;
    if(e.st<=0){e.st=rnd(2.6,3.4)-Math.min(0.8,floorN*0.06);for(let i=0;i<8;i++)shoot(e.x,e.y,i*Math.PI/4+e.t,130+floorN*8);snd(300,0.15,'sine',0.035)}}
-  else if(e.type==='wisp'){e.oa+=1.1*dt;const tx=P.x+Math.cos(e.oa)*170,ty=P.y+Math.sin(e.oa)*170,qx=tx-e.x,qy=ty-e.y,qd=Math.hypot(qx,qy)||1,v=Math.min(qd*3,130);e.x+=qx/qd*v*dt;e.y+=qy/qd*v*dt;e.st-=dt;
-   if(e.st<=0){e.st=rnd(2.4,3.2);const a=Math.atan2(dy,dx);for(let i=-1;i<=1;i++)shoot(e.x,e.y,a+i*0.22,140+floorN*6,'#7ae0ff')}}
+  else if(e.type==='wisp'){e.oa+=1.2*dt;const tx=P.x+Math.cos(e.oa)*155,ty=P.y+Math.sin(e.oa)*155,qx=tx-e.x,qy=ty-e.y,qd=Math.hypot(qx,qy)||1,v=Math.min(qd*3,130);e.x+=qx/qd*v*dt;e.y+=qy/qd*v*dt;e.st-=dt;
+   if(e.st<=0){e.st=rnd(2,2.6);const a=Math.atan2(dy,dx);for(let i=-1;i<=1;i++)shoot(e.x,e.y,a+i*0.22,155+floorN*7,'#7ae0ff')}}
   else if(e.type==='snuffer'){const lit=cur.sconces.filter(q=>q.lit);
    if(lit.length){let q=lit[0],qd=1e9;for(const o of lit){const dd=Math.hypot(o.x-e.x,o.y-e.y);if(dd<qd){qd=dd;q=o}}
     const tx=lim(q.x,T+e.r,W-T-e.r),ty=lim(q.y+10,T+e.r,H-T-e.r),gx=tx-e.x,gy=ty-e.y,gd=Math.hypot(gx,gy)||1;
@@ -393,7 +402,7 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
   else bossAI(e,dt,ux,uy);
   for(const k of cur.rocks)if(k.wall||!['bat','ghost','wisp','eye'].includes(e.type))pushOut(e,k);
   e.x=lim(e.x,T+e.r,W-T-e.r);e.y=lim(e.y,T+e.r,H-T-e.r);
-  if(d<e.r+P.r*0.8&&!(e.app>0))hurt(e.type==='boss'?2:1)}
+  if(d<e.r+P.r*0.8&&!(e.app>0))hurt(e.type==='boss'?(floorN<=2?1:2):1)}
  P.flareCd=Math.max(0,P.flareCd-dt);for(const b of cur.bombs){if(b.fly>0)b.fly-=dt;b.t-=dt;if(b.t<=0){b.dead=1;explode(b)}}cur.bombs=cur.bombs.filter(b=>!b.dead);
  cur.en=cur.en.filter(e=>!e.dead);
  if(P.moths){P.mothA=(P.mothA||0)+3*dt;for(let i=0;i<P.moths;i++){const a=P.mothA+i*Math.PI,qx=P.x+Math.cos(a)*34,qy=P.y-6+Math.sin(a)*34;
@@ -686,7 +695,10 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  for(const k of cur.spikes)if(spikeState(k)===1&&spikeVis(k)>0.05){ctx.globalAlpha=0.6*spikeVis(k);ctx.strokeStyle='#ff6a3a';ctx.lineWidth=1.5;ctx.strokeRect(k.x+6,k.y+6,T-12,T-12);ctx.globalAlpha=1}
  for(const b of cur.bombs){const R=P.blast?125:90;ctx.setLineDash([6,7]);ctx.strokeStyle=`rgba(255,120,60,${b.fly>0?0:0.25+0.3*(1-b.t)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,R,0,7);ctx.stroke();ctx.setLineDash([])}
  for(const b of eb)glowDot(b.x,b.y,b.r,b.c||'#d59bff',b.c?b.c+'4d':'rgba(160,80,255,.3)')}
-function drawBoss(e){if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
+function drawBoss(e){if(e.wind>0){const a=Math.atan2(P.y-e.y,P.x-e.x),len=Math.min(260,Math.hypot(P.x-e.x,P.y-e.y)+30),pu=0.35+0.3*Math.sin(now*24);
+  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.fillStyle=`rgba(255,70,60,${pu*0.45})`;ctx.fillRect(e.r*0.6,-e.r*0.55,len-e.r*0.6,e.r*1.1);
+  ctx.fillStyle=`rgba(255,120,90,${pu+0.2})`;ctx.beginPath();ctx.moveTo(len+14,0);ctx.lineTo(len-8,-16);ctx.lineTo(len-8,16);ctx.closePath();ctx.fill();ctx.restore()}
+ if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
  if(e.kind==='warden'){const k=e.r/38;shadow(x,y+36*k,36*k);ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   ctx.fillStyle='#4f4856';rr(-46,-6,14,26,6);ctx.fill();rr(32,-6,14,26,6);ctx.fill();
   ctx.fillStyle=mad?'#7a5660':'#6e6676';rr(-34,-34,68,66,14);ctx.fill();ctx.fillStyle='#8a8290';rr(-28,-30,56,14,7);ctx.fill();
