@@ -48,13 +48,23 @@ const ITEMS=[
  {n:'Blood Wax',d:'Every 12 kills restore a little wax',c:'#c2283c',f:p=>p.leech=true},
  {n:'Sunshard',d:'Up to +50% damage the more torches are lit',c:'#fff2a8',f:p=>p.sun=true},
  {n:'Lantern Glass',d:'Your light reaches much further',c:'#ffd36a',f:p=>p.light*=1.35},
+ // light items: they play with torches, darkness and the creatures that live in it
+ {n:'Kindling',d:'Torches light up as you walk past them',c:'#ffa63e',f:p=>p.kindle=true},
+ {n:'Shadow Eater',d:'Hurt Shades even in the dark, at half damage',c:'#8a6ad8',f:p=>p.shadowEat=true},
+ {n:'Iron Snuffer Cap',d:'Your torches can no longer be put out',c:'#9aa0aa',f:p=>p.capped=true},
+ {n:'Night Eyes',d:'See the outlines of enemies in the dark',c:'#b8a8ff',f:p=>p.nightEyes=true},
+ {n:'Torch Bearer',d:'Lighting a torch gives +40% damage for 6 seconds',c:'#ffcf5a',f:p=>p.bearer=true},
+ {n:'Ember Heart',d:'At your last wax, your light burns at its brightest',c:'#ff5a3a',f:p=>p.emberHeart=true},
  // trade-offs: something good, something bad
  {n:'Heavy Wax',t:1,d:'Damage ++ · Fire rate -- · Shot speed -',c:'#b07a40',f:p=>{p.dmg*=1.6;p.rate*=1.45;p.ts*=0.85}},
  {n:'Thin Wick',t:1,d:'Fire rate ++ · Damage --',c:'#f0e0b0',f:p=>{p.rate=Math.max(0.1,p.rate*0.6);p.dmg*=0.7}},
  {n:'Close Flame',t:1,d:'Damage ++ · Range --',c:'#ff3b3b',f:p=>{p.dmg*=1.8;p.range*=0.5}},
  {n:'Scatter Wick',t:1,d:'Five sparks per throw · Damage --',c:'#ffb870',f:p=>{p.multi=5;p.dmg*=0.55}},
  {n:'Glass Candle',t:1,d:'Damage x2 · Less wax',c:'#cfe6ff',f:p=>{p.dmg*=2;p.maxHp=Math.max(2,p.maxHp-2);p.hp=Math.min(p.hp,p.maxHp)}},
- {n:'Smoldering Core',t:1,d:'Damage + · Your light shrinks',c:'#8a3a22',f:p=>{p.dmg+=1.5;p.light*=0.7}}];
+ {n:'Smoldering Core',t:1,d:'Damage + · Your light shrinks',c:'#8a3a22',f:p=>{p.dmg+=1.5;p.light*=0.7}},
+ {n:'Dark Pact',t:1,d:'Damage ++ on enemies in the dark · Damage - in the light',c:'#3a2a5a',f:p=>p.pact=true},
+ {n:'Candle Stub',t:1,d:'+1 wax · Your light shrinks',c:'#e8d6b0',f:p=>{p.maxHp=Math.min(MAXHP,p.maxHp+2);p.hp=Math.min(p.maxHp,p.hp+2);p.light*=0.8}},
+ {n:'Smoke Wings',t:1,rare:1,d:'Float over traps and rocks · Your light shrinks',c:'#c8c0d0',f:p=>{p.fly=true;p.light*=0.8}}];
 // curses: only ever hidden inside an Unknown relic
 const CURSES=[
  {n:'Damp Wick',curse:1,d:'Range -',c:'#5a3f98',f:p=>p.range*=0.7},
@@ -86,15 +96,15 @@ const MAXHP=12;
 let spikeT=0,entry={x:CX,y:CY};const spikePer=()=>Math.max(1.6,3-0.15*floorN);
 // 0 = down, 1 = warning (tips showing), 2 = up and dangerous
 function spikeState(k){if(!k.timed)return 2;const per=spikePer(),u=(spikeT+k.ph)%per;return u>=per-0.9?2:u>=per-1.3?1:0} // hard cap: 6 hearts
-function nextItem(){const n=k=>taken.filter(t=>t===k).length;const pool=ITEMS.filter(i=>n(i.n)<(i.max||1)&&!(i.n==='Wax Reservoir'&&P&&P.maxHp>=MAXHP)&&!(P&&P.melee&&(i.noMelee||i.n==='Owl Eye'||i.n==='Piercing Flame'))&&!(P&&P.homing&&i.n==='Owl Eye'));return pool.length?pick(pool):null}
+function nextItem(rare){const n=k=>taken.filter(t=>t===k).length;const pool=ITEMS.filter(i=>(rare||!i.rare)&&n(i.n)<(i.max||1)&&!(i.n==='Candle Stub'&&P&&P.maxHp>=MAXHP)&&!(i.n==='Wax Reservoir'&&P&&P.maxHp>=MAXHP)&&!(P&&P.melee&&(i.noMelee||i.n==='Owl Eye'||i.n==='Piercing Flame'))&&!(P&&P.homing&&i.n==='Owl Eye'));return pool.length?pick(pool):null}
 // put an item on a pedestal, or ordinary loot once every item has been found
 function nextCurse(){const pool=CURSES.filter(i=>!taken.includes(i.n));return pool.length?pick(pool):null}
 // an Unknown relic: usually a normal item, sometimes a curse. You only find out by taking it.
 function placeMystery(r,x,y){let it=Math.random()<0.35?nextCurse():nextItem();if(!it)it=nextCurse()||nextItem();if(it)r.items.push({x,y,it,hidden:true});else addLoot(r)}
-const dmgNow=()=>{let d=P.dmg;if(P.sun&&cur&&cur.sconces.length)d*=1+0.5*cur.sconces.filter(q=>q.lit).length/cur.sconces.length;return d};
+const dmgNow=()=>{let d=P.dmg;if(P.tbT>0)d*=1.4;if(P.sun&&cur&&cur.sconces.length)d*=1+0.5*cur.sconces.filter(q=>q.lit).length/cur.sconces.length;return d};
 function placeItem(r,x,y,canChoose){if(canChoose&&Math.random()<1/7){const its=[];for(let i=0;i<3;i++){let it=null;for(let t=0;t<8&&!it;t++){const c=nextItem();if(c&&!its.includes(c))it=c}if(it)its.push(it)}
   if(its.length>=2){const g=Math.random();const xs=its.length===3?[x-90,x,x+90]:[x-50,x+50];its.forEach((it,i)=>r.items.push({x:xs[i],y,it,g}));return}}
- const it=nextItem();if(it)r.items.push({x,y,it});else{addLoot(r);addLoot(r)}}
+ const it=nextItem(true);if(it)r.items.push({x,y,it});else{addLoot(r);addLoot(r)}}
 /* Cave-shaped rooms: some floor tiles become solid wall. Row 3 and column 6 (the paths
    between the doors) always stay open, and any pocket the player could not reach is filled in. */
 function makeShape(r){const B=new Set(),add=(c,w)=>{if(c===6||w===3||c<0||c>12||w<0||w>6)return;B.add(c+','+w)};
@@ -199,7 +209,7 @@ function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=1+0.35*(floorN-1);const e={
 /* Boss health is set from the player's real damage when they walk in, aimed at a fight length.
    Build 18's health is the floor: a boss is never weaker than it used to be. */
 function playerDPS(){const shots=P.melee?1:P.multi>=5?1+4*0.8:P.multi===3?1+2*0.85:P.multi===2?1.9:1;
- let d=P.dmg*(P.sun?1.25:1)*shots/P.rate;if(P.burn)d+=(0.6+P.dmg*0.15)*2*0.8;if(P.moths)d+=P.moths*1.5;return d}
+ let d=P.dmg*(P.sun?1.25:1)*shots/P.rate;if(P.burn)d+=(0.6+P.dmg*0.15)*2*0.8;if(P.moths)d+=P.moths*1.5;if(P.pact)d*=1.3;if(P.bearer)d*=1.1;return d}
 const BOSS_HIT=0.6; // share of damage an average player actually lands on a boss
 /* Target fight length in seconds for floors 2-7. Testers can try other values with ?bosstime=12 in the address (default 8). */
 const MIDT=(()=>{try{const v=parseFloat(new URLSearchParams(location.search).get('bosstime'));return v>=3&&v<=60?v:8}catch(e){return 8}})();
@@ -241,7 +251,7 @@ function ring(e,n){for(let i=0;i<n;i++)shoot(e.x,e.y,i/n*Math.PI*2+e.t,140+floor
 function hint(t,d){if(hintCd>0)return;hintCd=2;banner={t,d,l:1.6};snd(200,0.15,'square',0.03)}
 function hurt(n){if(P.inv>0||state!=='play'||cur.won>0)return;P.hp-=n;P.inv=1;shake=0.3;snd(130,0.3,'sawtooth',0.07);puff(P.x,P.y,'#ff4d6d',10);if(P.hp<=0){P.hp=0;over()}}
 function kill(e){if(e.dead)return;
- if(e.kind==='devourer'&&!e.relit){e.relit=1;e.hp=e.mhp;e.inv=3;e.flash=0;eb=[];for(const q of cur.sconces)if(q.lit){q.lit=false;puff(q.x,q.y,'#5a3f98',14)}
+ if(e.kind==='devourer'&&!e.relit){e.relit=1;e.hp=e.mhp;e.inv=3;e.flash=0;eb=[];for(const q of cur.sconces)if(q.lit&&snuff(q))puff(q.x,q.y,'#5a3f98',14)
   cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');cur.pick.push({x:Math.min(W-T-40,Math.max(T+40,2*CX-e.x)),y:Math.min(H-T-40,Math.max(T+40,2*CY-e.y+60)),k:'half'});banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
  if(P.leech){P.kills++;if(P.kills%12===0&&P.hp<P.maxHp){P.hp++;puff(P.x,P.y,'#ff4d6d',10);snd(880,0.15,'sine',0.05)}}puff(e.x,e.y,ECOL[e.type],e.type==='boss'?50:18);snd(160,0.25,'sawtooth',0.05);
  if(e.type==='boss'){shake=0.6;for(let i=0;i<3;i++)if(canCoin())cur.pick.push({x:e.x+rnd(-30,30),y:e.y+rnd(-20,20),k:'coin'})}
@@ -250,7 +260,8 @@ function kill(e){if(e.dead)return;
 /* is this spot lit? your own flame, a burning torch, a flare, or a fully lit room */
 function lightAt(x,y){if(cur.sconces.length&&cur.sconces.every(q=>q.lit))return true;if(Math.hypot(x-P.x,y-P.y+12)<lightR()*0.62)return true;
  for(const q of cur.sconces)if(q.lit&&Math.hypot(x-q.x,y-q.y-12)<150)return true;for(const b of booms)if(Math.hypot(x-b.x,y-b.y)<200)return true;for(const b of cur.bombs)if(Math.hypot(x-b.x,y-b.y)<75)return true;return false}
-function damage(e,n){if(e.dead)return;if(e.inv>0){if(Math.random()<0.3)puff(e.x,e.y-10,'#fff2d8',3);return}if(e.type==='ghost'&&!lightAt(e.x,e.y)){if(Math.random()<0.5)puff(e.x,e.y,'#2a2238',4);e.flash=0;return}if(e.kind==='eclipse'&&!e.open){n*=0.15;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
+function damage(e,n){if(e.dead)return;if(e.inv>0){if(Math.random()<0.3)puff(e.x,e.y-10,'#fff2d8',3);return}const lt=(e.type==='ghost'||P.pact)?lightAt(e.x,e.y):true;if(e.type==='ghost'&&!lt){if(!P.shadowEat){if(Math.random()<0.5)puff(e.x,e.y,'#2a2238',4);e.flash=0;return}n*=0.5}
+ if(P.pact)n*=lt?0.7:1.6;if(e.kind==='eclipse'&&!e.open){n*=0.15;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
 let flareNo=-9;function placeBomb(){if(state!=='play'||adActive)return;if(P.flareCd>0){if(now-flareNo>0.25){flareNo=now;snd(170,0.06,'square',0.03);for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b){b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}}}return}
  P.flareCd=P.flareMax;const m=Math.hypot(P.ax,P.ay)||1,tx=lim(P.x+P.ax/m*110,T+14,W-T-14),ty=lim(P.y+P.ay/m*110,T+14,H-T-14);
  cur.bombs.push({x:tx,y:ty,sx:P.x,sy:P.y-14,fly:0.3,t:1.0});snd(500,0.15,'triangle',0.04)}
@@ -268,7 +279,8 @@ function loot(c){const n=c.kind==='brown'?ri(2,3):ri(4,5);
  for(let i=0;i<n;i++)addLoot(cur)}
 
 /* ---------- update ---------- */
-function lightSc(q){if(q.lit)return;q.lit=true;puff(q.x,q.y,'#ffb12e',12);snd(880,0.2,'triangle',0.04);
+function snuff(q){if(P.capped){puff(q.x,q.y-20,'#9aa0aa',6);return false}q.lit=false;return true}
+function lightSc(q){if(q.lit)return;q.lit=true;if(P.bearer){P.tbT=6;puff(P.x,P.y-16,'#ffcf5a',10)}puff(q.x,q.y,'#ffb12e',12);snd(880,0.2,'triangle',0.04);
  if(cur.sconces.every(o=>o.lit)&&!cur.allLit){cur.allLit=true;if((cur.type==='normal'||cur.type==='secret')&&canCoin())addPick(cur,'coin');hint('Room lit','Every torch is burning')}}
 function swing(a){const reach=40+28*P.range+(P.tr-6)*2,arc=P.multi>=5?1.75:P.multi===3?1.5:P.multi===2?1.2:0.95,cy=P.y-4;P.slash={a,l:0.16,reach,arc};
  const inArc=(x,y,extra)=>{const dx=x-P.x,dy=y-cy,d=Math.hypot(dx,dy);if(d>reach+extra)return false;let da=Math.atan2(dy,dx)-a;da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)<=arc||d<extra+P.r};
@@ -286,8 +298,8 @@ function devourer(e,dt,ux,uy){const f=e.hp/e.mhp,ph=e.relit?3:f>0.5?1:2,fury=e.r
  if(ph>=2){e.st-=dt;if(e.st<=0){e.st=fury?0.13:0.17;const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y-20,e.sp+i*Math.PI*2/arms,125,'#b8a8c8')}}
  if(e.ac<=0){e.n++;e.ac=ph===1?1.8:ph===2?2.4:2.0;const lit=cur.sconces.filter(q=>q.lit);
   if(ph===1){if(e.n%2)ring(e,16);else{const a=Math.atan2(uy,ux);for(let i=-3;i<=3;i++)shoot(e.x,e.y,a+i*0.12,210,'#b8a8c8')}}
-  else if(ph===2){if(lit.length&&e.n%2){const q=pick(lit);q.lit=false;puff(q.x,q.y,'#5a3f98',16);snd(90,0.4,'sine',0.06)}else if(cur.en.filter(o=>o.type==='gloom').length<3){const g=mk('gloom',e.x+rnd(-60,60),e.y+50);g.wake=0.4;cur.en.push(g)}}
-  else{const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.2,240,'#ff7a5a');if(e.n%3===0&&lit.length){const q=pick(lit);q.lit=false;puff(q.x,q.y,'#5a3f98',16)}}}}
+  else if(ph===2){if(lit.length&&e.n%2){const q=pick(lit);snuff(q);puff(q.x,q.y,'#5a3f98',16);snd(90,0.4,'sine',0.06)}else if(cur.en.filter(o=>o.type==='gloom').length<3){const g=mk('gloom',e.x+rnd(-60,60),e.y+50);g.wake=0.4;cur.en.push(g)}}
+  else{const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.2,240,'#ff7a5a');if(e.n%3===0&&lit.length){const q=pick(lit);if(snuff(q))puff(q.x,q.y,'#5a3f98',16)}}}}
 /* The Eclipse: shielded by its corona; the eye opens only while it attacks, and only then does it really take damage */
 function eclipseAI(e,dt,ux,uy,rage){e.ph-=dt;e.x+=ux*25*dt;e.y+=uy*25*dt;
  if(e.ph<=0){e.open=!e.open;e.ph=e.open?(rage?2.6:2.2):(rage?2:2.8);e.ac=e.open?0.4:0.3;if(e.open){snd(520,0.4,'sine',0.06);shake=0.15}}
@@ -340,12 +352,13 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
  nx=lim(nx,x0,x1);ny=lim(ny,y0,y1);
  if(nx<T+r||nx>W-T-r)ny=lim(ny,CY-T/2+r,CY+T/2-r);
  if(ny<T+r||ny>H-T-r)nx=lim(nx,CX-T/2+r,CX+T/2-r);
- P.x=nx;P.y=ny;for(const k of cur.rocks)pushOut(P,k);for(const l of cur.lava)if(P.x>l.x+9&&P.x<l.x+T-9&&P.y>l.y+9&&P.y<l.y+T-9)hurt(1);
+ P.x=nx;P.y=ny;for(const k of cur.rocks)if(!P.fly||k.wall)pushOut(P,k);if(!P.fly)for(const l of cur.lava)if(P.x>l.x+9&&P.x<l.x+T-9&&P.y>l.y+9&&P.y<l.y+T-9)hurt(1);
+ if(P.tbT>0)P.tbT-=dt;if(P.kindle)for(const q of cur.sconces)if(!q.lit&&Math.hypot(P.x-q.x,P.y-q.y)<85)lightSc(q);
  const prevT=spikeT;spikeT+=dt;
  for(const k of cur.spikes){const st=spikeState(k);
   if(k.timed){const per=spikePer(),was=(prevT+k.ph)%per,is=(spikeT+k.ph)%per;if(was<per-0.9&&is>=per-0.9&&Math.hypot(P.x-k.x-T/2,P.y-k.y-T/2)<260)snd(900,0.05,'square',0.03)}
   if(st!==2)continue;
-  if(P.x>k.x+8&&P.x<k.x+T-8&&P.y>k.y+8&&P.y<k.y+T-8)hurt(1);
+  if(!P.fly&&P.x>k.x+8&&P.x<k.x+T-8&&P.y>k.y+8&&P.y<k.y+T-8)hurt(1);
   for(const e of cur.en){if(e.dead||e.wake>0||['bat','ghost','wisp','eye','boss'].includes(e.type)||e.scd>0)continue;
    if(e.x>k.x+4&&e.x<k.x+T-4&&e.y>k.y+4&&e.y<k.y+T-4){e.scd=0.6;damage(e,2+floorN*0.5);puff(e.x,e.y,'#c9c2cc',5)}}}
  if(P.x<T-16)return go('w');if(P.x>W-T+16)return go('e');if(P.y<T-16)return go('n');if(P.y>H-T+16)return go('s');
@@ -390,10 +403,10 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
    if(e.st<=0){e.st=rnd(2.6,3.4)-Math.min(0.8,floorN*0.06);for(let i=0;i<8;i++)shoot(e.x,e.y,i*Math.PI/4+e.t,130+floorN*8);snd(300,0.15,'sine',0.035)}}
   else if(e.type==='wisp'){e.oa+=1.2*dt;const tx=P.x+Math.cos(e.oa)*155,ty=P.y+Math.sin(e.oa)*155,qx=tx-e.x,qy=ty-e.y,qd=Math.hypot(qx,qy)||1,v=Math.min(qd*3,130);e.x+=qx/qd*v*dt;e.y+=qy/qd*v*dt;e.st-=dt;
    if(e.st<=0){e.st=rnd(2,2.6);const a=Math.atan2(dy,dx);for(let i=-1;i<=1;i++)shoot(e.x,e.y,a+i*0.22,155+floorN*7,'#7ae0ff')}}
-  else if(e.type==='snuffer'){const lit=cur.sconces.filter(q=>q.lit);
+  else if(e.type==='snuffer'){const lit=P.capped?[]:cur.sconces.filter(q=>q.lit);
    if(lit.length){let q=lit[0],qd=1e9;for(const o of lit){const dd=Math.hypot(o.x-e.x,o.y-e.y);if(dd<qd){qd=dd;q=o}}
     const tx=lim(q.x,T+e.r,W-T-e.r),ty=lim(q.y+10,T+e.r,H-T-e.r),gx=tx-e.x,gy=ty-e.y,gd=Math.hypot(gx,gy)||1;
-    if(gd>6){e.x+=gx/gd*e.spd*dt;e.y+=gy/gd*e.spd*dt;e.sn=0}else{e.sn+=dt;if(e.sn>0.45){e.sn=0;q.lit=false;puff(q.x,q.y-20,'#4a4048',16);puff(q.x,q.y-20,'#8a8090',8);snd(110,0.35,'sine',0.05)}}}
+    if(gd>6){e.x+=gx/gd*e.spd*dt;e.y+=gy/gd*e.spd*dt;e.sn=0}else{e.sn+=dt;if(e.sn>0.45){e.sn=0;snuff(q);puff(q.x,q.y-20,'#4a4048',16);puff(q.x,q.y-20,'#8a8090',8);snd(110,0.35,'sine',0.05)}}}
    else{e.sn=0;e.x+=ux*55*dt;e.y+=uy*55*dt}}
   else if(e.type==='gloom'){e.x+=(ux+Math.sin(e.t*2)*0.4)*48*dt;e.y+=(uy+Math.cos(e.t*2)*0.4)*48*dt}
   else if(e.type==='skull'){e.x+=Math.cos(e.t*0.8)*22*dt;e.y+=Math.sin(e.t*0.6)*22*dt;e.st-=dt;
@@ -602,7 +615,8 @@ const PSC=1.2; // heroes are drawn 20% bigger; the hit circle (P.r) stays the sa
 function drawPlayer(){const x=P.x,y=P.y;shadow(x,y+14,P.r*PSC);if(P.inv>0&&Math.floor(P.inv*14)%2)return;
  const gl=ctx.createRadialGradient(x,y-20,2,x,y-20,48);gl.addColorStop(0,'rgba(255,190,80,.45)');gl.addColorStop(1,'rgba(255,190,80,0)');ctx.fillStyle=gl;ctx.fillRect(x-42,y-60,84,84);
  lean=0;for(const d in cur.hid){const C=DOORC[d],dx=C.x-x,dy=C.y-y,dd=Math.hypot(dx,dy);if(dd<230){const k=(1-dd/230)*1.1;lean+=dx/dd*k+Math.abs(dy/dd)*k*0.6*Math.sin(now*14)}}lean=lim(lean,-1,1);
- ctx.save();ctx.translate(x,y+14);ctx.scale(PSC,PSC);ctx.translate(-x,-(y+14));drawBody(P.char,x,y,P.ax,P.ay);ctx.restore();lean=0}
+ const fy=P.fly?-9+Math.sin(now*4)*2:0;if(P.fly&&Math.random()<0.25)parts.push({x:x+rnd(-8,8),y:y+10,vx:rnd(-8,8),vy:-12,l:0.6,ml:0.6,c:'rgba(210,200,220,.6)',s:3});
+ ctx.save();ctx.translate(x,y+14+fy);ctx.scale(PSC,PSC);ctx.translate(-x,-(y+14));drawBody(P.char,x,y,P.ax,P.ay);ctx.restore();lean=0}
 function drawSlash(){const S=P.slash;if(!S)return;const k=S.l/0.16,cy=P.y-4;ctx.globalAlpha=k;ctx.fillStyle='rgba(255,190,90,.3)';ctx.beginPath();ctx.moveTo(P.x,cy);ctx.arc(P.x,cy,S.reach,S.a-S.arc,S.a+S.arc);ctx.closePath();ctx.fill();
  ctx.strokeStyle='#ffe7a0';ctx.lineWidth=4*k+1;ctx.beginPath();ctx.arc(P.x,cy,S.reach,S.a-S.arc,S.a+S.arc);ctx.stroke();ctx.globalAlpha=1}
 function drawEnemy(e){const x=e.x,y=e.y,t=e.t;if(e.burn>0){const fl=Math.sin(now*24+x)*2;ctx.fillStyle='rgba(255,120,30,.85)';ctx.beginPath();ctx.ellipse(x,y-e.r-5,4,7+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(x,y-e.r-3,2,3.5,0,0,7);ctx.fill()}if(e.champ){const g=ctx.createRadialGradient(x,y,2,x,y,e.r+16);g.addColorStop(0,'rgba(255,60,60,.55)');g.addColorStop(1,'rgba(255,60,60,0)');ctx.fillStyle=g;ctx.fillRect(x-e.r-16,y-e.r-16,2*e.r+32,2*e.r+32)}ctx.globalAlpha=e.wake>0?0.35+0.65*(1-e.wake/0.9):1;
@@ -661,7 +675,7 @@ function drawSconce(q){const x=q.x,y=q.y;
  else{circ(x+1.5,y-13,2.2,`rgba(255,120,40,${0.35+0.25*Math.sin(now*3+x)})`)}}
 function drawGloom(e){const x=e.x,y=e.y,t=e.t;for(let i=0;i<6;i++){const a=t*1.5+i*1.05;circ(x+Math.cos(a)*7,y+Math.sin(a)*5,11,'rgba(8,4,14,.85)')}circ(x,y,13,'#07030c');circ(x-4.5,y-2,2.6,'#fff');circ(x+4.5,y-2,2.6,'#fff')}
 const lc=document.createElement('canvas'),lx=lc.getContext('2d');
-const lightR=()=>(70+Math.min(P.hp,10)*24)*(P.light||1)*(1+0.03*Math.sin(now*9));
+const lightR=()=>(70+(P.emberHeart&&P.hp<=2?10:Math.min(P.hp,10))*24)*(P.light||1)*(1+0.03*Math.sin(now*9));
 function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.width;lc.height=cv.height}
  const L=lx;L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';L.clearRect(0,0,lc.width,lc.height);L.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
  let a=NIGHT[CB.n]||0.9;if(cur.sconces.length&&cur.sconces.every(q=>q.lit))a*=0.5;
@@ -699,7 +713,8 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  for(const b of cur.bombs){const R=P.blast?125:90;ctx.setLineDash([6,7]);ctx.strokeStyle=`rgba(255,120,60,${b.fly>0?0:0.25+0.3*(1-b.t)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,R,0,7);ctx.stroke();ctx.setLineDash([])}
  for(const b of eb)glowDot(b.x,b.y,b.r,b.c||'#d59bff',b.c?b.c+'4d':'rgba(160,80,255,.3)')}
 /* charge warnings are drawn above the darkness: a warning you cannot see is not a warning */
-function drawTele(){for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;if(e.wind>0){const a=Math.atan2(P.y-e.y,P.x-e.x),len=Math.min(260,Math.hypot(P.x-e.x,P.y-e.y)+30),pu=0.35+0.3*Math.sin(now*24);
+function drawTele(){if(P.nightEyes)for(const e of cur.en){if(e.dead||e.wake>0||lightAt(e.x,e.y))continue;ctx.strokeStyle='rgba(190,170,255,.45)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(e.x,e.y,e.r+3,0,7);ctx.stroke()}
+ for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;if(e.wind>0){const a=Math.atan2(P.y-e.y,P.x-e.x),len=Math.min(260,Math.hypot(P.x-e.x,P.y-e.y)+30),pu=0.35+0.3*Math.sin(now*24);
   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.fillStyle=`rgba(255,70,60,${pu*0.45})`;ctx.fillRect(e.r*0.6,-e.r*0.55,len-e.r*0.6,e.r*1.1);
   ctx.fillStyle=`rgba(255,120,90,${pu+0.2})`;ctx.beginPath();ctx.moveTo(len+14,0);ctx.lineTo(len-8,-16);ctx.lineTo(len-8,16);ctx.closePath();ctx.fill();ctx.restore()}}}
 function drawBoss(e){if(e.stun>0)for(let i=0;i<5;i++){const a=now*3+i*1.2566;glowDot(e.x+Math.cos(a)*(e.r+8),e.y-e.r*0.6+Math.sin(a)*9,3,'#fff2c0','rgba(255,220,140,.4)')}if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
