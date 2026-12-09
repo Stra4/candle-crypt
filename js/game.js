@@ -162,7 +162,7 @@ function genFloor(){
  const SC=[[CX-180,T-8],[CX+180,T-8],[T-8,CY+96],[W-T+8,CY+96]];
  for(const r of rooms.values()){const all=r.type==='boss'||r.type==='shop'||r.type==='altar',lit=r.type==='start'||r.type==='item'||r.type==='shop'||r.type==='altar';
   const okS=SC.filter(([x,y])=>{const px=lim(x,T+10,W-T-10),py=lim(y,T+10,H-T-10);return !r.rocks.some(k=>k.wall&&px>=k.x&&px<k.x+T&&py>=k.y&&py<k.y+T)});
-  const ps=all?okS:[...okS].sort(()=>Math.random()-0.5).slice(0,2);r.sconces=ps.map(([x,y])=>({x,y,lit}))}
+  const ps=all?okS:[...okS].sort(()=>Math.random()-0.5).slice(0,2);r.sconces=ps.map(([x,y],i)=>({x,y,lit:lit||(r.type==='boss'&&floorN===1&&i<2)}))}
  cur=start;start.visited=true;start.spawned=true;
 }
 
@@ -669,6 +669,7 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  L.globalCompositeOperation='destination-out';
  const hole=(x,y,r,k=1)=>{if(r<=1)return;const g=L.createRadialGradient(x,y,r*0.15,x,y,r);g.addColorStop(0,`rgba(0,0,0,${k})`);g.addColorStop(0.6,`rgba(0,0,0,${k*0.6})`);g.addColorStop(1,'rgba(0,0,0,0)');L.fillStyle=g;L.fillRect(x-r,y-r,2*r,2*r)};
  hole(P.x,P.y-12,lightR());
+ for(const e of cur.en)if(e.type==='boss'&&!e.dead&&e.kind!=='devourer')hole(e.x,e.y,e.r+46,0.5);
  if(P.moths)for(let i=0;i<P.moths;i++){const a=(P.mothA||0)+i*Math.PI;hole(P.x+Math.cos(a)*34,P.y-6+Math.sin(a)*34,30,0.6)}
  for(const q of cur.sconces)if(q.lit)hole(q.x,q.y+12,200+Math.sin(now*7+q.x)*6,0.95);
  let n=0;for(const b of tears){if(n++>30)break;hole(b.x,b.y,34,0.8)}
@@ -697,10 +698,11 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  for(const k of cur.spikes)if(spikeState(k)===1&&spikeVis(k)>0.05){ctx.globalAlpha=0.6*spikeVis(k);ctx.strokeStyle='#ff6a3a';ctx.lineWidth=1.5;ctx.strokeRect(k.x+6,k.y+6,T-12,T-12);ctx.globalAlpha=1}
  for(const b of cur.bombs){const R=P.blast?125:90;ctx.setLineDash([6,7]);ctx.strokeStyle=`rgba(255,120,60,${b.fly>0?0:0.25+0.3*(1-b.t)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,R,0,7);ctx.stroke();ctx.setLineDash([])}
  for(const b of eb)glowDot(b.x,b.y,b.r,b.c||'#d59bff',b.c?b.c+'4d':'rgba(160,80,255,.3)')}
-function drawBoss(e){if(e.wind>0){const a=Math.atan2(P.y-e.y,P.x-e.x),len=Math.min(260,Math.hypot(P.x-e.x,P.y-e.y)+30),pu=0.35+0.3*Math.sin(now*24);
+/* charge warnings are drawn above the darkness: a warning you cannot see is not a warning */
+function drawTele(){for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;if(e.wind>0){const a=Math.atan2(P.y-e.y,P.x-e.x),len=Math.min(260,Math.hypot(P.x-e.x,P.y-e.y)+30),pu=0.35+0.3*Math.sin(now*24);
   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.fillStyle=`rgba(255,70,60,${pu*0.45})`;ctx.fillRect(e.r*0.6,-e.r*0.55,len-e.r*0.6,e.r*1.1);
-  ctx.fillStyle=`rgba(255,120,90,${pu+0.2})`;ctx.beginPath();ctx.moveTo(len+14,0);ctx.lineTo(len-8,-16);ctx.lineTo(len-8,16);ctx.closePath();ctx.fill();ctx.restore()}
- if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
+  ctx.fillStyle=`rgba(255,120,90,${pu+0.2})`;ctx.beginPath();ctx.moveTo(len+14,0);ctx.lineTo(len-8,-16);ctx.lineTo(len-8,16);ctx.closePath();ctx.fill();ctx.restore()}}}
+function drawBoss(e){if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
  if(e.kind==='warden'){const k=e.r/38;shadow(x,y+36*k,36*k);ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   ctx.fillStyle='#4f4856';rr(-46,-6,14,26,6);ctx.fill();rr(32,-6,14,26,6);ctx.fill();
   ctx.fillStyle=mad?'#7a5660':'#6e6676';rr(-34,-34,68,66,14);ctx.fill();ctx.fillStyle='#8a8290';rr(-28,-30,56,14,7);ctx.fill();
@@ -775,7 +777,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
  for(const b of tears)glowDot(b.x,b.y,b.r,P.homing?'#b8ffd2':'#ffcf5a','rgba(255,160,40,.3)');
  for(const b of booms){const k=1-b.l/0.35;ctx.globalAlpha=b.l/0.35;circ(b.x,b.y,30+k*70,'rgba(255,190,90,.55)');circ(b.x,b.y,15+k*40,'#fff2c0');ctx.globalAlpha=1}
  for(const p of parts){ctx.globalAlpha=Math.max(0,p.l/p.ml);ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
- drawDark();
+ drawDark();drawTele();
  ctx.restore();hud();if(cur.won>0){const k=1-cur.won/2.8;ctx.fillStyle=`rgba(255,${190+Math.round(k*50)},120,${Math.min(0.95,k*1.1)})`;ctx.fillRect(MX,MY,MW,MH)}if(fade>0){ctx.fillStyle=`rgba(5,2,8,${Math.min(1,fade)})`;ctx.fillRect(MX,MY,MW,MH)}
  if(document.body.classList.contains('fs')&&Input.touchy){const FS=Input.floating,FR=Input.FR;ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const k of['L','R']){const f=FS[k],ox=f?f.ox:(k==='L'?95:VW-95),oy=f?f.oy:VH-95;
@@ -830,9 +832,20 @@ function retry(){Ads.showInterstitial(()=>start())}
 function titleAfterAd(){Ads.showInterstitial(()=>showTitle())}
 function statsHTML(){const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}">${n}</span>`}).join('');
  return `<div class="pst"><span>Damage <b>${dmgNow().toFixed(1)}</b></span><span>Fire rate <b>${(1/P.rate).toFixed(1)}/s${P.multi>1?' ×'+P.multi:''}</b></span><span>Range <b>${Math.round(P.melee?40+28*P.range:P.range*P.ts)}</b></span><span>Speed <b>${Math.round(P.spd)}</b></span></div>${items?`<div class="pit">${items}</div>`:''}`}
-function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>Floor ${floorN} · progress saved</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">Save &amp; quit</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="hints">Show hints again</button></div>`)}
+const HOWTO=()=>{const t=Input.touchy;return `<h2>How to play</h2><ul class="howto">
+<li><b>Move</b>: ${t?'left stick':'WASD'} · <b>Throw sparks</b>: ${t?'right stick':'arrow keys'} · <b>Flare</b>: ${t?'flare button':'Space or E'} · <b>Pause</b>: ${t?'Pause':'P'}</li>
+<li>Your <b>wax is your life and your light</b>. The less wax you have, the less you see.</li>
+<li>Hit <b>torches</b> to light them. Light every torch in a room and the dark lifts.</li>
+<li><b>Shades</b> can only be hurt in the light. <b>Snuffers</b> put your torches out.</li>
+<li>A <b>flare</b> lights the room, hurts enemies and opens cracked walls. Each enemy you defeat makes it recharge faster.</li>
+<li>Spend <b>embers</b> on wax seals and shops. A <b>Wax Altar</b> takes 3 wax for an item.</li>
+<li>Reach floor 10 and defeat <b>The Hollow Wick</b> to rekindle the heart of the world.</li></ul>
+<div class="row"><button class="btn main" data-a="pauseback">Back</button></div>`};
+function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>Floor ${floorN} · progress saved</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">Save &amp; quit</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button></div>`)}
  else if(state==='pause'){state='play';ov.hidden=true}}
-ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a==='start')start();else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a==='start')start();else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
+ else if(a==='howto')show(HOWTO());else if(a==='pauseback'){state='play';togglePause()}
+ else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
 document.getElementById('pz2').addEventListener('click',togglePause);
 let fsNative=false;
@@ -870,7 +883,9 @@ function drawPortrait(){const c=document.getElementById('pc');if(!c)return;const
 renderPick();
 P=newPlayer(CHARS[ci]);genFloor();addContinue();
 /* phones often close a tab without any warning: save whenever the page goes out of view */
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});window.addEventListener('pagehide',saveRun);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
+/* iOS can suspend audio after a call or app switch: wake it on the next tap or key */
+for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,()=>{if(state!=='title')Sound.init()},{passive:true});window.addEventListener('pagehide',saveRun);
 let last=performance.now();
 /* while an ad plays: freeze the game, silence everything, then carry on */
 Ads.init({onPause(){adActive=true;Input.reset();Sound.pauseAll()},onResume(){adActive=false;Sound.resumeAll();last=performance.now()}});

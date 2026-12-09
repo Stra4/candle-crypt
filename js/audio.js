@@ -10,7 +10,7 @@
   var ac = null, muted = false, paused = false;
 
   function init() {
-    if (ac) { if (ac.state === 'suspended' && !paused) ac.resume().catch(function () {}); return; }
+    if (ac) { if (ac.state !== 'running' && ac.state !== 'closed' && !paused) ac.resume().catch(function () {}); return; }
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
   }
 

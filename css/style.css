@@ -103,3 +103,6 @@ body.fs .pad,body.fs .bw{display:none!important}
 #bomb.deny,#bombF.deny{animation:deny .35s;border-color:#ff5a4a}
 @keyframes deny{0%,100%{translate:0}20%{translate:-5px}40%{translate:5px}60%{translate:-4px}80%{translate:3px}}
 .btn.sm{font-size:13px;padding:0 14px;min-height:34px;opacity:.85}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ov .howto{text-align:left;max-width:560px;margin:4px auto 10px;padding-left:18px;font-size:14px;line-height:1.45}
+.ov .howto li{margin:3px 0}
