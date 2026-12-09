@@ -20,8 +20,8 @@ const BIOMES=[
  {n:'The Core',from:9,wall:[20,55,13],floor:['#7c3a14','#381306'],rock:[16,28,22],bg:'#190602',dark:'22,6,0',da:.55,deco:'core'}];
 const FINAL=10;const NIGHT={'The Crypt':.93,'The Caverns':.94,'Crystal Depths':.9,'Magma Veins':.87,'The Core':.76};
 const biome=()=>{let b=BIOMES[0];for(const x of BIOMES)if(floorN>=x.from)b=x;return b};
-const BOSS={devourer:{n:'The Devourer',d:'It hungers for the last flame',hp:420,r:44},warden:{n:'The Warden',d:'Stone guardian of the crypt',hp:60,r:38},brood:{n:'Brood Mother',d:'Her children are never far away',hp:70,r:34},wraith:{n:'The Wraith',d:'It drifts between the walls',hp:65,r:32},molten:{n:'Molten Heart',d:'A shard of the burning core',hp:90,r:34}};
-function bossFor(f){if(f>=FINAL)return 'devourer';let pool=['warden'];if(f>=2)pool=['warden','brood'];if(f>=3)pool=['brood','wraith','twin'];if(f>=4)pool=['wraith','twin','molten','brood'];if(f>=6)pool=['twin','molten','wraith','brood','duo','duo'];return pick(pool)}
+const BOSS={devourer:{n:'The Hollow Wick',d:'What you become if your flame goes out',hp:420,r:44},eclipse:{n:'The Eclipse',d:'A black sun that opens its eye only to strike',hp:110,r:44},moth:{n:'The Moth Queen',d:'Drawn to the last flame',hp:100,r:40},warden:{n:'The Warden',d:'Stone guardian of the crypt',hp:60,r:38},brood:{n:'Brood Mother',d:'Her children are never far away',hp:70,r:34},wraith:{n:'The Wraith',d:'It drifts between the walls',hp:65,r:32},molten:{n:'Molten Heart',d:'A shard of the burning core',hp:90,r:34}};
+function bossFor(f){if(f>=FINAL)return 'devourer';if(f===FINAL-1)return 'moth';if(f===FINAL-2)return 'eclipse';let pool=['warden'];if(f>=2)pool=['warden','brood'];if(f>=3)pool=['brood','wraith','twin'];if(f>=4)pool=['wraith','twin','molten','brood'];if(f>=6)pool=['twin','molten','wraith','brood','duo','duo'];return pick(pool)}
 const KCOL={gold:'#ffc83a',silver:'#d3dbe3'},KNAME={gold:'gold',silver:'silver'};
 // wax seals replace keys: melt them with embers. 'gold' = great seal, 'silver' = seal
 const SEAL={gold:6,silver:4},SEALNAME={gold:'great seal',silver:'seal'};
@@ -200,7 +200,7 @@ function spawnBoss(r){const k=r.boss;let list;
  r.en.push(...list);r.bossMax=list.reduce((a,e)=>a+e.mhp,0);r.bossName=k==='twin'?'Twin Wardens':list.map(e=>BOSS[e.kind].n).join(' & ');
  banner={t:r.bossName,d:list.length>1?'Two of them this time':BOSS[k].d,l:2.6}}
 function floorSub(){const lk=FL.gold&&FL.silver?'gold and silver locks':FL.gold?'a gold lock':'a silver lock';return CB.n+' · '+lk}
-function floorBanner(){if(floorN>=FINAL){banner={t:'The Heart of the World',d:'Floor '+FINAL+' · The Devourer waits',l:3.4};return}
+function floorBanner(){if(floorN>=FINAL){banner={t:'The Heart of the World',d:'Floor '+FINAL+' · The Hollow Wick waits',l:3.4};return}
  if(floorN===1){banner={t:'Floor 1',d:'Descend to the core and rekindle it',l:3.4};return}
  const fresh=floorN===CB.from;banner=fresh?{t:CB.n,d:'Floor '+floorN,l:3.2}:{t:'Floor '+floorN,d:CB.n,l:2.6}}
 function nextFloor(){floorN++;if(floorN>best){best=floorN;Save.set('bestFloor',best);}
@@ -220,7 +220,7 @@ function kill(e){if(e.dead)return;e.dead=1;e.hp=0;
  if(e.type==='boss'){shake=0.6;for(let i=0;i<3;i++)if(canCoin())cur.pick.push({x:e.x+rnd(-30,30),y:e.y+rnd(-20,20),k:'coin'})}
  else if((e.champ||Math.random()<0.3)&&canCoin())cur.pick.push({x:e.x,y:e.y,k:'coin'});
  if(e.type==='slime'&&!e.small)for(const s of[-1,1])cur.en.push(mk('slime',e.x+s*12,e.y,true))}
-function damage(e,n){if(e.dead)return;e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
+function damage(e,n){if(e.dead)return;if(e.kind==='eclipse'&&!e.open){n*=0.15;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
 function placeBomb(){if(state!=='play'||adActive)return;if(P.flareCd>0){hint('Flare recharging','Ready in '+Math.ceil(P.flareCd)+'s');return}
  P.flareCd=P.flareMax;const m=Math.hypot(P.ax,P.ay)||1,tx=lim(P.x+P.ax/m*110,T+14,W-T-14),ty=lim(P.y+P.ay/m*110,T+14,H-T-14);
  cur.bombs.push({x:tx,y:ty,sx:P.x,sy:P.y-14,fly:0.3,t:1.0});snd(500,0.15,'triangle',0.04)}
@@ -246,17 +246,33 @@ function swing(a){const reach=40+28*P.range+(P.tr-6)*2,arc=P.multi>=5?1.75:P.mul
  eb=eb.filter(b=>{if(!inArc(b.x,b.y,b.r))return true;puff(b.x,b.y,'#d59bff',4);return false});
  for(const q of cur.sconces)if(!q.lit&&inArc(q.x,q.y,16))lightSc(q);
  snd(hit?150:220,0.12,'sawtooth',0.04)}
-function bossAI(e,dt,ux,uy){const rage=e.hp<e.mhp/2;if(e.kind==='devourer')return devourer(e,dt,ux,uy);
+function bossAI(e,dt,ux,uy){const rage=e.hp<e.mhp/2;if(e.kind==='devourer')return devourer(e,dt,ux,uy);if(e.kind==='eclipse')return eclipseAI(e,dt,ux,uy,rage);if(e.kind==='moth')return mothAI(e,dt,ux,uy,rage);
  if(e.kind==='warden')return warden(e,dt,ux,uy);if(e.kind==='brood')return brood(e,dt,ux,uy,rage);if(e.kind==='wraith')return wraith(e,dt,ux,uy,rage);return molten(e,dt,ux,uy,rage)}
 function devourer(e,dt,ux,uy){const f=e.hp/e.mhp,ph=f>0.66?1:f>0.33?2:3;
- if(ph!==e.phase){e.phase=ph;banner={t:ph===2?'The Devourer stirs':'The Devourer rages',d:ph===2?'It is snuffing out the light':'Hold on to your flame',l:2.2};shake=0.5;ring(e,20);snd(70,0.8,'sawtooth',0.08)}
+ if(ph!==e.phase){e.phase=ph;banner={t:ph===2?'The Hollow Wick stirs':'The Hollow Wick rages',d:ph===2?'Its smoke snuffs out the light':'Hold on to your flame',l:2.2};shake=0.5;ring(e,20);snd(70,0.8,'sawtooth',0.08)}
  const d=Math.hypot(P.x-e.x,P.y-e.y)||1,pull=(ph===3?55:32)*dt;P.x-=(P.x-e.x)/d*pull;P.y-=(P.y-e.y)/d*pull;
  const sp=ph===3?50:30;e.x+=ux*sp*dt;e.y+=uy*sp*dt;e.ac-=dt;e.sp+=dt*(ph===3?1.6:0.9);
- if(ph>=2){e.st-=dt;if(e.st<=0){e.st=ph===3?0.12:0.17;const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y,e.sp+i*Math.PI*2/arms,125,'#b48cff')}}
+ if(ph>=2){e.st-=dt;if(e.st<=0){e.st=ph===3?0.12:0.17;const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y-20,e.sp+i*Math.PI*2/arms,125,'#b8a8c8')}}
  if(e.ac<=0){e.n++;e.ac=ph===1?1.8:ph===2?2.4:2.0;const lit=cur.sconces.filter(q=>q.lit);
-  if(ph===1){if(e.n%2)ring(e,16);else{const a=Math.atan2(uy,ux);for(let i=-3;i<=3;i++)shoot(e.x,e.y,a+i*0.12,210,'#b48cff')}}
+  if(ph===1){if(e.n%2)ring(e,16);else{const a=Math.atan2(uy,ux);for(let i=-3;i<=3;i++)shoot(e.x,e.y,a+i*0.12,210,'#b8a8c8')}}
   else if(ph===2){if(lit.length&&e.n%2){const q=pick(lit);q.lit=false;puff(q.x,q.y,'#5a3f98',16);snd(90,0.4,'sine',0.06)}else if(cur.en.filter(o=>o.type==='gloom').length<3){const g=mk('gloom',e.x+rnd(-60,60),e.y+50);g.wake=0.4;cur.en.push(g)}}
-  else{const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.2,240,'#ff8ab0');if(e.n%3===0&&lit.length){const q=pick(lit);q.lit=false;puff(q.x,q.y,'#5a3f98',16)}}}}
+  else{const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.2,240,'#ff7a5a');if(e.n%3===0&&lit.length){const q=pick(lit);q.lit=false;puff(q.x,q.y,'#5a3f98',16)}}}}
+/* The Eclipse: shielded by its corona; the eye opens only while it attacks, and only then does it really take damage */
+function eclipseAI(e,dt,ux,uy,rage){e.ph-=dt;e.x+=ux*25*dt;e.y+=uy*25*dt;
+ if(e.ph<=0){e.open=!e.open;e.ph=e.open?(rage?2.6:2.2):(rage?2:2.8);e.ac=e.open?0.4:0.3;if(e.open){snd(520,0.4,'sine',0.06);shake=0.15}}
+ e.ac-=dt;if(e.ac>0)return;
+ if(!e.open){e.ac=rage?0.85:1.15;const n=rage?22:18;for(let i=0;i<n;i++){const a=i*Math.PI*2/n+e.t*0.5;shoot(e.x+Math.cos(a)*50,e.y+Math.sin(a)*50,a,105+floorN*5,'#b48cff')}}
+ else{e.ac=rage?0.1:0.14;e.sp+=0.28;const a=Math.atan2(uy,ux)+Math.sin(e.sp)*0.7;shoot(e.x,e.y,a,230,'#ff4d8a')}}
+/* The Moth Queen: flutters, dives at you, sheds dust, calls smaller fliers when angry */
+function mothAI(e,dt,ux,uy,rage){
+ if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.vx=ux*400;e.vy=uy*400;e.ch=0.65;snd(160,0.3,'sawtooth',0.05)}return}
+ if(e.ch>0){e.ch-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(Math.random()<dt*18)shoot(e.x,e.y,rnd(0,6.28),60,'#e8dcb8');return}
+ e.x+=(ux*40+Math.cos(e.t*2.3)*70)*dt;e.y+=(uy*30+Math.sin(e.t*3.1)*50)*dt;e.ac-=dt;
+ if(e.ac<=0){e.n++;e.ac=rage?1.35:1.9;const p=e.n%3;
+  if(p===0)for(let i=0;i<14;i++)shoot(e.x,e.y,i*0.449+e.t,90+floorN*6,'#e8dcb8');
+  else if(p===1){if(rage&&cur.en.filter(o=>o.type==='bat'&&!o.dead).length<4){for(const sd of[-1,1]){const b=mk('bat',e.x+sd*40,e.y);b.wake=0.3;cur.en.push(b)}snd(300,0.2,'sine',0.04)}
+   else{const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.25,170,'#d9c9ff')}}
+  else e.wind=0.6}}
 function brood(e,dt,ux,uy,rage){
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.vx=ux*380;e.vy=uy*380;e.ch=0.55;snd(120,0.25,'square',0.05)}return}
  if(e.ch>0){e.ch-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;return}
@@ -369,7 +385,7 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
   for(const k of cur.reward)addPick(cur,k);cur.reward=[];
   if(cur.type==='normal'){snd(520,0.3,'triangle',0.05);const q=Math.random();
    if(q<0.25){const n=ri(1,3);for(let i=0;i<n;i++)if(canCoin())addPick(cur,'coin')}else if(q<0.33)addPick(cur,'half');else if(q<0.35)addPick(cur,'heart');else if(q<0.43){if(canCoin())addPick(cur,'coin')}else if(q<0.52)addChest(cur,'brown');if(floorN>=2&&Math.random()<0.04)placeMystery(cur,CX,CY-96)}
-  if(cur.type==='boss'&&floorN>=FINAL){cur.won=2.8;eb=[];for(const q of cur.sconces)q.lit=true;banner={t:'The Devourer falls',d:'The heart of the world begins to burn...',l:2.8};shake=0.8;snd(300,1.2,'triangle',0.08)}
+  if(cur.type==='boss'&&floorN>=FINAL){cur.won=2.8;eb=[];for(const q of cur.sconces)q.lit=true;banner={t:'The Hollow Wick falls',d:'The heart of the world begins to burn...',l:2.8};shake=0.8;snd(300,1.2,'triangle',0.08)}
   else if(cur.type==='boss'){cur.trap={t:1.2,armed:false};addPick(cur,'heart');if(Math.random()<0.5)placeItem(cur,CX,CY-92,true);else{addLoot(cur);addLoot(cur)}eb=[];banner={t:'Victory!',d:'The trapdoor in the middle leads deeper',l:2.6};snd(520,0.6,'triangle',0.06)}}
  // pickups
  cur.pick=cur.pick.filter(h=>{const d=dist(h,P),want=(h.k!=='heart'&&h.k!=='half')||P.hp<P.maxHp;
@@ -588,9 +604,9 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  if(CB.deco==='crystal')for(const k of cur.rocks)if(!k.wall)hole(k.x+T/2,k.y+T/2,45,0.35);
  L.globalCompositeOperation='source-over';
  const blob=(x,y,r,k)=>{const g=L.createRadialGradient(x,y,r*0.2,x,y,r);g.addColorStop(0,`rgba(${CB.dark},${k})`);g.addColorStop(1,`rgba(${CB.dark},0)`);L.fillStyle=g;L.fillRect(x-r,y-r,2*r,2*r)};
- for(const e of cur.en){if(e.type==='gloom'&&!(e.wake>0))blob(e.x,e.y,120,0.8);else if(e.kind==='devourer')blob(e.x,e.y,230,0.75)}
+ for(const e of cur.en){if(e.type==='gloom'&&!(e.wake>0))blob(e.x,e.y,120,0.8);else if(e.kind==='devourer')blob(e.x,e.y,230,0.75);else if(e.kind==='moth')blob(e.x,e.y,150,0.45)}
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(lc,0,0);ctx.restore();
- // what still shows in the dark: eye glints, the Devourer, enemy shots
+ // what still shows in the dark: eye glints, the final boss, enemy shots
  const LR=lightR();
  for(const e of cur.en){if(e.wake>0||e.kind==='devourer')continue;const dd=Math.hypot(e.x-P.x,e.y-P.y),k=lim((dd-LR*0.55)/(LR*0.5),0,1);if(k<=0)continue;
   ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=e.type==='gloom'?'#ffffff':e.type==='wisp'?'#bff2ff':'#ff4d6d',sz=e.type==='boss'?3.5:2;circ(e.x-sz*1.8,e.y-3,sz,c);circ(e.x+sz*1.8,e.y-3,sz,c);ctx.globalAlpha=1}
@@ -617,11 +633,28 @@ function drawBoss(e){const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
   ctx.beginPath();ctx.arc(x,yy-6,R,Math.PI,0);ctx.lineTo(x+R,yy+R*0.9);for(let i=0;i<6;i++){const xx=x+R-(i+1)*(2*R/6);ctx.quadraticCurveTo(xx+R/6,yy+R*(i%2?1.3:0.6)+Math.sin(t*6+i)*3,xx,yy+R*0.9)}ctx.closePath();ctx.fill();
   ctx.fillStyle='#1a1030';ctx.beginPath();ctx.ellipse(x,yy-8,R*0.62,R*0.5,0,0,7);ctx.fill();
   ctx.fillStyle='#ff5ad1';ctx.beginPath();ctx.ellipse(x-R*0.28,yy-10,R*0.12,R*0.19,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+R*0.28,yy-10,R*0.12,R*0.19,0,0,7);ctx.fill()}
- else if(e.kind==='devourer'){const R=e.r*(1+Math.sin(t*3)*0.05),ph=e.phase||1;
-  for(let i=0;i<12;i++){const a=t*(1.2+ph*0.4)+i*0.5236;circ(x+Math.cos(a)*R*1.18,y+Math.sin(a)*R*1.18,5,'rgba(130,90,220,.55)')}
-  circ(x,y,R,'#06020b');ctx.strokeStyle=ph===3?'#ff4d8a':'#8a5fe0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.stroke();
-  ctx.fillStyle='#e8e0ff';for(let i=0;i<12;i++){const a=i*0.5236+t*0.5;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*R*0.5,y+Math.sin(a)*R*0.5);ctx.lineTo(x+Math.cos(a+0.14)*R*0.82,y+Math.sin(a+0.14)*R*0.82);ctx.lineTo(x+Math.cos(a-0.14)*R*0.82,y+Math.sin(a-0.14)*R*0.82);ctx.closePath();ctx.fill()}
-  circ(x,y,R*0.32,ph===3?'#ff3b6b':'#b48cff');circ(x,y,R*0.13,'#fff')}
+ else if(e.kind==='devourer'){const ph=e.phase||1,p=0.5+0.5*Math.sin(t*2.2);
+  if(Math.random()<0.5)parts.push({x:x+rnd(-6,10),y:y-66,vx:rnd(-12,12),vy:rnd(-50,-25),l:rnd(0.9,1.5),ml:1.5,c:'rgba(20,14,22,.8)',s:rnd(8,14)});
+  for(const sd of[-1,1]){ctx.strokeStyle='rgba(30,22,34,.9)';ctx.lineWidth=10;ctx.lineCap='round';const wv=Math.sin(t*(2+ph)+sd)*16;ctx.beginPath();ctx.moveTo(x+sd*28,y-24);ctx.quadraticCurveTo(x+sd*66,y-36+wv,x+sd*92,y-6-wv);ctx.stroke()}
+  shadow(x,y+40,40);ctx.fillStyle='#120c12';ctx.fillRect(x-30,y-52,60,92);ctx.beginPath();ctx.ellipse(x,y-52,30,9,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x,y+40,30,8,0,0,7);ctx.fill();
+  ctx.fillStyle='#070407';for(const [dx,len] of [[-20,24],[-5,38],[12,18],[23,30]]){ctx.beginPath();ctx.ellipse(x+dx,y-46+len/2,4.5,len/2,0,0,7);ctx.fill()}
+  ctx.strokeStyle='#3a2a20';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-58);ctx.lineTo(x+3,y-72);ctx.stroke();circ(x+3,y-73,2.4,ph===3?'#ff3b3b':'#ff6a1a');
+  const ec=ph===3?'255,70,90':'180,140,255';circ(x-12,y-24,7,`rgba(${ec},${0.35+0.55*p})`);circ(x+12,y-24,7,`rgba(${ec},${0.35+0.55*p})`);circ(x-12,y-24,2.5,'#fff');circ(x+12,y-24,2.5,'#fff');
+  ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(x,y+2,11,6+p*7,0,0,7);ctx.fill()}
+ else if(e.kind==='eclipse'){const R=e.r;e.eo=(e.eo||0)+((e.open?1:0)-(e.eo||0))*0.15;
+  for(let i=0;i<18;i++){const a=t*0.5+i*0.349,L=R+14+Math.sin(t*4+i*1.7)*9+(e.open?0:6);ctx.fillStyle=i%2?'#7a4fd0':'#b48cff';ctx.beginPath();ctx.moveTo(x+Math.cos(a-0.12)*R,y+Math.sin(a-0.12)*R);ctx.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L);ctx.lineTo(x+Math.cos(a+0.12)*R,y+Math.sin(a+0.12)*R);ctx.fill()}
+  circ(x,y,R,'#05020a');ctx.strokeStyle='#efe6ff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,R,t*0.8,t*0.8+4.2);ctx.stroke();
+  const o=e.eo;ctx.fillStyle=o>0.5?'#ff4d8a':'#5a3f98';ctx.beginPath();ctx.ellipse(x,y,20,1.5+o*13,0,0,7);ctx.fill();if(o>0.2){circ(x,y,3+o*4,'#fff')}}
+ else if(e.kind==='moth'){const fl=e.wind>0?1.15+0.1*Math.sin(t*40):0.75+0.25*Math.sin(t*(e.ch>0?14:5)),k=e.r/40;shadow(x,y+44*k,40*k);ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+  for(const sd of[-1,1]){ctx.save();ctx.scale(sd*fl,1);
+   ctx.fillStyle='#3a2e3a';ctx.beginPath();ctx.moveTo(4,-6);ctx.quadraticCurveTo(70,-70,96,-24);ctx.quadraticCurveTo(84,8,8,4);ctx.fill();
+   ctx.fillStyle='#2b2230';ctx.beginPath();ctx.moveTo(4,6);ctx.quadraticCurveTo(64,20,58,58);ctx.quadraticCurveTo(26,50,6,14);ctx.fill();
+   ctx.strokeStyle='#5a4a5e';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(10,-4);ctx.quadraticCurveTo(50,-30,84,-22);ctx.stroke();
+   circ(58,-26,13,'#d9c9ff');circ(58,-26,9,'#5a3f98');circ(58,-26,4,'#05020a');circ(60,-29,1.6,'#fff');ctx.restore()}
+  ctx.fillStyle='#16101a';ctx.beginPath();ctx.ellipse(0,6,9,30,0,0,7);ctx.fill();circ(0,-22,10,'#1d1622');
+  ctx.strokeStyle='#3a2e3a';ctx.lineWidth=2;for(const sd of[-1,1]){ctx.beginPath();ctx.moveTo(sd*4,-30);ctx.quadraticCurveTo(sd*20,-58,sd*34,-56);ctx.stroke()}
+  const ec=e.hp<e.mhp/2?'#ff4d6d':'#ffcf5a';circ(-4,-24,2.4,ec);circ(4,-24,2.4,ec);ctx.restore();
+  if(Math.random()<0.4)parts.push({x:x+rnd(-60,60),y:y+rnd(-20,30),vx:rnd(-8,8),vy:rnd(15,35),l:1,ml:1,c:'rgba(230,215,180,.6)',s:2})}
  else{const R=e.r*(1+Math.sin(t*5)*0.04),g=ctx.createRadialGradient(x,y,R*0.3,x,y,R*2);g.addColorStop(0,'rgba(255,140,40,.45)');g.addColorStop(1,'rgba(255,80,0,0)');ctx.fillStyle=g;ctx.fillRect(x-R*2,y-R*2,R*4,R*4);
   const c=ctx.createRadialGradient(x-R*0.3,y-R*0.3,2,x,y,R);c.addColorStop(0,'#fff2a8');c.addColorStop(0.45,'#ff9a2e');c.addColorStop(1,'#a8240c');ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();
   ctx.fillStyle='#2a0e08';for(let i=0;i<6;i++){const a=t*0.6+i*1.047;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*R*0.55,y+Math.sin(a)*R*0.55);ctx.lineTo(x+Math.cos(a+0.35)*R,y+Math.sin(a+0.35)*R);ctx.lineTo(x+Math.cos(a-0.25)*R*1.02,y+Math.sin(a-0.25)*R*1.02);ctx.closePath();ctx.fill()}}}
