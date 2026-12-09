@@ -75,13 +75,13 @@ Sound.load();const initAudio=()=>Sound.init(),snd=(f,d,t,v)=>Sound.play(f,d,t,v)
 
 /* ---------- floor generation ---------- */
 const CHARS=[
- {id:'candle',n:'Candle',d:'Balanced all-rounder. Throws sparks at medium range.',s:[3,3,3,3],hp:6,spd:170,dmg:3.5,rate:0.38,range:0.75,ts:330,tr:6,r:12,flare:20},
- {id:'tallow',n:'Tallow',d:'Hits hardest, but only up close. Its swing also swats away enemy shots.',s:[4,5,2,1],hp:8,spd:155,dmg:8,rate:0.42,range:1,r:13,flare:20,melee:true},
- {id:'match',n:'Match',d:'Very little wax, but very fast with rapid-fire sparks.',s:[1,2,5,3],hp:2,spd:245,dmg:2.8,rate:0.22,range:0.7,ts:380,tr:5,r:10,flare:20},
- {id:'lantern',n:'Lantern',d:'Slow and sturdy. Heavy, slow sparks that hit hard. Its flare recharges fast.',s:[4,4,1,4],hp:8,spd:135,dmg:6.5,rate:0.62,range:0.95,ts:260,tr:9,r:13,flare:14},
- {id:'tealight',n:'Tealight',d:'Small and hard to hit. Weak sparks that hunt down enemies.',s:[2,1,3,3],hp:4,spd:185,dmg:2.4,rate:0.3,range:0.85,ts:300,tr:5,r:9,flare:20,homing:true}];
+ {id:'candle',n:'Candle',d:'Balanced all-rounder. Throws sparks at medium range.',s:[3,3,3,3],hp:6,spd:170,dmg:3.5,rate:0.38,range:0.75,ts:330,tr:6,r:12,flare:18},
+ {id:'tallow',n:'Tallow',d:'Hits hardest, but only up close. Its swing also swats away enemy shots.',s:[4,5,2,1],hp:8,spd:155,dmg:8,rate:0.42,range:1,r:13,flare:18,melee:true},
+ {id:'match',n:'Match',d:'Very little wax, but very fast with rapid-fire sparks.',s:[1,2,5,3],hp:2,spd:245,dmg:2.8,rate:0.22,range:0.7,ts:380,tr:5,r:10,flare:18},
+ {id:'lantern',n:'Lantern',d:'Slow and sturdy. Heavy, slow sparks that hit hard. Its flare recharges fast.',s:[4,4,1,4],hp:8,spd:135,dmg:6.5,rate:0.62,range:0.95,ts:260,tr:9,r:13,flare:13},
+ {id:'tealight',n:'Tealight',d:'Small and hard to hit. Weak sparks that hunt down enemies.',s:[2,1,3,3],hp:4,spd:185,dmg:2.4,rate:0.3,range:0.85,ts:300,tr:5,r:9,flare:18,homing:true}];
 let ci=+Save.get('charIndex')||0;if(!(ci>=0&&ci<CHARS.length))ci=0;
-const newPlayer=(C=CHARS[0])=>({x:CX,y:CY,r:C.r,spd:C.spd,hp:C.hp,maxHp:C.hp,dmg:C.dmg,rate:C.rate,cd:0,range:C.range,ts:C.ts||330,tr:C.tr||6,multi:1,inv:0,ax:0,ay:1,coins:0,flareMax:C.flare||20,flareCd:0,keys:{gold:0,silver:0},homing:!!C.homing,pierce:false,magnet:false,light:1,moths:0,kills:0,melee:!!C.melee,char:C.id,slash:null});
+const newPlayer=(C=CHARS[0])=>({x:CX,y:CY,r:C.r,spd:C.spd,hp:C.hp,maxHp:C.hp,dmg:C.dmg,rate:C.rate,cd:0,range:C.range,ts:C.ts||330,tr:C.tr||6,multi:1,inv:0,ax:0,ay:1,coins:0,flareMax:C.flare||18,flareCd:0,keys:{gold:0,silver:0},homing:!!C.homing,pierce:false,magnet:false,light:1,moths:0,kills:0,melee:!!C.melee,char:C.id,slash:null});
 const MAXHP=12;
 let spikeT=0,entry={x:CX,y:CY};const spikePer=()=>Math.max(1.6,3-0.15*floorN);
 // 0 = down, 1 = warning (tips showing), 2 = up and dangerous
@@ -229,7 +229,7 @@ function shoot(x,y,a,s,c){eb.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:6,c})
 function ring(e,n){for(let i=0;i<n;i++)shoot(e.x,e.y,i/n*Math.PI*2+e.t,140+floorN*10)}
 function hint(t,d){if(hintCd>0)return;hintCd=2;banner={t,d,l:1.6};snd(200,0.15,'square',0.03)}
 function hurt(n){if(P.inv>0||state!=='play'||cur.won>0)return;P.hp-=n;P.inv=1;shake=0.3;snd(130,0.3,'sawtooth',0.07);puff(P.x,P.y,'#ff4d6d',10);if(P.hp<=0){P.hp=0;over()}}
-function kill(e){if(e.dead)return;e.dead=1;e.hp=0;RS.kills++;if(e.type==='boss')RS.bosses++;
+function kill(e){if(e.dead)return;e.dead=1;e.hp=0;RS.kills++;P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
  if(P.leech){P.kills++;if(P.kills%12===0&&P.hp<P.maxHp){P.hp++;puff(P.x,P.y,'#ff4d6d',10);snd(880,0.15,'sine',0.05)}}puff(e.x,e.y,ECOL[e.type],e.type==='boss'?50:18);snd(160,0.25,'sawtooth',0.05);
  if(e.type==='boss'){shake=0.6;for(let i=0;i<3;i++)if(canCoin())cur.pick.push({x:e.x+rnd(-30,30),y:e.y+rnd(-20,20),k:'coin'})}
  else if((e.champ||Math.random()<0.3)&&canCoin())cur.pick.push({x:e.x,y:e.y,k:'coin'});
@@ -584,10 +584,11 @@ function drawBody(k,x,y,ax,ay){const fl=Math.sin(now*22)*1.4+Math.sin(now*9)*0.8
   ctx.fillStyle='#5a5462';ctx.fillRect(x-13,y-12,26,4);ctx.fillRect(x-13,y+13,26,4);eyes(7,4)}
  else if(k==='tealight'){ctx.fillStyle='#9aa3ad';rr(x-12,y,24,12,3);ctx.fill();ctx.fillStyle='#c9d1d9';ctx.fillRect(x-12,y,24,3);ctx.fillStyle='#f3ead8';ctx.beginPath();ctx.ellipse(x,y+1,10,3.5,0,0,7);ctx.fill();eyes(7,4);wick(y+1);flame(x,y-11,0.8)}
  else{ctx.fillStyle='#f3e6cc';rr(x-10,y-8,20,22,5);ctx.fill();ctx.fillStyle='#dcc8a4';rr(x+3,y-8,5,12,2.5);ctx.fill();ctx.fillStyle='#fffaf0';ctx.fillRect(x-7,y-5,3,13);eyes(2,4);wick(y-8);flame(x,y-19,1)}}
-function drawPlayer(){const x=P.x,y=P.y;shadow(x,y+14,P.r);if(P.inv>0&&Math.floor(P.inv*14)%2)return;
- const gl=ctx.createRadialGradient(x,y-18,2,x,y-18,42);gl.addColorStop(0,'rgba(255,190,80,.45)');gl.addColorStop(1,'rgba(255,190,80,0)');ctx.fillStyle=gl;ctx.fillRect(x-42,y-60,84,84);
+const PSC=1.2; // heroes are drawn 20% bigger; the hit circle (P.r) stays the same
+function drawPlayer(){const x=P.x,y=P.y;shadow(x,y+14,P.r*PSC);if(P.inv>0&&Math.floor(P.inv*14)%2)return;
+ const gl=ctx.createRadialGradient(x,y-20,2,x,y-20,48);gl.addColorStop(0,'rgba(255,190,80,.45)');gl.addColorStop(1,'rgba(255,190,80,0)');ctx.fillStyle=gl;ctx.fillRect(x-42,y-60,84,84);
  lean=0;for(const d in cur.hid){const C=DOORC[d],dx=C.x-x,dy=C.y-y,dd=Math.hypot(dx,dy);if(dd<230){const k=(1-dd/230)*1.1;lean+=dx/dd*k+Math.abs(dy/dd)*k*0.6*Math.sin(now*14)}}lean=lim(lean,-1,1);
- drawBody(P.char,x,y,P.ax,P.ay);lean=0}
+ ctx.save();ctx.translate(x,y+14);ctx.scale(PSC,PSC);ctx.translate(-x,-(y+14));drawBody(P.char,x,y,P.ax,P.ay);ctx.restore();lean=0}
 function drawSlash(){const S=P.slash;if(!S)return;const k=S.l/0.16,cy=P.y-4;ctx.globalAlpha=k;ctx.fillStyle='rgba(255,190,90,.3)';ctx.beginPath();ctx.moveTo(P.x,cy);ctx.arc(P.x,cy,S.reach,S.a-S.arc,S.a+S.arc);ctx.closePath();ctx.fill();
  ctx.strokeStyle='#ffe7a0';ctx.lineWidth=4*k+1;ctx.beginPath();ctx.arc(P.x,cy,S.reach,S.a-S.arc,S.a+S.arc);ctx.stroke();ctx.globalAlpha=1}
 function drawEnemy(e){const x=e.x,y=e.y,t=e.t;if(e.burn>0){const fl=Math.sin(now*24+x)*2;ctx.fillStyle='rgba(255,120,30,.85)';ctx.beginPath();ctx.ellipse(x,y-e.r-5,4,7+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(x,y-e.r-3,2,3.5,0,0,7);ctx.fill()}if(e.champ){const g=ctx.createRadialGradient(x,y,2,x,y,e.r+16);g.addColorStop(0,'rgba(255,60,60,.55)');g.addColorStop(1,'rgba(255,60,60,0)');ctx.fillStyle=g;ctx.fillRect(x-e.r-16,y-e.r-16,2*e.r+32,2*e.r+32)}ctx.globalAlpha=e.wake>0?0.35+0.65*(1-e.wake/0.9):1;
