@@ -312,7 +312,7 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
  P.x=nx;P.y=ny;for(const k of cur.rocks)pushOut(P,k);for(const l of cur.lava)if(P.x>l.x+9&&P.x<l.x+T-9&&P.y>l.y+9&&P.y<l.y+T-9)hurt(1);
  const prevT=spikeT;spikeT+=dt;
  for(const k of cur.spikes){const st=spikeState(k);
-  if(k.timed){const per=spikePer(),was=(prevT+k.ph)%per,is=(spikeT+k.ph)%per;if(was<per-0.9&&is>=per-0.9&&Math.hypot(P.x-k.x-T/2,P.y-k.y-T/2)<220)snd(900,0.05,'square',0.03)}
+  if(k.timed){const per=spikePer(),was=(prevT+k.ph)%per,is=(spikeT+k.ph)%per;if(was<per-0.9&&is>=per-0.9&&Math.hypot(P.x-k.x-T/2,P.y-k.y-T/2)<260)snd(900,0.05,'square',0.03)}
   if(st!==2)continue;
   if(P.x>k.x+8&&P.x<k.x+T-8&&P.y>k.y+8&&P.y<k.y+T-8)hurt(1);
   for(const e of cur.en){if(e.dead||e.wake>0||['bat','ghost','wisp','eye','boss'].includes(e.type)||e.scd>0)continue;
@@ -446,7 +446,10 @@ function buildBg(){CB=biome();const B=CB;bg=document.createElement('canvas');bg.
  const bc=brickTile.getContext('2d');bc.setTransform(2,0,0,2,0,0);bc.fillStyle=B.bg;bc.fillRect(0,0,32,32);for(const [x,y,w] of [[1,1,30],[0,17,15],[17,17,15]]){bc.fillStyle=bh(-2);bc.fillRect(x,y,w,14)}
  try{brickPat=ctx.createPattern(brickTile,'repeat');brickPat.setTransform(new DOMMatrix().scale(0.5))}catch(e){brickPat=null}}
 function drawCrack(C,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(C.x-11,C.y-14);ctx.lineTo(C.x-3,C.y-3);ctx.lineTo(C.x-9,C.y+5);ctx.lineTo(C.x-1,C.y+14);ctx.moveTo(C.x-3,C.y-3);ctx.lineTo(C.x+9,C.y-7);ctx.lineTo(C.x+13,C.y-12);ctx.moveTo(C.x-9,C.y+5);ctx.lineTo(C.x+7,C.y+9);ctx.stroke()}
-function drawSpike(k){const x=k.x,y=k.y,st=spikeState(k);ctx.fillStyle=k.timed?'#2a2430':'#3a2a26';rr(x+5,y+5,T-10,T-10,5);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=2;ctx.stroke();
+function spikeVis(k){const cx=k.x+T/2,cy=k.y+T/2,LR=lightR(),d=Math.hypot(cx-P.x,cy-P.y);let v=lim(1-(d-LR*0.45)/(LR*0.5),0,1);
+ for(const q of cur.sconces)if(q.lit&&Math.hypot(cx-q.x,cy-q.y)<190)v=1;return v}
+function drawSpike(k){const vis=spikeVis(k);if(vis<=0.01)return;ctx.globalAlpha=vis;drawSpike0(k);ctx.globalAlpha=1}
+function drawSpike0(k){const x=k.x,y=k.y,st=spikeState(k);ctx.fillStyle=k.timed?'#2a2430':'#3a2a26';rr(x+5,y+5,T-10,T-10,5);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=2;ctx.stroke();
  const h=st===2?13:st===1?4+Math.sin(now*60):0;
  for(const [a,b] of [[0.3,0.3],[0.7,0.3],[0.3,0.7],[0.7,0.7]]){const sx=x+T*a,sy=y+T*b;circ(sx,sy+2,3.5,'#0d0a10');
   if(h>0){ctx.fillStyle=k.timed?'#c9c2cc':'#a89488';ctx.beginPath();ctx.moveTo(sx-4,sy+3);ctx.lineTo(sx,sy+3-h);ctx.lineTo(sx+4,sy+3);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(sx-1,sy+2);ctx.lineTo(sx,sy+3-h);ctx.lineTo(sx+1.5,sy+2);ctx.closePath();ctx.fill()}}}
@@ -586,7 +589,7 @@ const lc=document.createElement('canvas'),lx=lc.getContext('2d');
 const lightR=()=>(70+Math.min(P.hp,10)*24)*(P.light||1)*(1+0.03*Math.sin(now*9));
 function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.width;lc.height=cv.height}
  const L=lx;L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';L.clearRect(0,0,lc.width,lc.height);L.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
- let a=NIGHT[CB.n]||0.9;if(cur.cleared)a*=0.82;if(cur.sconces.length&&cur.sconces.every(q=>q.lit))a*=0.5;
+ let a=NIGHT[CB.n]||0.9;if(cur.sconces.length&&cur.sconces.every(q=>q.lit))a*=0.5;
  L.fillStyle=`rgba(${CB.dark},${a})`;L.fillRect(MX,MY,MW,MH);
  L.globalCompositeOperation='destination-out';
  const hole=(x,y,r,k=1)=>{if(r<=1)return;const g=L.createRadialGradient(x,y,r*0.15,x,y,r);g.addColorStop(0,`rgba(0,0,0,${k})`);g.addColorStop(0.6,`rgba(0,0,0,${k*0.6})`);g.addColorStop(1,'rgba(0,0,0,0)');L.fillStyle=g;L.fillRect(x-r,y-r,2*r,2*r)};
@@ -611,9 +614,11 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  for(const e of cur.en){if(e.wake>0||e.kind==='devourer')continue;const dd=Math.hypot(e.x-P.x,e.y-P.y),k=lim((dd-LR*0.55)/(LR*0.5),0,1);if(k<=0)continue;
   ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=e.type==='gloom'?'#ffffff':e.type==='wisp'?'#bff2ff':'#ff4d6d',sz=e.type==='boss'?3.5:2;circ(e.x-sz*1.8,e.y-3,sz,c);circ(e.x+sz*1.8,e.y-3,sz,c);ctx.globalAlpha=1}
  for(const e of cur.en)if(e.kind==='devourer')drawBoss(e);
+ for(const h of cur.pick){const p=0.5+0.5*Math.sin(now*3+h.x*0.1),wax=h.k==='heart'||h.k==='half';ctx.globalAlpha=0.35+0.35*p;circ(h.x,h.y+(wax?4:0),wax?3:2.4,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=0.12+0.1*p;circ(h.x,h.y+(wax?4:0),9,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=1}
+ for(const c of cur.chests)if(!c.open){ctx.globalAlpha=0.3+0.2*Math.sin(now*2+c.x);circ(c.x,c.y-6,2.5,c.kind==='brown'?'#d9b25a':'#ff5a5a');ctx.globalAlpha=1}
  for(const d in cur.hid){ctx.globalAlpha=0.35+0.15*Math.sin(now*2);drawCrack(DOORC[d],'#d8b08a',1.4);ctx.globalAlpha=1}
  for(const k of cur.rocks)if(k.m){ctx.globalAlpha=0.45+0.35*Math.sin(now*3+k.x);circ(k.x+22,k.y+24,1.8,'#ffd36a');circ(k.x+32,k.y+16,1.4,'#ffd36a');ctx.globalAlpha=1}
- for(const k of cur.spikes)if(spikeState(k)===1){ctx.globalAlpha=0.6;ctx.strokeStyle='#ff6a3a';ctx.lineWidth=1.5;ctx.strokeRect(k.x+6,k.y+6,T-12,T-12);ctx.globalAlpha=1}
+ for(const k of cur.spikes)if(spikeState(k)===1&&spikeVis(k)>0.05){ctx.globalAlpha=0.6*spikeVis(k);ctx.strokeStyle='#ff6a3a';ctx.lineWidth=1.5;ctx.strokeRect(k.x+6,k.y+6,T-12,T-12);ctx.globalAlpha=1}
  for(const b of cur.bombs){const R=P.blast?125:90;ctx.setLineDash([6,7]);ctx.strokeStyle=`rgba(255,120,60,${b.fly>0?0:0.25+0.3*(1-b.t)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,R,0,7);ctx.stroke();ctx.setLineDash([])}
  for(const b of eb)glowDot(b.x,b.y,b.r,b.c||'#d59bff',b.c?b.c+'4d':'rgba(160,80,255,.3)')}
 function drawBoss(e){const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
