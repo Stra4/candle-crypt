@@ -20,7 +20,7 @@ const BIOMES=[
  {n:'The Core',from:9,wall:[20,55,13],floor:['#7c3a14','#381306'],rock:[16,28,22],bg:'#190602',dark:'22,6,0',da:.55,deco:'core'}];
 const FINAL=10;const NIGHT={'The Crypt':.93,'The Caverns':.94,'Crystal Depths':.9,'Magma Veins':.87,'The Core':.76};
 const biome=()=>{let b=BIOMES[0];for(const x of BIOMES)if(floorN>=x.from)b=x;return b};
-const BOSS={devourer:{n:'The Hollow Wick',d:'What you become if your flame goes out',hp:420,r:44},eclipse:{n:'The Eclipse',d:'A black sun that opens its eye only to strike',hp:110,r:44},moth:{n:'The Moth Queen',d:'Drawn to the last flame',hp:100,r:40},warden:{n:'The Warden',d:'Stone guardian of the crypt',hp:60,r:38},brood:{n:'Brood Mother',d:'Her children are never far away',hp:70,r:34},wraith:{n:'The Wraith',d:'It drifts between the walls',hp:65,r:32},molten:{n:'Molten Heart',d:'A shard of the burning core',hp:90,r:34}};
+const BOSS={devourer:{n:'The Hollow Wick',d:'What you become if your flame goes out',hp:2300,r:44},eclipse:{n:'The Eclipse',d:'A black sun that opens its eye only to strike',hp:110,r:44},moth:{n:'The Moth Queen',d:'Drawn to the last flame',hp:200,r:40},warden:{n:'The Warden',d:'Stone guardian of the crypt',hp:60,r:38},brood:{n:'Brood Mother',d:'Her children are never far away',hp:70,r:34},wraith:{n:'The Wraith',d:'It drifts between the walls',hp:65,r:32},molten:{n:'Molten Heart',d:'A shard of the burning core',hp:90,r:34}};
 function bossFor(f){if(f>=FINAL)return 'devourer';if(f===FINAL-1)return 'moth';if(f===FINAL-2)return 'eclipse';let pool=['warden'];if(f>=2)pool=['warden','brood'];if(f>=3)pool=['brood','wraith','twin'];if(f>=4)pool=['wraith','twin','molten','brood'];if(f>=6)pool=['twin','molten','wraith','brood','duo','duo'];return pick(pool)}
 const KCOL={gold:'#ffc83a',silver:'#d3dbe3'},KNAME={gold:'gold',silver:'silver'};
 // wax seals replace keys: melt them with embers. 'gold' = great seal, 'silver' = seal
@@ -77,7 +77,7 @@ Sound.load();const initAudio=()=>Sound.init(),snd=(f,d,t,v)=>Sound.play(f,d,t,v)
 const CHARS=[
  {id:'candle',n:'Candle',d:'Balanced all-rounder. Throws sparks at medium range.',s:[3,3,3,3],hp:6,spd:170,dmg:3.5,rate:0.38,range:0.75,ts:330,tr:6,r:12,flare:18},
  {id:'tallow',n:'Tallow',d:'Hits hardest, but only up close. Its swing also swats away enemy shots.',s:[4,5,2,1],hp:8,spd:155,dmg:8,rate:0.42,range:1,r:13,flare:18,melee:true},
- {id:'match',n:'Match',d:'Very little wax, but very fast with rapid-fire sparks.',s:[1,2,5,3],hp:2,spd:245,dmg:2.8,rate:0.22,range:0.7,ts:380,tr:5,r:10,flare:18},
+ {id:'match',n:'Match',d:'Very little wax, but very fast with rapid-fire sparks.',s:[1,2,5,3],hp:3,spd:245,dmg:2.8,rate:0.22,range:0.7,ts:380,tr:5,r:10,flare:18},
  {id:'lantern',n:'Lantern',d:'Slow and sturdy. Heavy, slow sparks that hit hard. Its flare recharges fast.',s:[4,4,1,4],hp:8,spd:135,dmg:6.5,rate:0.62,range:0.95,ts:260,tr:9,r:13,flare:13},
  {id:'tealight',n:'Tealight',d:'Small and hard to hit. Weak sparks that hunt down enemies.',s:[2,1,3,3],hp:4,spd:185,dmg:2.4,rate:0.3,range:0.85,ts:300,tr:5,r:9,flare:18,homing:true}];
 let ci=+Save.get('charIndex')||0;if(!(ci>=0&&ci<CHARS.length))ci=0;
@@ -173,7 +173,7 @@ function mk(type,x,y,small){const s=1+0.35*(floorN-1);const e={type,x,y,t:rnd(0,
  if(type==='skull')Object.assign(e,{r:14,hp:5*s,st:rnd(1,2)});
  if(type==='charger')Object.assign(e,{r:13,hp:6*s,cool:rnd(0.5,1.5),ch:0,wt:0,wa:rnd(0,6.28)});
  if(type==='eye')Object.assign(e,{r:13,hp:6*s,st:rnd(1.5,2.5)});
- if(type==='wisp')Object.assign(e,{r:11,hp:5*s,oa:rnd(0,6.28),st:rnd(1,2)});
+ if(type==='wisp')Object.assign(e,{r:11,hp:5*s,oa:rnd(0,6.28),st:rnd(1.5,2.5)});
  if(type==='gloom')Object.assign(e,{r:15,hp:8*s});
  if(type==='spider')Object.assign(e,{r:10,hp:3*s,jt:rnd(0.3,0.8),dt:0});
  if(type==='ghost')Object.assign(e,{r:13,hp:6*s,tt:rnd(1.5,2.5),app:0});
@@ -181,11 +181,11 @@ function mk(type,x,y,small){const s=1+0.35*(floorN-1);const e={type,x,y,t:rnd(0,
  if(type==='boss')Object.assign(e,{r:38,hp:60+25*(floorN-1),ac:1.6,ch:0,wind:0,wake:0.9});
  e.mhp=e.hp;return e}
 function spawnRoom(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime','spider','bat','slime','skull'];
- if(floorN>=2)types.push('skull','ghost','spider');if(floorN>=3)types.push('charger','charger','gloom');if(floorN>=4)types.push('eye','eye');if(floorN>=5)types.push('wisp','wisp');
+ if(floorN>=2)types.push('skull','ghost','spider');if(floorN>=3)types.push('charger','charger','gloom');if(floorN>=4)types.push('eye','eye');if(floorN>=5)types.push('wisp');
  const champ=floorN>=3?Math.min(0.35,0.07*(floorN-2)):0;
  for(let i=0;i<n;i++){let x=CX,y=CY,ok=false,tr=0;
   while(!ok&&tr++<80){x=rnd(T+30,W-T-30);y=rnd(T+30,H-T-30);ok=Math.hypot(x-P.x,y-P.y)>180&&!r.rocks.some(k=>x>k.x-22&&x<k.x+T+22&&y>k.y-22&&y<k.y+T+22)}
-  const e=mk(i===0&&floorN>=3&&r.sconces.length&&Math.random()<0.45?'snuffer':pick(types),x,y);if(e.type!=='snuffer'&&Math.random()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}r.en.push(e)}}
+  let ty=i===0&&floorN>=3&&r.sconces.length&&Math.random()<0.45?'snuffer':pick(types);if(ty==='wisp'&&r.en.filter(o=>o.type==='wisp').length>=2)ty=pick(types.filter(t=>t!=='wisp'));const e=mk(ty,x,y);if(e.type!=='snuffer'&&Math.random()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}r.en.push(e)}}
 function go(d){const nb=cur.doors[d];cur=nb;tears=[];eb=[];booms=[];
  if(d==='w'){P.x=W-T-P.r-6;P.y=CY}else if(d==='e'){P.x=T+P.r+6;P.y=CY}else if(d==='n'){P.y=H-T-P.r-6;P.x=CX}else{P.y=T+P.r+6;P.x=CX}
  fade=0.55;entry={x:P.x,y:P.y};
@@ -193,8 +193,8 @@ function go(d){const nb=cur.doors[d];cur=nb;tears=[];eb=[];booms=[];
  if(!nb.spawned){nb.spawned=true;if(nb.type==='normal')spawnRoom(nb);
   if(nb.type==='boss'){spawnBoss(nb);snd(90,0.8,'sawtooth',0.06)}}
  if(nb.type!=='boss'&&!(banner&&banner.l>0))roomTips(nb);saveRun()}
-function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=1+0.35*(floorN-1);const e={type:'boss',kind,x,y,t:rnd(0,6),flash:0,wake:0.9,vx:0,vy:0,n:0,r:mul<1?Math.round(B.r*0.8):B.r,hp:B.hp*s*mul,ac:1.6,ch:0,wind:0,sp:0,ph:2,app:0};
- if(kind==='devourer'){e.hp=B.hp;e.phase=1;e.st=0}
+function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=(1+0.35*(floorN-1))*(1.6+0.4*floorN);const e={type:'boss',kind,x,y,t:rnd(0,6),flash:0,wake:0.9,vx:0,vy:0,n:0,r:mul<1?Math.round(B.r*0.8):B.r,hp:B.hp*s*mul,ac:1.6,ch:0,wind:0,sp:0,ph:2,app:0};
+ if(kind==='devourer'){e.hp=B.hp;e.phase=1;e.st=0;e.relit=0}
  e.mhp=e.hp;if(kind==='molten'){const a=rnd(0.5,1.1)+Math.PI*ri(0,1);e.vx=Math.cos(a)*110;e.vy=Math.sin(a)*110}return e}
 function spawnBoss(r){const k=r.boss;let list;
  if(k==='twin')list=[mkBoss('warden',CX-110,CY-20,0.6),mkBoss('warden',CX+110,CY-20,0.6)];
@@ -229,7 +229,9 @@ function shoot(x,y,a,s,c){eb.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:6,c})
 function ring(e,n){for(let i=0;i<n;i++)shoot(e.x,e.y,i/n*Math.PI*2+e.t,140+floorN*10)}
 function hint(t,d){if(hintCd>0)return;hintCd=2;banner={t,d,l:1.6};snd(200,0.15,'square',0.03)}
 function hurt(n){if(P.inv>0||state!=='play'||cur.won>0)return;P.hp-=n;P.inv=1;shake=0.3;snd(130,0.3,'sawtooth',0.07);puff(P.x,P.y,'#ff4d6d',10);if(P.hp<=0){P.hp=0;over()}}
-function kill(e){if(e.dead)return;e.dead=1;e.hp=0;RS.kills++;P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
+function kill(e){if(e.dead)return;
+ if(e.kind==='devourer'&&!e.relit){e.relit=1;e.hp=e.mhp;e.inv=3;e.flash=0;eb=[];for(const q of cur.sconces)if(q.lit){q.lit=false;puff(q.x,q.y,'#5a3f98',14)}
+  cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
  if(P.leech){P.kills++;if(P.kills%12===0&&P.hp<P.maxHp){P.hp++;puff(P.x,P.y,'#ff4d6d',10);snd(880,0.15,'sine',0.05)}}puff(e.x,e.y,ECOL[e.type],e.type==='boss'?50:18);snd(160,0.25,'sawtooth',0.05);
  if(e.type==='boss'){shake=0.6;for(let i=0;i<3;i++)if(canCoin())cur.pick.push({x:e.x+rnd(-30,30),y:e.y+rnd(-20,20),k:'coin'})}
  else if((e.champ||Math.random()<0.3)&&canCoin())cur.pick.push({x:e.x,y:e.y,k:'coin'});
@@ -237,7 +239,7 @@ function kill(e){if(e.dead)return;e.dead=1;e.hp=0;RS.kills++;P.flareCd=Math.max(
 /* is this spot lit? your own flame, a burning torch, a flare, or a fully lit room */
 function lightAt(x,y){if(cur.sconces.length&&cur.sconces.every(q=>q.lit))return true;if(Math.hypot(x-P.x,y-P.y+12)<lightR()*0.62)return true;
  for(const q of cur.sconces)if(q.lit&&Math.hypot(x-q.x,y-q.y-12)<150)return true;for(const b of booms)if(Math.hypot(x-b.x,y-b.y)<200)return true;for(const b of cur.bombs)if(Math.hypot(x-b.x,y-b.y)<75)return true;return false}
-function damage(e,n){if(e.dead)return;if(e.type==='ghost'&&!lightAt(e.x,e.y)){if(Math.random()<0.5)puff(e.x,e.y,'#2a2238',4);e.flash=0;return}if(e.kind==='eclipse'&&!e.open){n*=0.15;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
+function damage(e,n){if(e.dead)return;if(e.inv>0){if(Math.random()<0.3)puff(e.x,e.y-10,'#fff2d8',3);return}if(e.type==='ghost'&&!lightAt(e.x,e.y)){if(Math.random()<0.5)puff(e.x,e.y,'#2a2238',4);e.flash=0;return}if(e.kind==='eclipse'&&!e.open){n*=0.15;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
 let flareNo=-9;function placeBomb(){if(state!=='play'||adActive)return;if(P.flareCd>0){if(now-flareNo>0.25){flareNo=now;snd(170,0.06,'square',0.03);for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b){b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}}}return}
  P.flareCd=P.flareMax;const m=Math.hypot(P.ax,P.ay)||1,tx=lim(P.x+P.ax/m*110,T+14,W-T-14),ty=lim(P.y+P.ay/m*110,T+14,H-T-14);
  cur.bombs.push({x:tx,y:ty,sx:P.x,sy:P.y-14,fly:0.3,t:1.0});snd(500,0.15,'triangle',0.04)}
@@ -263,13 +265,14 @@ function swing(a){const reach=40+28*P.range+(P.tr-6)*2,arc=P.multi>=5?1.75:P.mul
  eb=eb.filter(b=>{if(!inArc(b.x,b.y,b.r))return true;puff(b.x,b.y,'#d59bff',4);return false});
  for(const q of cur.sconces)if(!q.lit&&inArc(q.x,q.y,16))lightSc(q);
  snd(hit?150:220,0.12,'sawtooth',0.04)}
-function bossAI(e,dt,ux,uy){const rage=e.hp<e.mhp/2;if(e.kind==='devourer')return devourer(e,dt,ux,uy);if(e.kind==='eclipse')return eclipseAI(e,dt,ux,uy,rage);if(e.kind==='moth')return mothAI(e,dt,ux,uy,rage);
+function bossAI(e,dt,ux,uy){if(e.inv>0)e.inv-=dt;const rage=e.hp<e.mhp/2;if(rage&&!e.rg&&e.kind!=='devourer'){e.rg=1;e.inv=0.8;shake=0.3;snd(80,0.5,'sawtooth',0.06)}if(e.kind==='devourer')return devourer(e,dt,ux,uy);if(e.kind==='eclipse')return eclipseAI(e,dt,ux,uy,rage);if(e.kind==='moth')return mothAI(e,dt,ux,uy,rage);
  if(e.kind==='warden')return warden(e,dt,ux,uy);if(e.kind==='brood')return brood(e,dt,ux,uy,rage);if(e.kind==='wraith')return wraith(e,dt,ux,uy,rage);return molten(e,dt,ux,uy,rage)}
-function devourer(e,dt,ux,uy){const f=e.hp/e.mhp,ph=f>0.66?1:f>0.33?2:3;
- if(ph!==e.phase){e.phase=ph;banner={t:ph===2?'The Hollow Wick stirs':'The Hollow Wick rages',d:ph===2?'Its smoke snuffs out the light':'Hold on to your flame',l:2.2};shake=0.5;ring(e,20);snd(70,0.8,'sawtooth',0.08)}
+function devourer(e,dt,ux,uy){const f=e.hp/e.mhp,ph=e.relit?3:f>0.5?1:2,fury=e.relit&&f<0.5;
+ if(ph!==e.phase){e.phase=ph;if(ph===2){banner={t:'The Hollow Wick stirs',d:'Its smoke snuffs out the light',l:2.2};e.inv=1.2;ring(e,20)}shake=0.5;snd(70,0.8,'sawtooth',0.08)}
+ if(e.inv>0)return;
  const d=Math.hypot(P.x-e.x,P.y-e.y)||1,pull=(ph===3?55:32)*dt;P.x-=(P.x-e.x)/d*pull;P.y-=(P.y-e.y)/d*pull;
  const sp=ph===3?50:30;e.x+=ux*sp*dt;e.y+=uy*sp*dt;e.ac-=dt;e.sp+=dt*(ph===3?1.6:0.9);
- if(ph>=2){e.st-=dt;if(e.st<=0){e.st=ph===3?0.12:0.17;const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y-20,e.sp+i*Math.PI*2/arms,125,'#b8a8c8')}}
+ if(ph>=2){e.st-=dt;if(e.st<=0){e.st=fury?0.1:ph===3?0.13:0.17;const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y-20,e.sp+i*Math.PI*2/arms,125,'#b8a8c8')}}
  if(e.ac<=0){e.n++;e.ac=ph===1?1.8:ph===2?2.4:2.0;const lit=cur.sconces.filter(q=>q.lit);
   if(ph===1){if(e.n%2)ring(e,16);else{const a=Math.atan2(uy,ux);for(let i=-3;i<=3;i++)shoot(e.x,e.y,a+i*0.12,210,'#b8a8c8')}}
   else if(ph===2){if(lit.length&&e.n%2){const q=pick(lit);q.lit=false;puff(q.x,q.y,'#5a3f98',16);snd(90,0.4,'sine',0.06)}else if(cur.en.filter(o=>o.type==='gloom').length<3){const g=mk('gloom',e.x+rnd(-60,60),e.y+50);g.wake=0.4;cur.en.push(g)}}
@@ -374,8 +377,8 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
     if(e.cool<=0&&d<330&&(Math.abs(dx)<16||Math.abs(dy)<16)){const sp=300+floorN*12;e.vs=sp;if(Math.abs(dx)<16){e.vx=0;e.vy=Math.sign(dy)*sp}else{e.vy=0;e.vx=Math.sign(dx)*sp}e.ch=1.2;e.cool=1.4;snd(240,0.15,'square',0.03)}}}
   else if(e.type==='eye'){e.x+=Math.cos(e.t*0.5)*18*dt;e.y+=Math.sin(e.t*0.4)*18*dt;e.st-=dt;
    if(e.st<=0){e.st=rnd(2.6,3.4)-Math.min(0.8,floorN*0.06);for(let i=0;i<8;i++)shoot(e.x,e.y,i*Math.PI/4+e.t,130+floorN*8);snd(300,0.15,'sine',0.035)}}
-  else if(e.type==='wisp'){e.oa+=1.3*dt;const tx=P.x+Math.cos(e.oa)*130,ty=P.y+Math.sin(e.oa)*130,qx=tx-e.x,qy=ty-e.y,qd=Math.hypot(qx,qy)||1,v=Math.min(qd*3,130);e.x+=qx/qd*v*dt;e.y+=qy/qd*v*dt;e.st-=dt;
-   if(e.st<=0){e.st=rnd(1.6,2.2);const a=Math.atan2(dy,dx);for(let i=-1;i<=1;i++)shoot(e.x,e.y,a+i*0.2,170+floorN*8,'#7ae0ff')}}
+  else if(e.type==='wisp'){e.oa+=1.1*dt;const tx=P.x+Math.cos(e.oa)*170,ty=P.y+Math.sin(e.oa)*170,qx=tx-e.x,qy=ty-e.y,qd=Math.hypot(qx,qy)||1,v=Math.min(qd*3,130);e.x+=qx/qd*v*dt;e.y+=qy/qd*v*dt;e.st-=dt;
+   if(e.st<=0){e.st=rnd(2.4,3.2);const a=Math.atan2(dy,dx);for(let i=-1;i<=1;i++)shoot(e.x,e.y,a+i*0.22,140+floorN*6,'#7ae0ff')}}
   else if(e.type==='snuffer'){const lit=cur.sconces.filter(q=>q.lit);
    if(lit.length){let q=lit[0],qd=1e9;for(const o of lit){const dd=Math.hypot(o.x-e.x,o.y-e.y);if(dd<qd){qd=dd;q=o}}
     const tx=lim(q.x,T+e.r,W-T-e.r),ty=lim(q.y+10,T+e.r,H-T-e.r),gx=tx-e.x,gy=ty-e.y,gd=Math.hypot(gx,gy)||1;
@@ -683,7 +686,7 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  for(const k of cur.spikes)if(spikeState(k)===1&&spikeVis(k)>0.05){ctx.globalAlpha=0.6*spikeVis(k);ctx.strokeStyle='#ff6a3a';ctx.lineWidth=1.5;ctx.strokeRect(k.x+6,k.y+6,T-12,T-12);ctx.globalAlpha=1}
  for(const b of cur.bombs){const R=P.blast?125:90;ctx.setLineDash([6,7]);ctx.strokeStyle=`rgba(255,120,60,${b.fly>0?0:0.25+0.3*(1-b.t)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,R,0,7);ctx.stroke();ctx.setLineDash([])}
  for(const b of eb)glowDot(b.x,b.y,b.r,b.c||'#d59bff',b.c?b.c+'4d':'rgba(160,80,255,.3)')}
-function drawBoss(e){const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
+function drawBoss(e){if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
  if(e.kind==='warden'){const k=e.r/38;shadow(x,y+36*k,36*k);ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   ctx.fillStyle='#4f4856';rr(-46,-6,14,26,6);ctx.fill();rr(32,-6,14,26,6);ctx.fill();
   ctx.fillStyle=mad?'#7a5660':'#6e6676';rr(-34,-34,68,66,14);ctx.fill();ctx.fillStyle='#8a8290';rr(-28,-30,56,14,7);ctx.fill();
