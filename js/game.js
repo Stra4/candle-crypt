@@ -825,11 +825,11 @@ function over(note){state='over';Save.clearRun();if(floorN>best){best=floorN;Sav
  show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?`<button class="btn main" data-a="revive">${free?'Rekindle (once per run)':'Watch an ad to continue'}</button>`:''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button><button class="btn" data-a="title-ad">Change character</button></div>${canRevive?'<p class="keys" style="display:block">You can continue once per run.</p>':''}`)}
 /* rewarded: continue the same run once, on the same floor and room */
 /* Rekindle: half your wax, 2.5 s untouchable, shots cleared, bosses thrown back.
-   The Hollow Wick and the Molten Heart are blinded for 3 s by your new flame: no attacks, but you can hit them. */
+   The Hollow Wick (4 s) and the Molten Heart (2 s) are blinded by your new flame: no attacks, but you can hit them. */
 function rekindle(){P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2.5;eb=[];state='play';ov.hidden=true;
   for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;let dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d<1){dx=0;dy=-1;d=1}
    if(d<260){const k=260/d;e.x=lim(P.x+dx*k,T+e.r,W-T-e.r);e.y=lim(P.y+dy*k,T+e.r,H-T-e.r);if(Math.hypot(e.x-P.x,e.y-P.y)<200){e.x=lim(2*CX-P.x,T+e.r,W-T-e.r);e.y=lim(2*CY-P.y,T+e.r,H-T-e.r)}}
-   e.vx=0;e.vy=0;e.ch=0;e.wind=0;if(e.kind==='devourer'||e.kind==='molten')e.stun=3}
+   e.vx=0;e.vy=0;e.ch=0;e.wind=0;if(e.kind==='devourer')e.stun=4;if(e.kind==='molten')e.stun=2}
   banner={t:'Rekindled',d:'Your flame burns again',l:2.2};saveRun();puff(P.x,P.y,'#ffb12e',30);snd(660,0.5,'triangle',0.06)}
 function revive(){if(!Ads.hasAds()){rekindle();return}Ads.showRewardedAd(rekindle,()=>over('No ad was available right now. Try again in a moment.'))}
 /* interstitial: a break between runs, after a game over */
