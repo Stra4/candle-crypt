@@ -276,7 +276,7 @@ function swing(a){const reach=40+28*P.range+(P.tr-6)*2,arc=P.multi>=5?1.75:P.mul
  eb=eb.filter(b=>{if(!inArc(b.x,b.y,b.r))return true;puff(b.x,b.y,'#d59bff',4);return false});
  for(const q of cur.sconces)if(!q.lit&&inArc(q.x,q.y,16))lightSc(q);
  snd(hit?150:220,0.12,'sawtooth',0.04)}
-function bossAI(e,dt,ux,uy){if(e.inv>0)e.inv-=dt;const rage=e.hp<e.mhp/2;if(rage&&!e.rg&&e.kind!=='devourer'){e.rg=1;e.inv=0.8;shake=0.3;snd(80,0.5,'sawtooth',0.06)}if(e.kind==='devourer')return devourer(e,dt,ux,uy);if(e.kind==='eclipse')return eclipseAI(e,dt,ux,uy,rage);if(e.kind==='moth')return mothAI(e,dt,ux,uy,rage);
+function bossAI(e,dt,ux,uy){if(e.inv>0)e.inv-=dt;if(e.stun>0){e.stun-=dt;e.vx=0;e.vy=0;return}const rage=e.hp<e.mhp/2;if(rage&&!e.rg&&e.kind!=='devourer'){e.rg=1;e.inv=0.8;shake=0.3;snd(80,0.5,'sawtooth',0.06)}if(e.kind==='devourer')return devourer(e,dt,ux,uy);if(e.kind==='eclipse')return eclipseAI(e,dt,ux,uy,rage);if(e.kind==='moth')return mothAI(e,dt,ux,uy,rage);
  if(e.kind==='warden')return warden(e,dt,ux,uy);if(e.kind==='brood')return brood(e,dt,ux,uy,rage);if(e.kind==='wraith')return wraith(e,dt,ux,uy,rage);return molten(e,dt,ux,uy,rage)}
 function devourer(e,dt,ux,uy){const f=e.hp/e.mhp,ph=e.relit?3:f>0.5?1:2,fury=e.relit&&f<0.5;
  if(ph!==e.phase){e.phase=ph;if(ph===2){banner={t:'The Hollow Wick stirs',d:'Its smoke snuffs out the light',l:2.2};e.inv=1.2;ring(e,20)}shake=0.5;snd(70,0.8,'sawtooth',0.08)}
@@ -702,7 +702,7 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
 function drawTele(){for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;if(e.wind>0){const a=Math.atan2(P.y-e.y,P.x-e.x),len=Math.min(260,Math.hypot(P.x-e.x,P.y-e.y)+30),pu=0.35+0.3*Math.sin(now*24);
   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.fillStyle=`rgba(255,70,60,${pu*0.45})`;ctx.fillRect(e.r*0.6,-e.r*0.55,len-e.r*0.6,e.r*1.1);
   ctx.fillStyle=`rgba(255,120,90,${pu+0.2})`;ctx.beginPath();ctx.moveTo(len+14,0);ctx.lineTo(len-8,-16);ctx.lineTo(len-8,16);ctx.closePath();ctx.fill();ctx.restore()}}}
-function drawBoss(e){if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
+function drawBoss(e){if(e.stun>0)for(let i=0;i<5;i++){const a=now*3+i*1.2566;glowDot(e.x+Math.cos(a)*(e.r+8),e.y-e.r*0.6+Math.sin(a)*9,3,'#fff2c0','rgba(255,220,140,.4)')}if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
  if(e.kind==='warden'){const k=e.r/38;shadow(x,y+36*k,36*k);ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   ctx.fillStyle='#4f4856';rr(-46,-6,14,26,6);ctx.fill();rr(32,-6,14,26,6);ctx.fill();
   ctx.fillStyle=mad?'#7a5660':'#6e6676';rr(-34,-34,68,66,14);ctx.fill();ctx.fillStyle='#8a8290';rr(-28,-30,56,14,7);ctx.fill();
@@ -821,12 +821,17 @@ function win(){state='won';Save.clearRun();const wins=(Save.get('wins')||0)+1;Sa
  const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  show(`<h2>The core burns again</h2><p>${CHARS[ci].n} rekindled the heart of the world. The sun will rise once more.</p>${runSummary()}<p class="keys" style="display:block">Wins: ${wins} · Best time: ${f(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button><button class="btn" data-a="title">Change character</button></div>`)}
 function over(note){state='over';Save.clearRun();if(floorN>best){best=floorN;Save.set('bestFloor',best)}
- const canRevive=!P.revived&&Ads.rewardedAvailable();
- show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?'<button class="btn main" data-a="revive">Watch an ad to continue</button>':''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button><button class="btn" data-a="title-ad">Change character</button></div>${canRevive?'<p class="keys" style="display:block">You can continue once per run.</p>':''}`)}
+ const free=!Ads.hasAds(),canRevive=!P.revived&&(free||Ads.rewardedAvailable());
+ show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?`<button class="btn main" data-a="revive">${free?'Rekindle (once per run)':'Watch an ad to continue'}</button>`:''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button><button class="btn" data-a="title-ad">Change character</button></div>${canRevive?'<p class="keys" style="display:block">You can continue once per run.</p>':''}`)}
 /* rewarded: continue the same run once, on the same floor and room */
-function revive(){Ads.showRewardedAd(()=>{P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2.5;eb=[];state='play';ov.hidden=true;
-  banner={t:'Rekindled',d:'Your flame burns again',l:2.2};saveRun();puff(P.x,P.y,'#ffb12e',30);snd(660,0.5,'triangle',0.06)},
- ()=>over('No ad was available right now. Try again in a moment.'))}
+/* Rekindle: half your wax, 2.5 s untouchable, shots cleared, bosses thrown back.
+   The Hollow Wick and the Molten Heart are blinded for 3 s by your new flame: no attacks, but you can hit them. */
+function rekindle(){P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2.5;eb=[];state='play';ov.hidden=true;
+  for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;let dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d<1){dx=0;dy=-1;d=1}
+   if(d<260){const k=260/d;e.x=lim(P.x+dx*k,T+e.r,W-T-e.r);e.y=lim(P.y+dy*k,T+e.r,H-T-e.r);if(Math.hypot(e.x-P.x,e.y-P.y)<200){e.x=lim(2*CX-P.x,T+e.r,W-T-e.r);e.y=lim(2*CY-P.y,T+e.r,H-T-e.r)}}
+   e.vx=0;e.vy=0;e.ch=0;e.wind=0;if(e.kind==='devourer'||e.kind==='molten')e.stun=3}
+  banner={t:'Rekindled',d:'Your flame burns again',l:2.2};saveRun();puff(P.x,P.y,'#ffb12e',30);snd(660,0.5,'triangle',0.06)}
+function revive(){if(!Ads.hasAds()){rekindle();return}Ads.showRewardedAd(rekindle,()=>over('No ad was available right now. Try again in a moment.'))}
 /* interstitial: a break between runs, after a game over */
 function retry(){Ads.showInterstitial(()=>start())}
 function titleAfterAd(){Ads.showInterstitial(()=>showTitle())}

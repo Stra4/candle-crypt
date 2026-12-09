@@ -114,6 +114,8 @@
     },
     get busy() { return busy; },
     rewardedAvailable: function () { return provider().available(); },
+    // false on the ad-free build (GitHub): there the continue is simply free
+    hasAds: function () { return CONFIG.provider !== 'none' || CONFIG.simulate; },
     showInterstitial: function (done) {
       log('interstitial');
       run('interstitial', function () { if (done) done(); });
