@@ -201,9 +201,11 @@ function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=1+0.35*(floorN-1);const e={
 function playerDPS(){const shots=P.melee?1:P.multi>=5?1+4*0.8:P.multi===3?1+2*0.85:P.multi===2?1.9:1;
  let d=P.dmg*(P.sun?1.25:1)*shots/P.rate;if(P.burn)d+=(0.6+P.dmg*0.15)*2*0.8;if(P.moths)d+=P.moths*1.5;return d}
 const BOSS_HIT=0.6; // share of damage an average player actually lands on a boss
+/* Target fight length in seconds for floors 2-7. Testers can try other values with ?bosstime=12 in the address (default 8). */
+const MIDT=(()=>{try{const v=parseFloat(new URLSearchParams(location.search).get('bosstime'));return v>=3&&v<=60?v:8}catch(e){return 8}})();
 function bossTime(k){if(k==='devourer')return 22.5; // per life; it has two
- if(floorN<=1)return 11;if(k==='moth')return 32;if(k==='eclipse')return 18; // its closed eye shrugs off most hits, so it needs less health for the same fight
- return 20+(Math.min(floorN,7)-2)*2}
+ if(floorN<=1)return 11;if(k==='moth')return MIDT*1.4;if(k==='eclipse')return MIDT*1.4*0.56; // the closed eye shrugs off most hits, so it needs less health
+ return MIDT}
 function spawnBoss(r){const k=r.boss;let list;
  if(k==='twin')list=[mkBoss('warden',CX-110,CY-20,0.6),mkBoss('warden',CX+110,CY-20,0.6)];
  else if(k==='duo')list=[mkBoss(r.duo[0],CX-110,CY-20,0.6),mkBoss(r.duo[1],CX+110,CY-20,0.6)];
