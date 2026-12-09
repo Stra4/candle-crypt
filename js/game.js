@@ -46,7 +46,7 @@ const ITEMS=[
  {n:'Moth Companion',max:2,d:'A moth circles you, biting enemies and eating shots',c:'#d9c9a0',f:p=>p.moths=(p.moths||0)+1},
  {n:'Blast Wick',d:'Bigger, stronger flares',c:'#ff8a3e',f:p=>p.blast=true},
  {n:'Blood Wax',d:'Every 12 kills restore a little wax',c:'#c2283c',f:p=>p.leech=true},
- {n:'Sunshard',d:'Up to +50% damage the more sconces are lit',c:'#fff2a8',f:p=>p.sun=true},
+ {n:'Sunshard',d:'Up to +50% damage the more torches are lit',c:'#fff2a8',f:p=>p.sun=true},
  {n:'Lantern Glass',d:'Your light reaches much further',c:'#ffd36a',f:p=>p.light*=1.35},
  // trade-offs: something good, something bad
  {n:'Heavy Wax',t:1,d:'Damage ++ · Fire rate -- · Shot speed -',c:'#b07a40',f:p=>{p.dmg*=1.6;p.rate*=1.45;p.ts*=0.85}},
@@ -66,7 +66,7 @@ const CURSES=[
  {n:'Bleeding Wick',curse:1,d:'You lose some wax',c:'#5a3f98',f:p=>{p.hp=Math.max(1,p.hp-2);p.inv=1;puff(p.x,p.y,'#ff4d6d',14)}},
  {n:'Brittle Wax',curse:1,d:'Your candle shrinks',c:'#5a3f98',f:p=>{p.maxHp=Math.max(2,p.maxHp-2);p.hp=Math.min(p.hp,p.maxHp)}}];
 const ALLITEMS=ITEMS.concat(CURSES);
-let adActive=false,wasPlaying=false,runT=0,coinLeft=10,FL={gold:true,silver:true},state='title',floorN=1,rooms,cur,P,tears=[],eb=[],parts=[],booms=[],banner=null,shake=0,fade=0,taken=[],best=1,now=0,hintCd=0,bombCd=0;
+let RS={kills:0,rooms:1,embers:0,bosses:0},adActive=false,wasPlaying=false,runT=0,coinLeft=10,FL={gold:true,silver:true},state='title',floorN=1,rooms,cur,P,tears=[],eb=[],parts=[],booms=[],banner=null,shake=0,fade=0,taken=[],best=1,now=0,hintCd=0,bombCd=0;
 Save.load();best=Save.get('bestFloor')||1;
 
 /* ---------- audio ---------- */
@@ -187,9 +187,10 @@ function spawnRoom(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime',
 function go(d){const nb=cur.doors[d];cur=nb;tears=[];eb=[];booms=[];
  if(d==='w'){P.x=W-T-P.r-6;P.y=CY}else if(d==='e'){P.x=T+P.r+6;P.y=CY}else if(d==='n'){P.y=H-T-P.r-6;P.x=CX}else{P.y=T+P.r+6;P.x=CX}
  fade=0.55;
- if(!nb.visited){nb.visited=true;if(nb.type==='secret')banner={t:'Secret room',d:'Grab whatever you find',l:2};if(nb.type==='shop')banner={t:'Shop',d:'Walk over something to buy it',l:2.4}}
+ if(!nb.visited){nb.visited=true;RS.rooms++;if(nb.type==='secret')banner={t:'Secret room',d:'Grab whatever you find',l:2};if(nb.type==='shop')banner={t:'Shop',d:'Walk over something to buy it',l:2.4}}
  if(!nb.spawned){nb.spawned=true;if(nb.type==='normal')spawnRoom(nb);
-  if(nb.type==='boss'){spawnBoss(nb);snd(90,0.8,'sawtooth',0.06)}}}
+  if(nb.type==='boss'){spawnBoss(nb);snd(90,0.8,'sawtooth',0.06)}}
+ if(nb.type!=='boss'&&!(banner&&banner.l>0))roomTips(nb)}
 function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=1+0.35*(floorN-1);const e={type:'boss',kind,x,y,t:rnd(0,6),flash:0,wake:0.9,vx:0,vy:0,n:0,r:mul<1?Math.round(B.r*0.8):B.r,hp:B.hp*s*mul,ac:1.6,ch:0,wind:0,sp:0,ph:2,app:0};
  if(kind==='devourer'){e.hp=B.hp;e.phase=1;e.st=0}
  e.mhp=e.hp;if(kind==='molten'){const a=rnd(0.5,1.1)+Math.PI*ri(0,1);e.vx=Math.cos(a)*110;e.vy=Math.sin(a)*110}return e}
@@ -199,11 +200,20 @@ function spawnBoss(r){const k=r.boss;let list;
  else list=[mkBoss(k,CX,k==='devourer'?CY-40:CY-20)];
  r.en.push(...list);r.bossMax=list.reduce((a,e)=>a+e.mhp,0);r.bossName=k==='twin'?'Twin Wardens':list.map(e=>BOSS[e.kind].n).join(' & ');
  banner={t:r.bossName,d:list.length>1?'Two of them this time':BOSS[k].d,l:2.6}}
+function tip(id,t,d){const seen=Save.get('tips')||[];if(seen.includes(id))return false;seen.push(id);Save.set('tips',seen);banner={t,d,l:3.6};return true}
+function roomTips(r){if(Object.keys(r.lk).length||r.chests.some(c=>c.kind!=='brown'&&!c.open))return tip('seal','Wax seal','Melt it with embers: walk into it');
+ if(Object.keys(r.hid).length)return tip('crack','A cracked wall','Your flame leans toward it. Throw a flare at it');
+ if(r.items.some(o=>o.hidden))return tip('relic','Unknown relic','It may be a blessing or a curse');
+ if(r.spikes.length)return tip('spikes','Spikes','Listen for the click before they rise');
+ if(r.type==='shop')return tip('shop','Shop','Walk over something to buy it with embers')}
+function drawEngraving(){if(floorN!==1||cur.x!==4||cur.y!==4||Save.get('tutorial'))return;const tch=Input.touchy;
+ const L=[[CX,T+92,'Hit the torches to light the room'],[CX-170,CY+18,tch?'Left stick: move':'WASD: move'],[CX+170,CY+18,tch?'Right stick: throw sparks':'Arrows: throw sparks'],[CX,H-T-34,tch?'Flare button: throw a flare':'E or Space: throw a flare']];
+ ctx.textAlign='center';ctx.font='15px system-ui,sans-serif';for(const [x,y,t] of L){ctx.globalAlpha=0.55+0.15*Math.sin(now*2+x);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,x+1,y+1);ctx.fillStyle='#e8c89a';ctx.fillText(t,x,y)}ctx.globalAlpha=1}
 function floorSub(){const lk=FL.gold&&FL.silver?'gold and silver locks':FL.gold?'a gold lock':'a silver lock';return CB.n+' · '+lk}
 function floorBanner(){if(floorN>=FINAL){banner={t:'The Heart of the World',d:'Floor '+FINAL+' · The Hollow Wick waits',l:3.4};return}
  if(floorN===1){banner={t:'Floor 1',d:'Descend to the core and rekindle it',l:3.4};return}
  const fresh=floorN===CB.from;banner=fresh?{t:CB.n,d:'Floor '+floorN,l:3.2}:{t:'Floor '+floorN,d:CB.n,l:2.6}}
-function nextFloor(){floorN++;if(floorN>best){best=floorN;Save.set('bestFloor',best);}
+function nextFloor(){floorN++;Save.set('tutorial',1);if(floorN>best){best=floorN;Save.set('bestFloor',best);}
  genFloor();P.x=CX;P.y=CY;tears=[];eb=[];booms=[];fade=1;floorBanner();snd(300,0.6,'triangle',0.06)}
 function pushOut(o,k){const i=k.wall?0:4,x0=k.x+i,y0=k.y+i,x1=k.x+T-i,y1=k.y+T-i,cx=lim(o.x,x0,x1),cy=lim(o.y,y0,y1),dx=o.x-cx,dy=o.y-cy,d=Math.hypot(dx,dy);
  if(d>=o.r)return;
@@ -215,7 +225,7 @@ function shoot(x,y,a,s,c){eb.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:6,c})
 function ring(e,n){for(let i=0;i<n;i++)shoot(e.x,e.y,i/n*Math.PI*2+e.t,140+floorN*10)}
 function hint(t,d){if(hintCd>0)return;hintCd=2;banner={t,d,l:1.6};snd(200,0.15,'square',0.03)}
 function hurt(n){if(P.inv>0||state!=='play'||cur.won>0)return;P.hp-=n;P.inv=1;shake=0.3;snd(130,0.3,'sawtooth',0.07);puff(P.x,P.y,'#ff4d6d',10);if(P.hp<=0){P.hp=0;over()}}
-function kill(e){if(e.dead)return;e.dead=1;e.hp=0;
+function kill(e){if(e.dead)return;e.dead=1;e.hp=0;RS.kills++;if(e.type==='boss')RS.bosses++;
  if(P.leech){P.kills++;if(P.kills%12===0&&P.hp<P.maxHp){P.hp++;puff(P.x,P.y,'#ff4d6d',10);snd(880,0.15,'sine',0.05)}}puff(e.x,e.y,ECOL[e.type],e.type==='boss'?50:18);snd(160,0.25,'sawtooth',0.05);
  if(e.type==='boss'){shake=0.6;for(let i=0;i<3;i++)if(canCoin())cur.pick.push({x:e.x+rnd(-30,30),y:e.y+rnd(-20,20),k:'coin'})}
  else if((e.champ||Math.random()<0.3)&&canCoin())cur.pick.push({x:e.x,y:e.y,k:'coin'});
@@ -239,7 +249,7 @@ function loot(c){const n=c.kind==='brown'?ri(2,3):ri(4,5);
 
 /* ---------- update ---------- */
 function lightSc(q){if(q.lit)return;q.lit=true;puff(q.x,q.y,'#ffb12e',12);snd(880,0.2,'triangle',0.04);
- if(cur.sconces.every(o=>o.lit)&&!cur.allLit){cur.allLit=true;if((cur.type==='normal'||cur.type==='secret')&&canCoin())addPick(cur,'coin');hint('Room lit','Every sconce is burning')}}
+ if(cur.sconces.every(o=>o.lit)&&!cur.allLit){cur.allLit=true;if((cur.type==='normal'||cur.type==='secret')&&canCoin())addPick(cur,'coin');hint('Room lit','Every torch is burning')}}
 function swing(a){const reach=40+28*P.range+(P.tr-6)*2,arc=P.multi>=5?1.75:P.multi===3?1.5:P.multi===2?1.2:0.95,cy=P.y-4;P.slash={a,l:0.16,reach,arc};
  const inArc=(x,y,extra)=>{const dx=x-P.x,dy=y-cy,d=Math.hypot(dx,dy);if(d>reach+extra)return false;let da=Math.atan2(dy,dx)-a;da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)<=arc||d<extra+P.r};
  let hit=false;for(const e of cur.en){if(e.dead||e.app>0||e.wake>0)continue;if(!inArc(e.x,e.y,e.r))continue;hit=true;damage(e,dmgNow());if(P.burn)e.burn=2;if(e.type!=='boss'){e.x+=Math.cos(a)*18;e.y+=Math.sin(a)*18}puff(e.x,e.y,'#ffd27a',6)}
@@ -392,7 +402,7 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
   if(P.magnet&&want&&d<150&&d>1){h.x+=(P.x-h.x)/d*240*dt;h.y+=(P.y-h.y)/d*240*dt}
   if(d>=P.r+10||!want)return true;
   if(h.k==='heart'||h.k==='half'){P.hp=Math.min(P.maxHp,P.hp+(h.k==='half'?1:2));snd(880,0.15,'sine',0.05);puff(h.x,h.y,'#ff4d6d',10)}
-  else if(h.k==='coin'){P.coins++;snd(1200,0.08,'square',0.03)}
+  else if(h.k==='coin'){P.coins++;RS.embers++;snd(1200,0.08,'square',0.03)}
   else if(h.k==='bomb'){P.bombs++;snd(400,0.12,'square',0.04)}
   else{const c=h.k.slice(4);P.keys[c]++;banner={t:(c==='gold'?'Gold':'Silver')+' key',d:'Opens the '+c+' lock on this floor',l:2.4};snd(990,0.3,'triangle',0.05);puff(h.x,h.y,KCOL[c],14)}
   return false});
@@ -581,9 +591,13 @@ function drawEnemy(e){const x=e.x,y=e.y,t=e.t;if(e.burn>0){const fl=Math.sin(now
  else if(e.type==='gloom')drawGloom(e);
  else drawBoss(e);
  if(e.flash>0){ctx.globalAlpha=0.7;circ(x,y,e.r,'#fff')}ctx.globalAlpha=1}
-function drawSconce(q){ctx.fillStyle='#2e2630';ctx.fillRect(q.x-9,q.y+2,18,5);ctx.fillStyle='#5a4a42';ctx.beginPath();ctx.arc(q.x,q.y,9,0,Math.PI);ctx.closePath();ctx.fill();ctx.fillStyle='#3a2e2a';ctx.fillRect(q.x-9,q.y-2,18,3);
- if(q.lit){const fl=Math.sin(now*20+q.x)*1.5;ctx.fillStyle='#ff8a1e';ctx.beginPath();ctx.ellipse(q.x,q.y-9,6,10+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(q.x,q.y-7,3,6+fl*0.5,0,0,7);ctx.fill()}
- else{circ(q.x,q.y-3,2,`rgba(255,120,40,${0.35+0.25*Math.sin(now*3+q.x)})`)}}
+function drawSconce(q){const x=q.x,y=q.y;
+ ctx.fillStyle='#3a3036';ctx.fillRect(x-7,y+4,14,4);ctx.fillRect(x-2,y+2,4,10);
+ ctx.save();ctx.translate(x,y+6);ctx.rotate(0.12);ctx.fillStyle='#6b4423';rr(-3,-14,6,22,2);ctx.fill();ctx.fillStyle='#8a5a30';ctx.fillRect(-3,-14,2,22);
+ ctx.fillStyle='#2a1a12';rr(-5,-18,10,6,2);ctx.fill();ctx.restore();
+ if(q.lit){const fl=Math.sin(now*20+x)*1.6,fx=x+1.5;ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.ellipse(fx,y-20,7,12+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffb12e';ctx.beginPath();ctx.ellipse(fx,y-18,4.5,8+fl*0.6,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(fx,y-16,2.2,4.5,0,0,7);ctx.fill();
+  if(Math.random()<0.08)parts.push({x:fx+rnd(-3,3),y:y-26,vx:rnd(-10,10),vy:rnd(-50,-25),l:0.6,ml:0.6,c:'#ffb12e',s:1.6})}
+ else{circ(x+1.5,y-13,2.2,`rgba(255,120,40,${0.35+0.25*Math.sin(now*3+x)})`)}}
 function drawGloom(e){const x=e.x,y=e.y,t=e.t;for(let i=0;i<6;i++){const a=t*1.5+i*1.05;circ(x+Math.cos(a)*7,y+Math.sin(a)*5,11,'rgba(8,4,14,.85)')}circ(x,y,13,'#07030c');circ(x-4.5,y-2,2.6,'#fff');circ(x+4.5,y-2,2.6,'#fff')}
 const lc=document.createElement('canvas'),lx=lc.getContext('2d');
 const lightR=()=>(70+Math.min(P.hp,10)*24)*(P.light||1)*(1+0.03*Math.sin(now*9));
@@ -613,6 +627,7 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  const LR=lightR();
  for(const e of cur.en){if(e.wake>0||e.kind==='devourer')continue;const dd=Math.hypot(e.x-P.x,e.y-P.y),k=lim((dd-LR*0.55)/(LR*0.5),0,1);if(k<=0)continue;
   ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=e.type==='gloom'?'#ffffff':e.type==='wisp'?'#bff2ff':'#ff4d6d',sz=e.type==='boss'?3.5:2;circ(e.x-sz*1.8,e.y-3,sz,c);circ(e.x+sz*1.8,e.y-3,sz,c);ctx.globalAlpha=1}
+ drawEngraving();
  for(const e of cur.en)if(e.kind==='devourer')drawBoss(e);
  for(const h of cur.pick){const p=0.5+0.5*Math.sin(now*3+h.x*0.1),wax=h.k==='heart'||h.k==='half';ctx.globalAlpha=0.35+0.35*p;circ(h.x,h.y+(wax?4:0),wax?3:2.4,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=0.12+0.1*p;circ(h.x,h.y+(wax?4:0),9,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=1}
  for(const c of cur.chests)if(!c.open){ctx.globalAlpha=0.3+0.2*Math.sin(now*2+c.x);circ(c.x,c.y-6,2.5,c.kind==='brown'?'#d9b25a':'#ff5a5a');ctx.globalAlpha=1}
@@ -704,13 +719,16 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
 
 /* ---------- flow & input ---------- */
 function show(h){ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b)b.focus({preventScroll:true})}
-function start(){initAudio();floorN=1;runT=0;taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];shake=0;state='play';ov.hidden=true;floorBanner();fade=1}
+function start(){initAudio();floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];shake=0;state='play';ov.hidden=true;floorBanner();fade=1}
+function runSummary(){const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+ const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}">${n}</span>`}).join('');
+ return `<div class="sum"><span><b>${floorN}/${FINAL}</b>Floor</span><span><b>${f(runT)}</b>Time</span><span><b>${RS.kills}</b>Enemies</span><span><b>${RS.rooms}</b>Rooms</span><span><b>${RS.bosses}</b>Bosses</span><span><b>${RS.embers}</b>Embers</span></div>${items?`<div class="pit">${items}</div>`:''}`}
 function win(){state='won';const wins=(Save.get('wins')||0)+1;Save.set('wins',wins);let bt=Save.get('bestTime')||0;if(!bt||runT<bt){bt=runT;Save.set('bestTime',bt)}Ads.happytime();
  const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
- show(`<h2>The core burns again</h2><p>${CHARS[ci].n} rekindled the heart of the world in ${f(runT)}. The sun will rise once more.</p><p class="keys" style="display:block">Wins: ${wins} · Best time: ${f(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button><button class="btn" data-a="title">Change character</button></div>`)}
+ show(`<h2>The core burns again</h2><p>${CHARS[ci].n} rekindled the heart of the world. The sun will rise once more.</p>${runSummary()}<p class="keys" style="display:block">Wins: ${wins} · Best time: ${f(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button><button class="btn" data-a="title">Change character</button></div>`)}
 function over(note){state='over';if(floorN>best){best=floorN;Save.set('bestFloor',best)}
  const canRevive=!P.revived&&Ads.rewardedAvailable();
- show(`<h2>Your flame went out</h2><p>You reached floor ${floorN} of ${FINAL} (${CB.n}) with ${P.coins} embers. Best so far: floor ${best}.</p>${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?'<button class="btn main" data-a="revive">Watch an ad to continue</button>':''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button><button class="btn" data-a="title-ad">Change character</button></div>${canRevive?'<p class="keys" style="display:block">You can continue once per run.</p>':''}`)}
+ show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?'<button class="btn main" data-a="revive">Watch an ad to continue</button>':''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button><button class="btn" data-a="title-ad">Change character</button></div>${canRevive?'<p class="keys" style="display:block">You can continue once per run.</p>':''}`)}
 /* rewarded: continue the same run once, on the same floor and room */
 function revive(){Ads.showRewardedAd(()=>{P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2.5;eb=[];state='play';ov.hidden=true;
   banner={t:'Rekindled',d:'Your flame burns again',l:2.2};puff(P.x,P.y,'#ffb12e',30);snd(660,0.5,'triangle',0.06)},
@@ -763,6 +781,7 @@ let last=performance.now();
 /* while an ad plays: freeze the game, silence everything, then carry on */
 Ads.init({onPause(){adActive=true;Input.reset();Sound.pauseAll()},onResume(){adActive=false;Sound.resumeAll();last=performance.now()}});
 function loop(t){const dt=Math.min(0.033,Math.max(0,(t-last)/1000));last=t;now=t/1000;if(state==='play'&&!adActive)update(dt);
+ if(cur&&P){const d=P.hp<=2?1:Math.max(0,1-P.hp/P.maxHp)*0.8;Sound.music.set({on:state==='play'||state==='pause',biome:Math.max(0,BIOMES.indexOf(CB)),combat:cur.en.length>0,boss:cur.type==='boss'&&cur.en.length>0,danger:state==='pause'?0:d})}
  const playing=state==='play'&&!adActive;if(playing!==wasPlaying){wasPlaying=playing;if(playing)Ads.gameplayStart();else Ads.gameplayStop()}
  draw();if(state==='title')drawPortrait();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);

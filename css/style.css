@@ -94,3 +94,7 @@ body.fs .pad,body.fs .bw{display:none!important}
 .pit{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:520px}.pit span{font-size:12px;padding:2px 8px;border-radius:999px;background:#2a1d2c;border:1px solid #4a3546;color:#efe3d0}
 .pit span.tr{border-color:#b07a40;color:#ffcf8a}.pit span.cu{border-color:#7a4fd0;color:#c9b0ff}
 @media (max-width:560px),(max-height:330px){.pst{grid-template-columns:repeat(2,auto);font-size:12px}.pit{display:none}}
+
+/* end-of-run summary */
+.sum{display:grid;grid-template-columns:repeat(3,auto);gap:6px 22px;justify-content:center}.sum span{display:grid;font-size:12px;color:#a8949c;text-align:center}.sum b{font:700 22px "Alegreya SC",Georgia,serif;color:#efe3d0}
+@media (max-width:560px),(max-height:330px){.sum{gap:2px 14px}.sum b{font-size:16px}}
