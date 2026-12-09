@@ -83,7 +83,7 @@ const CHARS=[
 let ci=+Save.get('charIndex')||0;if(!(ci>=0&&ci<CHARS.length))ci=0;
 const newPlayer=(C=CHARS[0])=>({x:CX,y:CY,r:C.r,spd:C.spd,hp:C.hp,maxHp:C.hp,dmg:C.dmg,rate:C.rate,cd:0,range:C.range,ts:C.ts||330,tr:C.tr||6,multi:1,inv:0,ax:0,ay:1,coins:0,flareMax:C.flare||20,flareCd:0,keys:{gold:0,silver:0},homing:!!C.homing,pierce:false,magnet:false,light:1,moths:0,kills:0,melee:!!C.melee,char:C.id,slash:null});
 const MAXHP=12;
-let spikeT=0;const spikePer=()=>Math.max(1.6,3-0.15*floorN);
+let spikeT=0,entry={x:CX,y:CY};const spikePer=()=>Math.max(1.6,3-0.15*floorN);
 // 0 = down, 1 = warning (tips showing), 2 = up and dangerous
 function spikeState(k){if(!k.timed)return 2;const per=spikePer(),u=(spikeT+k.ph)%per;return u>=per-0.9?2:u>=per-1.3?1:0} // hard cap: 6 hearts
 function nextItem(){const n=k=>taken.filter(t=>t===k).length;const pool=ITEMS.filter(i=>n(i.n)<(i.max||1)&&!(i.n==='Wax Reservoir'&&P&&P.maxHp>=MAXHP)&&!(P&&P.melee&&(i.noMelee||i.n==='Owl Eye'||i.n==='Piercing Flame'))&&!(P&&P.homing&&i.n==='Owl Eye'));return pool.length?pick(pool):null}
@@ -186,11 +186,11 @@ function spawnRoom(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime',
   const e=mk(pick(types),x,y);if(Math.random()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}r.en.push(e)}}
 function go(d){const nb=cur.doors[d];cur=nb;tears=[];eb=[];booms=[];
  if(d==='w'){P.x=W-T-P.r-6;P.y=CY}else if(d==='e'){P.x=T+P.r+6;P.y=CY}else if(d==='n'){P.y=H-T-P.r-6;P.x=CX}else{P.y=T+P.r+6;P.x=CX}
- fade=0.55;
+ fade=0.55;entry={x:P.x,y:P.y};
  if(!nb.visited){nb.visited=true;RS.rooms++;if(nb.type==='secret')banner={t:'Secret room',d:'Grab whatever you find',l:2};if(nb.type==='shop')banner={t:'Shop',d:'Walk over something to buy it',l:2.4}}
  if(!nb.spawned){nb.spawned=true;if(nb.type==='normal')spawnRoom(nb);
   if(nb.type==='boss'){spawnBoss(nb);snd(90,0.8,'sawtooth',0.06)}}
- if(nb.type!=='boss'&&!(banner&&banner.l>0))roomTips(nb)}
+ if(nb.type!=='boss'&&!(banner&&banner.l>0))roomTips(nb);saveRun()}
 function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=1+0.35*(floorN-1);const e={type:'boss',kind,x,y,t:rnd(0,6),flash:0,wake:0.9,vx:0,vy:0,n:0,r:mul<1?Math.round(B.r*0.8):B.r,hp:B.hp*s*mul,ac:1.6,ch:0,wind:0,sp:0,ph:2,app:0};
  if(kind==='devourer'){e.hp=B.hp;e.phase=1;e.st=0}
  e.mhp=e.hp;if(kind==='molten'){const a=rnd(0.5,1.1)+Math.PI*ri(0,1);e.vx=Math.cos(a)*110;e.vy=Math.sin(a)*110}return e}
@@ -214,7 +214,7 @@ function floorBanner(){if(floorN>=FINAL){banner={t:'The Heart of the World',d:'F
  if(floorN===1){banner={t:'Floor 1',d:'Descend to the core and rekindle it',l:3.4};return}
  const fresh=floorN===CB.from;banner=fresh?{t:CB.n,d:'Floor '+floorN,l:3.2}:{t:'Floor '+floorN,d:CB.n,l:2.6}}
 function nextFloor(){floorN++;Save.set('tutorial',1);if(floorN>best){best=floorN;Save.set('bestFloor',best);}
- genFloor();P.x=CX;P.y=CY;tears=[];eb=[];booms=[];fade=1;floorBanner();snd(300,0.6,'triangle',0.06)}
+ genFloor();P.x=CX;P.y=CY;entry={x:CX,y:CY};tears=[];eb=[];booms=[];fade=1;floorBanner();snd(300,0.6,'triangle',0.06);saveRun()}
 function pushOut(o,k){const i=k.wall?0:4,x0=k.x+i,y0=k.y+i,x1=k.x+T-i,y1=k.y+T-i,cx=lim(o.x,x0,x1),cy=lim(o.y,y0,y1),dx=o.x-cx,dy=o.y-cy,d=Math.hypot(dx,dy);
  if(d>=o.r)return;
  if(d===0){const l=o.x-x0,r=x1-o.x,u=o.y-y0,b=y1-o.y,m=Math.min(l,r,u,b);if(m===l)o.x=x0-o.r;else if(m===r)o.x=x1+o.r;else if(m===u)o.y=y0-o.r;else o.y=y1+o.r}
@@ -396,7 +396,8 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
   if(cur.type==='normal'){snd(520,0.3,'triangle',0.05);const q=Math.random();
    if(q<0.25){const n=ri(1,3);for(let i=0;i<n;i++)if(canCoin())addPick(cur,'coin')}else if(q<0.33)addPick(cur,'half');else if(q<0.35)addPick(cur,'heart');else if(q<0.43){if(canCoin())addPick(cur,'coin')}else if(q<0.52)addChest(cur,'brown');if(floorN>=2&&Math.random()<0.04)placeMystery(cur,CX,CY-96)}
   if(cur.type==='boss'&&floorN>=FINAL){cur.won=2.8;eb=[];for(const q of cur.sconces)q.lit=true;banner={t:'The Hollow Wick falls',d:'The heart of the world begins to burn...',l:2.8};shake=0.8;snd(300,1.2,'triangle',0.08)}
-  else if(cur.type==='boss'){cur.trap={t:1.2,armed:false};addPick(cur,'heart');if(Math.random()<0.5)placeItem(cur,CX,CY-92,true);else{addLoot(cur);addLoot(cur)}eb=[];banner={t:'Victory!',d:'The trapdoor in the middle leads deeper',l:2.6};snd(520,0.6,'triangle',0.06)}}
+  else if(cur.type==='boss'){cur.trap={t:1.2,armed:false};addPick(cur,'heart');if(Math.random()<0.5)placeItem(cur,CX,CY-92,true);else{addLoot(cur);addLoot(cur)}eb=[];banner={t:'Victory!',d:'The trapdoor in the middle leads deeper',l:2.6};snd(520,0.6,'triangle',0.06)}
+  saveRun()}
  // pickups
  cur.pick=cur.pick.filter(h=>{const d=dist(h,P),want=(h.k!=='heart'&&h.k!=='half')||P.hp<P.maxHp;
   if(P.magnet&&want&&d<150&&d>1){h.x+=(P.x-h.x)/d*240*dt;h.y+=(P.y-h.y)/d*240*dt}
@@ -719,28 +720,56 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
 
 /* ---------- flow & input ---------- */
 function show(h){ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b)b.focus({preventScroll:true})}
-function start(){initAudio();floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];shake=0;state='play';ov.hidden=true;floorBanner();fade=1}
+function start(){initAudio();entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];shake=0;state='play';ov.hidden=true;floorBanner();fade=1;saveRun()}
+/* ---------- the run in progress: saved on its own, resumed from the title ----------
+   Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
+   If you left mid-fight you come back at that room's door and its enemies return in full.
+   Dying or winning deletes it, so one run can only be played once. */
+const ROOMKEYS=['x','y','type','lk','hid','rocks','lava','spikes','sconces','en','pick','items','chests','shop','reward','trap','slot','spawned','visited','cleared','boss','duo','allLit','shape','bossMax','bossName'];
+function saveRun(){if(!P||!rooms||!cur||cur.won>0||(state!=='play'&&state!=='pause'))return;
+ const fight=cur.en.length>0,rs=[];
+ for(const r of rooms.values()){const o={};for(const k of ROOMKEYS)if(r[k]!==undefined)o[k]=r[k];
+  o.doors={};for(const d in r.doors)o.doors[d]=r.doors[d].x+','+r.doors[d].y;
+  o.items=r.items.map(i=>({...i,it:i.it.n}));o.shop=r.shop.map(w=>w.it?{...w,it:w.it.n}:w);
+  if(r===cur&&fight){o.en=[];o.spawned=false;o.cleared=false}else o.en=[];
+  rs.push(o)}
+ const p={...P,slash:null,inv:0};if(fight){p.x=entry.x;p.y=entry.y}
+ try{Save.setRun({ci,floorN,runT,RS,taken,coinLeft,FL,spikeT,cur:cur.x+','+cur.y,entry,P:p,rooms:JSON.parse(JSON.stringify(rs))})}catch(e){}}
+function loadRun(){const d=Save.getRun();if(!d)return false;
+ try{const find=n=>ALLITEMS.find(i=>i.n===n);
+  ci=lim(d.ci|0,0,CHARS.length-1);floorN=d.floorN;runT=d.runT;RS=d.RS;taken=d.taken;coinLeft=d.coinLeft;FL=d.FL;spikeT=d.spikeT||0;entry=d.entry||{x:CX,y:CY};
+  rooms=new Map();for(const o of d.rooms){o.items=o.items.map(i=>({...i,it:find(i.it)})).filter(i=>i.it);o.shop=o.shop.map(w=>w.k==='item'?{...w,it:find(w.it)}:w).filter(w=>w.k!=='item'||w.it);o._d=o.doors;o.doors={};o.bombs=[];rooms.set(o.x+','+o.y,o)}
+  for(const r of rooms.values()){for(const k in r._d){const nb=rooms.get(r._d[k]);if(nb)r.doors[k]=nb}delete r._d}
+  cur=rooms.get(d.cur);if(!cur)throw 0;P=Object.assign(newPlayer(CHARS[ci]),d.P);
+  buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;
+  if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
+  return true}catch(e){Save.clearRun();return false}}
+function continueRun(){initAudio();if(Input.touchy&&!document.body.classList.contains('fs'))goFs();if(!loadRun()){showTitle();return}state='play';ov.hidden=true;fade=1;P.inv=1.5;
+ banner={t:'Floor '+floorN,d:CB.n+' · Welcome back',l:2.4}}
+function addContinue(){const d=Save.getRun(),row=ov.querySelector('.row');if(!d||!row||ov.querySelector('[data-a=continue]'))return;
+ const C=CHARS[lim(d.ci|0,0,CHARS.length-1)];const b=document.createElement('button');b.className='btn main cont';b.dataset.a='continue';b.textContent='Continue · '+C.n+' · Floor '+d.floorN;
+ row.parentNode.insertBefore(b,row);const p=row.querySelector('[data-a=start]');if(p){p.classList.remove('main');p.textContent='New run'}b.focus({preventScroll:true})}
 function runSummary(){const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}">${n}</span>`}).join('');
  return `<div class="sum"><span><b>${floorN}/${FINAL}</b>Floor</span><span><b>${f(runT)}</b>Time</span><span><b>${RS.kills}</b>Enemies</span><span><b>${RS.rooms}</b>Rooms</span><span><b>${RS.bosses}</b>Bosses</span><span><b>${RS.embers}</b>Embers</span></div>${items?`<div class="pit">${items}</div>`:''}`}
-function win(){state='won';const wins=(Save.get('wins')||0)+1;Save.set('wins',wins);let bt=Save.get('bestTime')||0;if(!bt||runT<bt){bt=runT;Save.set('bestTime',bt)}Ads.happytime();
+function win(){state='won';Save.clearRun();const wins=(Save.get('wins')||0)+1;Save.set('wins',wins);let bt=Save.get('bestTime')||0;if(!bt||runT<bt){bt=runT;Save.set('bestTime',bt)}Ads.happytime();
  const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  show(`<h2>The core burns again</h2><p>${CHARS[ci].n} rekindled the heart of the world. The sun will rise once more.</p>${runSummary()}<p class="keys" style="display:block">Wins: ${wins} · Best time: ${f(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button><button class="btn" data-a="title">Change character</button></div>`)}
-function over(note){state='over';if(floorN>best){best=floorN;Save.set('bestFloor',best)}
+function over(note){state='over';Save.clearRun();if(floorN>best){best=floorN;Save.set('bestFloor',best)}
  const canRevive=!P.revived&&Ads.rewardedAvailable();
  show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?'<button class="btn main" data-a="revive">Watch an ad to continue</button>':''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button><button class="btn" data-a="title-ad">Change character</button></div>${canRevive?'<p class="keys" style="display:block">You can continue once per run.</p>':''}`)}
 /* rewarded: continue the same run once, on the same floor and room */
 function revive(){Ads.showRewardedAd(()=>{P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2.5;eb=[];state='play';ov.hidden=true;
-  banner={t:'Rekindled',d:'Your flame burns again',l:2.2};puff(P.x,P.y,'#ffb12e',30);snd(660,0.5,'triangle',0.06)},
+  banner={t:'Rekindled',d:'Your flame burns again',l:2.2};saveRun();puff(P.x,P.y,'#ffb12e',30);snd(660,0.5,'triangle',0.06)},
  ()=>over('No ad was available right now. Try again in a moment.'))}
 /* interstitial: a break between runs, after a game over */
 function retry(){Ads.showInterstitial(()=>start())}
 function titleAfterAd(){Ads.showInterstitial(()=>showTitle())}
 function statsHTML(){const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}">${n}</span>`}).join('');
  return `<div class="pst"><span>Damage <b>${dmgNow().toFixed(1)}</b></span><span>Fire rate <b>${(1/P.rate).toFixed(1)}/s${P.multi>1?' ×'+P.multi:''}</b></span><span>Range <b>${Math.round(P.melee?40+28*P.range:P.range*P.ts)}</b></span><span>Speed <b>${Math.round(P.spd)}</b></span></div>${items?`<div class="pit">${items}</div>`:''}`}
-function togglePause(){if(adActive)return;if(state==='play'){state='pause';show(`<h2>Paused</h2><p>Floor ${floorN}</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="title">New game</button></div>`)}
+function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>Floor ${floorN} · progress saved</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">Save &amp; quit</button></div>`)}
  else if(state==='pause'){state='play';ov.hidden=true}}
-ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a==='start')start();else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a==='start')start();else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
 document.getElementById('pz2').addEventListener('click',togglePause);
 let fsNative=false;
@@ -762,7 +791,7 @@ Input.attachFloating(cv,()=>document.body.classList.contains('fs'));
 Input.bindButton(document.getElementById('bomb'),'bomb');Input.bindButton(document.getElementById('bombF'),'bomb');
 Input.on('pause',()=>togglePause());
 Input.on('bomb',()=>placeBomb());
-Input.on('confirm',()=>{if(ov.hidden||Ads.busy)return;if(state==='title')start();else if(state==='over')retry()});
+Input.on('confirm',()=>{if(ov.hidden||Ads.busy)return;if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
 Input.on('left',()=>{if(state==='title'&&!ov.hidden)selChar(-1)});
 Input.on('right',()=>{if(state==='title'&&!ov.hidden)selChar(1)});
 Input.on('blur',()=>{if(state==='play')togglePause()});
@@ -770,13 +799,15 @@ const TITLE_HTML=ov.innerHTML;
 function renderPick(){const C=CHARS[ci],n=document.getElementById('cn');if(!n)return;n.textContent=C.n;document.getElementById('cd').textContent=C.d;
  document.getElementById('cs').innerHTML=['Health','Damage','Speed','Range'].map((l,j)=>`<span><em>${l}</em>${[1,2,3,4,5].map(i=>`<i class="${i<=C.s[j]?'on':''}"></i>`).join('')}</span>`).join('')}
 function selChar(d){ci=(ci+d+CHARS.length)%CHARS.length;Save.set('charIndex',ci);renderPick();snd(600,0.05,'triangle',0.03)}
-function showTitle(){state='title';show(TITLE_HTML);renderPick();const p=ov.querySelector('[data-a=start]');if(p)p.focus({preventScroll:true})}
+function showTitle(){state='title';show(TITLE_HTML);renderPick();const p=ov.querySelector('[data-a=start]');if(p)p.focus({preventScroll:true});addContinue()}
 function drawPortrait(){const c=document.getElementById('pc');if(!c)return;const want=Math.round(72*dpr);if(c.width!==want){c.width=want;c.height=want}
  const g=c.getContext('2d'),old=ctx;ctx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,want,want);g.setTransform(dpr*1.35,0,0,dpr*1.35,0,0);
  const x=26.7,y=37,gl=g.createRadialGradient(x,y-12,1,x,y-12,22);gl.addColorStop(0,'rgba(255,190,80,.5)');gl.addColorStop(1,'rgba(255,190,80,0)');g.fillStyle=gl;g.fillRect(0,0,54,54);
  try{drawBody(CHARS[ci].id,x,y,0,1)}finally{ctx=old}}
 renderPick();
-P=newPlayer(CHARS[ci]);genFloor();
+P=newPlayer(CHARS[ci]);genFloor();addContinue();
+/* phones often close a tab without any warning: save whenever the page goes out of view */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});window.addEventListener('pagehide',saveRun);
 let last=performance.now();
 /* while an ad plays: freeze the game, silence everything, then carry on */
 Ads.init({onPause(){adActive=true;Input.reset();Sound.pauseAll()},onResume(){adActive=false;Sound.resumeAll();last=performance.now()}});

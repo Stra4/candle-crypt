@@ -98,3 +98,4 @@ body.fs .pad,body.fs .bw{display:none!important}
 /* end-of-run summary */
 .sum{display:grid;grid-template-columns:repeat(3,auto);gap:6px 22px;justify-content:center}.sum span{display:grid;font-size:12px;color:#a8949c;text-align:center}.sum b{font:700 22px "Alegreya SC",Georgia,serif;color:#efe3d0}
 @media (max-width:560px),(max-height:330px){.sum{gap:2px 14px}.sum b{font-size:16px}}
+.ov .cont{display:block;margin:0 auto 8px;max-width:100%}

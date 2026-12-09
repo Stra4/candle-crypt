@@ -7,12 +7,13 @@
  */
 (function () {
   'use strict';
-  var KEY = 'candlecrypt.save.v1';
+  var KEY = 'candlecrypt.save.v1', RUN = 'candlecrypt.run.v1', RUNV = 1;
   var DEFAULTS = { bestFloor: 1, wins: 0, bestTime: 0, charIndex: 0, settings: { muted: false } };
 
   var localBackend = {
     getItem: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
-    setItem: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* storage full or blocked */ } }
+    setItem: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* storage full or blocked */ } },
+    removeItem: function (k) { try { window.localStorage.removeItem(k); } catch (e) { } }
   };
 
   var data = null;
@@ -48,7 +49,11 @@
     set: function (k, v) { if (!data) load(); data[k] = v; persist(); },
     getSetting: function (k) { if (!data) load(); return data.settings[k]; },
     setSetting: function (k, v) { if (!data) load(); data.settings[k] = v; persist(); },
-    reset: function () { data = copy(DEFAULTS); persist(); }
+    reset: function () { data = copy(DEFAULTS); persist(); },
+    // The run in progress is kept apart from records, so a broken or old run can never touch them.
+    getRun: function () { var raw = Save.backend.getItem(RUN); if (!raw) return null; try { var r = JSON.parse(raw); return r && r.v === RUNV ? r : null; } catch (e) { return null; } },
+    setRun: function (r) { r.v = RUNV; Save.backend.setItem(RUN, JSON.stringify(r)); },
+    clearRun: function () { if (Save.backend.removeItem) Save.backend.removeItem(RUN); else Save.backend.setItem(RUN, ''); }
   };
 
   window.Save = Save;

@@ -56,6 +56,11 @@ and `onResume` afterwards. A rewarded ad that fails gives no reward; the player 
 last character, sound setting. To store elsewhere (e.g. the CrazyGames SDK data module), replace
 `Save.backend` with any object that has `getItem(key)` and `setItem(key, value)`.
 
+The run in progress is a separate record, `candlecrypt.run.v1` (`Save.getRun / setRun / clearRun`).
+It is written on entering or clearing a room, on a new floor, on pause and when the page is hidden.
+Leaving mid-fight brings you back to that room's door with its enemies reset. Death or victory
+deletes it, so a run can't be replayed from a save. The title shows "Continue" when one exists.
+
 ## Controls
 
 - Keyboard: WASD move, arrows attack, E or Space flare, P or Esc pause.
