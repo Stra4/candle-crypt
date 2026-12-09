@@ -283,7 +283,7 @@ function devourer(e,dt,ux,uy){const f=e.hp/e.mhp,ph=e.relit?3:f>0.5?1:2,fury=e.r
  if(e.inv>0)return;
  const d=Math.hypot(P.x-e.x,P.y-e.y)||1,pull=(fury?55:32)*dt;P.x-=(P.x-e.x)/d*pull;P.y-=(P.y-e.y)/d*pull;
  const sp=ph===3?50:30;e.x+=ux*sp*dt;e.y+=uy*sp*dt;e.ac-=dt;e.sp+=dt*(ph===3?1.6:0.9);
- if(ph>=2){e.st-=dt;if(e.st<=0){e.st=fury?0.1:ph===3?0.13:0.17;const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y-20,e.sp+i*Math.PI*2/arms,125,'#b8a8c8')}}
+ if(ph>=2){e.st-=dt;if(e.st<=0){e.st=fury?0.13:0.17;const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y-20,e.sp+i*Math.PI*2/arms,125,'#b8a8c8')}}
  if(e.ac<=0){e.n++;e.ac=ph===1?1.8:ph===2?2.4:2.0;const lit=cur.sconces.filter(q=>q.lit);
   if(ph===1){if(e.n%2)ring(e,16);else{const a=Math.atan2(uy,ux);for(let i=-3;i<=3;i++)shoot(e.x,e.y,a+i*0.12,210,'#b8a8c8')}}
   else if(ph===2){if(lit.length&&e.n%2){const q=pick(lit);q.lit=false;puff(q.x,q.y,'#5a3f98',16);snd(90,0.4,'sine',0.06)}else if(cur.en.filter(o=>o.type==='gloom').length<3){const g=mk('gloom',e.x+rnd(-60,60),e.y+50);g.wake=0.4;cur.en.push(g)}}
