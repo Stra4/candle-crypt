@@ -242,7 +242,7 @@ function hint(t,d){if(hintCd>0)return;hintCd=2;banner={t,d,l:1.6};snd(200,0.15,'
 function hurt(n){if(P.inv>0||state!=='play'||cur.won>0)return;P.hp-=n;P.inv=1;shake=0.3;snd(130,0.3,'sawtooth',0.07);puff(P.x,P.y,'#ff4d6d',10);if(P.hp<=0){P.hp=0;over()}}
 function kill(e){if(e.dead)return;
  if(e.kind==='devourer'&&!e.relit){e.relit=1;e.hp=e.mhp;e.inv=3;e.flash=0;eb=[];for(const q of cur.sconces)if(q.lit){q.lit=false;puff(q.x,q.y,'#5a3f98',14)}
-  cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
+  cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');cur.pick.push({x:Math.min(W-T-40,Math.max(T+40,2*CX-e.x)),y:Math.min(H-T-40,Math.max(T+40,2*CY-e.y+60)),k:'half'});banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
  if(P.leech){P.kills++;if(P.kills%12===0&&P.hp<P.maxHp){P.hp++;puff(P.x,P.y,'#ff4d6d',10);snd(880,0.15,'sine',0.05)}}puff(e.x,e.y,ECOL[e.type],e.type==='boss'?50:18);snd(160,0.25,'sawtooth',0.05);
  if(e.type==='boss'){shake=0.6;for(let i=0;i<3;i++)if(canCoin())cur.pick.push({x:e.x+rnd(-30,30),y:e.y+rnd(-20,20),k:'coin'})}
  else if((e.champ||Math.random()<0.3)&&canCoin())cur.pick.push({x:e.x,y:e.y,k:'coin'});
@@ -281,7 +281,7 @@ function bossAI(e,dt,ux,uy){if(e.inv>0)e.inv-=dt;const rage=e.hp<e.mhp/2;if(rage
 function devourer(e,dt,ux,uy){const f=e.hp/e.mhp,ph=e.relit?3:f>0.5?1:2,fury=e.relit&&f<0.5;
  if(ph!==e.phase){e.phase=ph;if(ph===2){banner={t:'The Hollow Wick stirs',d:'Its smoke snuffs out the light',l:2.2};e.inv=1.2;ring(e,20)}shake=0.5;snd(70,0.8,'sawtooth',0.08)}
  if(e.inv>0)return;
- const d=Math.hypot(P.x-e.x,P.y-e.y)||1,pull=(ph===3?55:32)*dt;P.x-=(P.x-e.x)/d*pull;P.y-=(P.y-e.y)/d*pull;
+ const d=Math.hypot(P.x-e.x,P.y-e.y)||1,pull=(fury?55:32)*dt;P.x-=(P.x-e.x)/d*pull;P.y-=(P.y-e.y)/d*pull;
  const sp=ph===3?50:30;e.x+=ux*sp*dt;e.y+=uy*sp*dt;e.ac-=dt;e.sp+=dt*(ph===3?1.6:0.9);
  if(ph>=2){e.st-=dt;if(e.st<=0){e.st=fury?0.1:ph===3?0.13:0.17;const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y-20,e.sp+i*Math.PI*2/arms,125,'#b8a8c8')}}
  if(e.ac<=0){e.n++;e.ac=ph===1?1.8:ph===2?2.4:2.0;const lit=cur.sconces.filter(q=>q.lit);
@@ -404,7 +404,7 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
   else bossAI(e,dt,ux,uy);
   for(const k of cur.rocks)if(k.wall||!['bat','ghost','wisp','eye'].includes(e.type))pushOut(e,k);
   e.x=lim(e.x,T+e.r,W-T-e.r);e.y=lim(e.y,T+e.r,H-T-e.r);
-  if(d<e.r+P.r*0.8&&!(e.app>0))hurt(e.type==='boss'?(floorN<=2?1:2):1)}
+  if(d<e.r+P.r*0.8&&!(e.app>0))hurt(e.type==='boss'?(floorN<=2||e.kind==='devourer'?1:2):1)}
  P.flareCd=Math.max(0,P.flareCd-dt);for(const b of cur.bombs){if(b.fly>0)b.fly-=dt;b.t-=dt;if(b.t<=0){b.dead=1;explode(b)}}cur.bombs=cur.bombs.filter(b=>!b.dead);
  cur.en=cur.en.filter(e=>!e.dead);
  if(P.moths){P.mothA=(P.mothA||0)+3*dt;for(let i=0;i<P.moths;i++){const a=P.mothA+i*Math.PI,qx=P.x+Math.cos(a)*34,qy=P.y-6+Math.sin(a)*34;
