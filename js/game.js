@@ -152,11 +152,12 @@ function genFloor(){
  if(floorN>=2&&Math.random()<0.35){let al=spare.shift();if(al)al.type='altar';else al=attach('altar');const ai=al&&nextItem();if(al&&ai)al.shop=[{k:'item',it:ai,price:3,wax:true,x:CX,y:CY+4}];else if(al)al.type='normal'}
  if(item){if(floorN>=3&&Math.random()<0.25)placeMystery(item,CX,CY);else placeItem(item,CX,CY,true)}
  for(const r of rooms.values())if(r.type==='normal'){if(Math.random()<0.7)makeShape(r);makeRocks(r)}
- // secret room
- const cand=[];for(let x=0;x<=8;x++)for(let y=0;y<=8;y++){if(!free(x,y))continue;let n=0,bad=false;for(const d in DIRS){const nb=rooms.get(key(x+DIRS[d][0],y+DIRS[d][1]));if(nb){n++;if(nb.type==='boss')bad=true}}if(n&&!bad)cand.push([x,y,n])}
- if(cand.length){const mx=Math.max(...cand.map(c=>c[2]));const [sx,sy]=pick(cand.filter(c=>c[2]===mx));const s=add(sx,sy,'secret');
-  for(const d in DIRS){const nb=rooms.get(key(sx+DIRS[d][0],sy+DIRS[d][1]));if(nb){link(s,d,nb);s.hid[d]=true;nb.hid[OPP[d]]=true}}
-  const n=ri(3,5);for(let i=0;i<n;i++)addLoot(s);if(Math.random()<0.35)placeMystery(s,CX,CY)}
+ // secret rooms: each one hides behind a single cracked wall, so every crack leads somewhere new
+ const makeSecret=()=>{const cand=[];for(let x=0;x<=8;x++)for(let y=0;y<=8;y++){if(!free(x,y))continue;const nbs=[];let bad=false;for(const d in DIRS){const nb=rooms.get(key(x+DIRS[d][0],y+DIRS[d][1]));if(nb){if(nb.type==='boss')bad=true;else if(nb.type!=='secret')nbs.push(d)}}if(nbs.length&&!bad)cand.push([x,y,nbs])}
+  if(!cand.length)return;const [sx,sy,nbs]=pick(cand);const s=add(sx,sy,'secret');const d=pick(nbs);const nb=rooms.get(key(sx+DIRS[d][0],sy+DIRS[d][1]));
+  link(s,d,nb);s.hid[d]=true;nb.hid[OPP[d]]=true;
+  const n=ri(3,5);for(let i=0;i<n;i++)addLoot(s);if(Math.random()<0.35)placeMystery(s,CX,CY)};
+ makeSecret();if(floorN>=3&&Math.random()<0.5)makeSecret();
  // gold & silver locks
  const norm=[...rooms.values()].filter(r=>r.type==='normal');const host=()=>norm.length?pick(norm):start;
  const lockDoor=(room,c)=>{const d=Object.keys(room.doors).find(k=>!room.hid[k]);if(!d)return false;room.lk[d]=c;room.doors[d].lk[OPP[d]]=c;return true};
@@ -570,9 +571,8 @@ function drawFlareMeter(x,y){const k=1-P.flareCd/P.flareMax,ready=P.flareCd<=0,d
  ctx.font='13px system-ui,sans-serif';ctx.textAlign='left';ctx.fillStyle=ready?'#ffcf8a':dn?'#ff5a4a':'#a8949c';ctx.fillText(ready?'Flare':Math.ceil(P.flareCd)+'s',x+14,y+5);
  const cool=!ready;if(cool!==flareCoolShown){flareCoolShown=cool;for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b)b.classList.toggle('cool',cool)}}}
 let flareCoolShown=null;
-function waxSeal(x,y,kind,s=1){const big=kind==='gold';ctx.fillStyle='#8a1a22';ctx.beginPath();for(let i=0;i<10;i++){const a=i*0.628,r=(i%2?10:12)*s*(big?1.15:1);i?ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath();ctx.fill();
- circ(x,y,8*s*(big?1.15:1),'#b8262e');ctx.strokeStyle=big?'#ffcf5a':'#e8a0a0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,5*s,0,7);ctx.stroke();
- ctx.fillStyle=big?'#ffcf5a':'#f3d0d0';ctx.font=`700 ${Math.round(9*s)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillText(SEAL[kind],x,y+3*s)}
+function waxSeal(x,y,kind,s=1){const big=kind==='gold',k=s*1.2*(big?1.12:1);ctx.fillStyle='#8a1a22';ctx.beginPath();for(let i=0;i<10;i++){const a=i*0.628,r=(i%2?10:12)*k;i?ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath();ctx.fill();
+ circ(x,y,8.5*k,'#b8262e');ctx.font=`800 ${Math.round(14.5*s)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.2*s;ctx.strokeStyle='#3a0a0e';ctx.strokeText(SEAL[kind],x,y+5*s);ctx.fillStyle=big?'#ffe08a':'#ffffff';ctx.fillText(SEAL[kind],x,y+5*s)}
 function drawChest(c){const x=c.x,y=c.y,col=c.kind==='brown'?'#8a5a2b':c.kind==='gold'?'#6a4a3a':'#5e4a44',dark=c.kind==='brown'?'#5a3818':'#3a2620';shadow(x,y+12,18);
  ctx.fillStyle=dark;rr(x-17,y-6,34,18,3);ctx.fill();ctx.fillStyle=col;rr(x-15,y-4,30,14,2);ctx.fill();
  if(c.open){ctx.fillStyle='#1a0f0a';ctx.fillRect(x-15,y-8,30,5);ctx.fillStyle=dark;rr(x-17,y-20,34,10,3);ctx.fill()}
