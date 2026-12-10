@@ -62,7 +62,7 @@ const ITEMS=[
  {n:'Scatter Wick',t:1,d:'Five sparks per throw · Damage --',c:'#ffb870',f:p=>{p.multi=5;p.dmg*=0.55}},
  {n:'Glass Candle',t:1,d:'Damage x2 · Less wax',c:'#cfe6ff',f:p=>{p.dmg*=2;p.maxHp=Math.max(2,p.maxHp-2);p.hp=Math.min(p.hp,p.maxHp)}},
  {n:'Smoldering Core',t:1,d:'Damage + · Your light shrinks',c:'#8a3a22',f:p=>{p.dmg+=1.5;p.light*=0.7}},
- {n:'Dark Pact',t:1,noMelee:1,d:'Damage +50% while the room is dark · -30% once every torch burns',c:'#3a2a5a',f:p=>p.pact=true},
+ {n:'Dark Pact',t:1,noMelee:1,d:'Damage +35% while the room is dark · -30% once every torch burns',c:'#3a2a5a',f:p=>p.pact=true},
  {n:'Candle Stub',t:1,d:'+1 wax · Your light shrinks',c:'#e8d6b0',f:p=>{p.maxHp=Math.min(MAXHP,p.maxHp+2);p.hp=Math.min(p.maxHp,p.hp+2);p.light*=0.7}},
  {n:'Smoke Wings',t:1,rare:1,d:'Float over traps and rocks · Your light shrinks',c:'#c8c0d0',f:p=>{p.fly=true;p.light*=0.8}}];
 // curses: only ever hidden inside an Unknown relic
@@ -209,8 +209,10 @@ function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=1+0.35*(floorN-1);const e={
 /* Boss health is set from the player's real damage when they walk in, aimed at a fight length.
    Build 18's health is the floor: a boss is never weaker than it used to be. */
 function playerDPS(){const shots=P.melee?1:P.multi>=5?1+4*0.8:P.multi===3?1+2*0.85:P.multi===2?1.9:1;
- // Sunshard, Torch Bearer and Dark Pact only pay off under conditions, so the boss does not count them
- let d=P.dmg*shots/P.rate;if(P.burn)d+=(0.6+P.dmg*0.15)*2*0.8;if(P.moths)d+=P.moths*1.5;return d}
+ // Boss health counts what you have when you walk in.
+ let d=P.dmg*shots/P.rate;if(P.burn)d+=(0.6+P.dmg*0.15)*2*0.8;if(P.moths)d+=P.moths*1.5;
+ // ...but Dark Pact and Sunshard count at what they are worth in this room right now (Torch Bearer never)
+ if(cur&&cur.sconces.length){const lit=cur.sconces.filter(q=>q.lit).length/cur.sconces.length;if(P.sun)d*=1+0.5*lit;if(P.pact)d*=lit<1?1.35:0.7}else if(P.pact)d*=1.35;return d}
 const BOSS_HIT=0.6; // share of damage an average player actually lands on a boss
 /* Target fight length in seconds for floors 2-7. Testers can try other values with ?bosstime=12 in the address (default 8). */
 const MIDT=(()=>{try{const v=parseFloat(new URLSearchParams(location.search).get('bosstime'));return v>=3&&v<=60?v:8}catch(e){return 8}})();
@@ -263,7 +265,7 @@ const roomLit=()=>cur.sconces.length>0&&cur.sconces.every(q=>q.lit);
 function lightAt(x,y){if(cur.sconces.length&&cur.sconces.every(q=>q.lit))return true;if(Math.hypot(x-P.x,y-P.y+12)<lightR()*0.62)return true;
  for(const q of cur.sconces)if(q.lit&&Math.hypot(x-q.x,y-q.y-12)<150)return true;for(const b of booms)if(Math.hypot(x-b.x,y-b.y)<200)return true;for(const b of cur.bombs)if(Math.hypot(x-b.x,y-b.y)<75)return true;return false}
 function damage(e,n){if(e.dead)return;if(e.inv>0){if(Math.random()<0.3)puff(e.x,e.y-10,'#fff2d8',3);return}const lt=e.type==='ghost'?lightAt(e.x,e.y):true;if(e.type==='ghost'&&!lt){if(!P.shadowEat){if(Math.random()<0.5)puff(e.x,e.y,'#2a2238',4);e.flash=0;return}n*=0.5}
- if(P.pact)n*=roomLit()?0.7:1.5;if(e.kind==='eclipse'&&!e.open){n*=0.15;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
+ if(P.pact)n*=roomLit()?0.7:1.35;if(e.kind==='eclipse'&&!e.open){n*=0.15;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
 let flareNo=-9;function placeBomb(){if(state!=='play'||adActive)return;if(P.flareCd>0){if(now-flareNo>0.25){flareNo=now;snd(170,0.06,'square',0.03);for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b){b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}}}return}
  P.flareCd=P.flareMax;const m=Math.hypot(P.ax,P.ay)||1,tx=lim(P.x+P.ax/m*110,T+14,W-T-14),ty=lim(P.y+P.ay/m*110,T+14,H-T-14);
  cur.bombs.push({x:tx,y:ty,sx:P.x,sy:P.y-14,fly:0.3,t:1.0});snd(500,0.15,'triangle',0.04)}
