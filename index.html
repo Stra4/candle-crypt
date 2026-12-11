@@ -7,14 +7,14 @@
 <title>Candle Crypt</title>
 <meta name="author" content="Zengrove Games">
 <meta name="copyright" content="© 2026 Zengrove Games. All rights reserved.">
-<meta name="claude:search" content="A small roguelike action game for the browser, a twin-stick shooter set in rooms. You play a candle that throws sparks and bombs: clear rooms of bats, slimes, spiders, skulls and ghosts, find gold and silver keys for locked doors and chests, blow open secret rooms, spend coins in a shop and defeat a stone warden to go a floor deeper. Dark crypt lit by candlelight, keyboard or touch joysticks, with a landscape full-screen mode.">
+<meta name="claude:search" content="A small roguelike action game for the browser, a twin-stick shooter set in rooms. You play a candle that throws sparks and flares: clear rooms of bats, slimes, spiders, skulls and ghosts, find gold and silver keys for locked doors and chests, blow open secret rooms, spend coins in a shop and defeat a stone warden to go a floor deeper. Dark crypt lit by candlelight, keyboard or touch joysticks, with a landscape full-screen mode.">
 <link rel="preload" href="fonts/alegreya-sc-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="wrap">
 <header class="top">
-  <div><h1>Candle Crypt</h1><p>Test build 31 · aim with the mouse</p></div>
+  <div><h1>Candle Crypt</h1><p>Test build 32 · a real flare, gamepad support</p></div>
   <div class="ctl"><button class="btn" id="fsb">Full screen</button><button class="btn" id="pz">Pause</button><button class="btn" id="snd">Sound: on</button></div>
 </header>
 
@@ -27,6 +27,7 @@
       <div class="pick"><button class="arr" data-a="prev" aria-label="Previous character">&lsaquo;</button><div class="card"><canvas id="pc" width="72" height="72"></canvas><div><b id="cn">Candle</b><p id="cd"></p><div class="stats" id="cs"></div></div></div><button class="arr" data-a="next" aria-label="Next character">&rsaquo;</button></div>
       <p class="keys">WASD: move · Arrows or mouse (hold click): sparks · E, Space or right click: flare · P: pause · A/D here: change character</p>
       <p class="tk" style="font-size:13px;color:var(--dim)">Left stick: move · Right stick: attack · Flare button: flare</p>
+      <p class="padk">Gamepad: left stick move · right stick sparks · RT or RB: flare · Start: pause</p>
       <div class="row"><button class="btn main" data-a="start">Play</button><button class="btn" data-a="fsplay">Play full screen</button></div>
       <p class="copy">© 2026 Zengrove Games · <button class="lnk" data-a="credits">Credits</button></p>
     </div>
@@ -45,7 +46,7 @@
     <li><b>Goal</b>: the sun is dying. Reach floor 10, the heart of the world, and defeat <b>The Hollow Wick</b> to rekindle it.</li>
     <li><b>Wax</b> is your life: the bar at the top is your candle. Hits melt it, and your light shrinks with it. Pick up drops of wax to grow it back.</li>
     <li><b>Embers</b> are your currency. Spend them in the shop or to melt wax seals on doors and chests (4 or 6 embers).</li>
-    <li><b>Flare</b> (E, Space, right click or the flare button): throw it ahead of you. It bursts, burns enemies, breaks rocks, lights torches and opens cracked walls. It recharges in 18 seconds, and every enemy you defeat takes 1 second off.</li>
+    <li><b>Flare</b> (E, Space, right click or the flare button): throw it ahead of you. It bursts into blinding light that burns enemies, breaks rocks, lights torches and opens cracked walls, then keeps burning for a moment. It recharges in 18 seconds, and every enemy you defeat takes 1 second off.</li>
     <li><b>Wax Altar</b> (some floors): pay 3 wax of your own life for an item. Less wax means less light.</li>
     <li>Rooms come in many cave shapes. Your flame leans toward hidden walls. Gold-veined rocks hide loot. Some treasures let you choose one of three.</li></ul></div>
   <div><h3>Enemies</h3><ul><li><b>Ash Moth</b>, <b>Wax Blob</b> (splits into drops), <b>Soot Crawler</b> and <b>Smoke Puffer</b> from the start.</li><li><b>Shade</b> from floor 2: in the dark nothing hurts it. Catch it in your light, a torch's light or a flare.</li><li><b>Snuffer</b> from floor 3: it runs to your torches and puts them out. It drops an ember.</li><li><b>Gloom</b> from floor 3: a slow cloud of darkness that swallows light around it.</li><li><b>Snuff Beetle</b> (charges in straight lines) from 3, <b>Watcher</b> (8-way bursts) from 4, <b>Cold Wisp</b> (circles you) from 5.</li><li>From floor 3, glowing red <b>champions</b> have double health. Enemies get tougher every floor.</li></ul></div>

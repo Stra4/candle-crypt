@@ -10,9 +10,13 @@
  * Mouse aiming switches on when a real mouse moves or clicks over the game during play, and off again
  * when the arrow keys or a touch are used — so every player simply uses whatever they touched last.
  *
+ * Gamepad (standard mapping, polled every frame once a pad appears): the sticks write into
+ * Input.sticks like the touch sticks do. Triggers and bumpers fire 'bomb', Start/Back 'pause',
+ * A 'padA', B 'padB'; the D-pad (or a hard push of the left stick) fires 'left'/'right'/'up'/'down'
+ * for menus. Input.padOn says the pad was the last thing used; Input.rumble(ms, k) shakes it.
+ *
  * Touch: two virtual joysticks. They can be fixed pads (Input.bindPad) and/or
  * "floating" sticks that appear under the thumb on a canvas (Input.attachFloating).
- * Adding a gamepad later means writing into Input.sticks — the game does not change.
  */
 (function () {
   'use strict';
@@ -26,6 +30,7 @@
   var mouse = { on: false, x: 0, y: 0, down: false, travel: 0, lx: null, ly: null };
   var lastTouch = 0; // touch screens fake mouse events right after a tap: ignore mouse input for a moment
   function mouseOff() { mouse.on = false; mouse.down = false; mouse.travel = 0; mouse.lx = null; }
+  var pad = { on: false, seen: false, gp: null, prev: [], own: { L: false, R: false }, held: '', next: 0 };
   var ACTIONS = {
     pause: ['KeyP', 'Escape'],
     bomb: ['KeyE', 'Space'],
@@ -41,13 +46,14 @@
     if (NO_SCROLL.indexOf(e.code) >= 0) e.preventDefault();
     keys[e.code] = true;
     if (e.code.indexOf('Arrow') === 0) mouseOff();
+    pad.on = false;
     if (e.repeat) return;
     for (var n in ACTIONS) if (ACTIONS[n].indexOf(e.code) >= 0) emit(n);
   });
   addEventListener('keyup', function (e) { keys[e.code] = false; });
   addEventListener('blur', function () { reset(); emit('blur'); });
   addEventListener('pointerdown', function (e) {
-    if (e.pointerType && e.pointerType !== 'mouse') { lastTouch = Date.now(); mouseOff(); }
+    if (e.pointerType && e.pointerType !== 'mouse') { lastTouch = Date.now(); mouseOff(); pad.on = false; }
   }, true);
 
   function move() {
@@ -117,7 +123,7 @@
       at(e);
       if (!mouse.on && isPlaying()) {
         if (mouse.lx !== null) mouse.travel += Math.abs(e.clientX - mouse.lx) + Math.abs(e.clientY - mouse.ly);
-        if (mouse.travel > 24) mouse.on = true; // a real move, not a bump of the desk
+        if (mouse.travel > 24) { mouse.on = true; pad.on = false; } // a real move, not a bump of the desk
       }
       mouse.lx = e.clientX; mouse.ly = e.clientY;
     });
@@ -126,12 +132,62 @@
       at(e);
       if (!isPlaying()) return;
       e.preventDefault();
-      mouse.on = true;
+      mouse.on = true; pad.on = false;
       if (e.button === 0) mouse.down = true;
       else if (e.button === 2) emit('bomb');
     });
     addEventListener('mouseup', function (e) { if (e.button === 0) mouse.down = false; });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+
+  /* Gamepad. Standard mapping: axes 0/1 left stick, 2/3 right stick; buttons 0 A, 1 B, 4/5 bumpers,
+     6/7 triggers, 8 Back, 9 Start, 12-15 D-pad. */
+  var DZ = 0.22;
+  function dead(x, y) { var m = Math.hypot(x, y); if (m < DZ) return [0, 0]; var k = Math.min(1, (m - DZ) / (1 - DZ)) / m; return [x * k, y * k]; }
+  function setStick(k, v) {
+    var s = sticks[k];
+    if (v[0] || v[1]) { s.x = v[0]; s.y = v[1]; pad.own[k] = true; }
+    else if (pad.own[k]) { s.x = 0; s.y = 0; pad.own[k] = false; }
+  }
+  function pollPad() {
+    var list = [], gp = null, i;
+    try { list = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {}
+    for (i = 0; i < list.length; i++) if (list[i] && list[i].connected) { gp = list[i]; break; }
+    pad.gp = gp;
+    if (gp) {
+      pad.seen = true;
+      var a = gp.axes || [], b = gp.buttons || [], now = [], t = performance.now();
+      var L = dead(a[0] || 0, a[1] || 0), R = dead(a[2] || 0, a[3] || 0), any = L[0] || L[1] || R[0] || R[1];
+      for (i = 0; i < 18; i++) { now[i] = !!(b[i] && (b[i].pressed || b[i].value > 0.5)); if (now[i]) any = true; }
+      if (any && !pad.on) { pad.on = true; }
+      if (R[0] || R[1]) mouseOff();
+      setStick('L', L); setStick('R', R);
+      var edge = function (j) { return now[j] && !pad.prev[j]; };
+      if (edge(9) || edge(8)) emit('pause');
+      if (edge(4) || edge(5) || edge(6) || edge(7)) emit('bomb');
+      if (edge(0)) emit('padA');
+      if (edge(1)) emit('padB');
+      // menus: D-pad or a hard push of the left stick, repeating while held
+      var dir = now[14] ? 'left' : now[15] ? 'right' : now[12] ? 'up' : now[13] ? 'down' : '';
+      if (!dir) { var x = a[0] || 0, y = a[1] || 0; if (Math.abs(x) > 0.7 && Math.abs(x) > Math.abs(y)) dir = x < 0 ? 'left' : 'right'; else if (Math.abs(y) > 0.7) dir = y < 0 ? 'up' : 'down'; }
+      if (dir !== pad.held) { pad.held = dir; if (dir) { emit(dir); pad.next = t + 380; } }
+      else if (dir && t >= pad.next) { emit(dir); pad.next = t + 170; }
+      pad.prev = now;
+    } else if (pad.own.L || pad.own.R) { setStick('L', [0, 0]); setStick('R', [0, 0]); }
+    requestAnimationFrame(pollPad);
+  }
+  var polling = false;
+  function startPad() { if (!polling) { polling = true; requestAnimationFrame(pollPad); } }
+  addEventListener('gamepadconnected', startPad);
+  addEventListener('gamepaddisconnected', function () {
+    var was = pad.on; pad.on = false; pad.prev = []; setStick('L', [0, 0]); setStick('R', [0, 0]);
+    if (was) emit('blur'); // a controller that drops out pauses the game
+  });
+  try { if (navigator.getGamepads) { var gl = navigator.getGamepads(); for (var gi = 0; gi < gl.length; gi++) if (gl[gi]) startPad(); } } catch (e) {}
+  function rumble(ms, k) {
+    var gp = pad.on && pad.gp, v = gp && gp.vibrationActuator;
+    if (!v || !v.playEffect) return;
+    try { v.playEffect('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * 0.6 }).catch(function () {}); } catch (e) {}
   }
 
   /* A touch button that fires a named action (e.g. the bomb button). */
@@ -151,6 +207,9 @@
     keys: keys, sticks: sticks, floating: floating, FR: FR,
     get touchy() { return touchy; },
     mouse: mouse,
+    get padOn() { return pad.on; },
+    get padSeen() { return pad.seen; },
+    rumble: rumble,
     on: function (name, fn) { handlers[name] = fn; },
     move: move, aim: aim,
     bindPad: bindPad, attachFloating: attachFloating, attachMouse: attachMouse, bindButton: bindButton, reset: reset

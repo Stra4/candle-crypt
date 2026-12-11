@@ -101,6 +101,11 @@
     },
     init: init,
     play: play,
+    /* a short burst of filtered noise (the flare's flash) */
+    hiss: function (dur, vol, hp) {
+      if (!ac || muted || paused) return;
+      try { noise(ac.currentTime, Math.min(0.5, dur), vol, hp || 1000, ac.destination); } catch (e) { /* ignore */ }
+    },
     load: function () { muted = !!(window.Save && Save.getSetting('muted')); },
     get muted() { return muted; },
     setMuted: function (m) { muted = !!m; if (window.Save) Save.setSetting('muted', muted); },

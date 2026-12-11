@@ -13,7 +13,7 @@ fonts/                     Alegreya SC 700 (SIL Open Font License, see OFL-Alegr
 js/storage.js   Save       progress + settings in ONE localStorage record: "candlecrypt.save.v1"
 js/audio.js     Sound      synthesized sound effects; player mute + forced silence during ads
 js/ads.js       Ads        the only file that talks to an ad platform
-js/input.js     Input      keyboard + mouse + touch (two virtual joysticks), as move()/aim() + actions
+js/input.js     Input      keyboard + mouse + gamepad + touch (two virtual joysticks), as move()/aim() + actions
 js/game.js                 the game itself; uses only the four objects above
 ```
 
@@ -22,14 +22,15 @@ sounds are generated in code, and the only third-party asset is the OFL-licensed
 
 ## Controls
 
-| | Keyboard | Mouse | Touch |
-|---|---|---|---|
-| Move | WASD | | left stick |
-| Throw sparks | arrow keys | aim with the cursor, hold the left button | right stick |
-| Flare | E or Space | right click | flare button |
-| Pause | P or Esc | | Pause |
+| | Keyboard | Mouse | Gamepad | Touch |
+|---|---|---|---|---|
+| Move | WASD | | left stick | left stick |
+| Throw sparks | arrow keys | aim with the cursor, hold the left button | right stick | right stick |
+| Flare | E or Space | right click | RT, RB, LT or LB | flare button |
+| Pause | P or Esc | | Start | Pause |
+| Menus | Enter, A/D | click | D-pad, A, B | tap |
 
-The game switches between arrow keys and mouse aiming on its own: whatever the player touched last.
+The game switches between keyboard, mouse and gamepad on its own: whatever the player touched last.
 
 ## Running locally
 
