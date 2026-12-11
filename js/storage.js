@@ -1,3 +1,4 @@
+/* Candle Crypt — © 2026 Zengrove Games. All rights reserved. Not open source: see LICENSE. */
 /* Save — progress and settings, kept in ONE versioned record.
  *
  * The rest of the game only calls Save.get / Save.set / Save.getSetting / Save.setSetting.

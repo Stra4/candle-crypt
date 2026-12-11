@@ -1,5 +1,7 @@
 # Candle Crypt
 
+© 2026 Zengrove Games. All rights reserved. This is not open-source software: see [LICENSE](LICENSE).
+
 A small roguelike for the browser. Plain HTML, CSS and JavaScript: no libraries, no build step, no external requests.
 
 ## Files
@@ -11,12 +13,23 @@ fonts/                     Alegreya SC 700 (SIL Open Font License, see OFL-Alegr
 js/storage.js   Save       progress + settings in ONE localStorage record: "candlecrypt.save.v1"
 js/audio.js     Sound      synthesized sound effects; player mute + forced silence during ads
 js/ads.js       Ads        the only file that talks to an ad platform
-js/input.js     Input      keyboard + touch (two virtual joysticks), as move()/aim() + actions
+js/input.js     Input      keyboard + mouse + touch (two virtual joysticks), as move()/aim() + actions
 js/game.js                 the game itself; uses only the four objects above
 ```
 
 Everything in the game (graphics, sounds, names, story) is original: graphics are drawn in code,
 sounds are generated in code, and the only third-party asset is the OFL-licensed font.
+
+## Controls
+
+| | Keyboard | Mouse | Touch |
+|---|---|---|---|
+| Move | WASD | | left stick |
+| Throw sparks | arrow keys | aim with the cursor, hold the left button | right stick |
+| Flare | E or Space | right click | flare button |
+| Pause | P or Esc | | Pause |
+
+The game switches between arrow keys and mouse aiming on its own: whatever the player touched last.
 
 ## Running locally
 
@@ -66,3 +79,9 @@ deletes it, so a run can't be replayed from a save. The title shows "Continue" w
 - Keyboard: WASD move, arrows attack, E or Space flare, P or Esc pause.
 - Touch: left stick moves, right stick attacks, flare button. In full screen the sticks float under the thumbs.
 - New input methods (e.g. a gamepad) only need to write into `Input.sticks`.
+
+## License
+
+© 2026 Zengrove Games. All rights reserved. See [LICENSE](LICENSE).
+The font Alegreya SC is under the SIL Open Font License 1.1 (fonts/OFL-Alegreya-SC.txt).
+Contact: zengrovegames@gmail.com

@@ -1,8 +1,14 @@
-/* Input — keyboard and touch, turned into two simple questions the game asks every frame:
+/* Candle Crypt — © 2026 Zengrove Games. All rights reserved. Not open source: see LICENSE. */
+/* Input — keyboard, mouse and touch, turned into two simple questions the game asks every frame:
  *   Input.move()  -> {x, y}     where to walk   (WASD, left stick)
  *   Input.aim()   -> {x, y, m}  where to attack (arrow keys, right stick)
  * plus named one-shot actions the game listens to with Input.on(name, fn):
  *   'pause', 'bomb', 'confirm', 'left', 'right', 'blur'
+ *
+ * Mouse: Input.mouse = {on, x, y, down}. While "on", the game aims at the cursor (x, y in canvas CSS
+ * pixels), "down" means the left button is held (throw sparks) and the right button fires 'bomb'.
+ * Mouse aiming switches on when a real mouse moves or clicks over the game during play, and off again
+ * when the arrow keys or a touch are used — so every player simply uses whatever they touched last.
  *
  * Touch: two virtual joysticks. They can be fixed pads (Input.bindPad) and/or
  * "floating" sticks that appear under the thumb on a canvas (Input.attachFloating).
@@ -17,6 +23,9 @@
   var touchy = false;
   try { touchy = matchMedia('(pointer:coarse)').matches; } catch (e) {}
   var handlers = {};
+  var mouse = { on: false, x: 0, y: 0, down: false, travel: 0, lx: null, ly: null };
+  var lastTouch = 0; // touch screens fake mouse events right after a tap: ignore mouse input for a moment
+  function mouseOff() { mouse.on = false; mouse.down = false; mouse.travel = 0; mouse.lx = null; }
   var ACTIONS = {
     pause: ['KeyP', 'Escape'],
     bomb: ['KeyE', 'Space'],
@@ -31,11 +40,15 @@
   addEventListener('keydown', function (e) {
     if (NO_SCROLL.indexOf(e.code) >= 0) e.preventDefault();
     keys[e.code] = true;
+    if (e.code.indexOf('Arrow') === 0) mouseOff();
     if (e.repeat) return;
     for (var n in ACTIONS) if (ACTIONS[n].indexOf(e.code) >= 0) emit(n);
   });
   addEventListener('keyup', function (e) { keys[e.code] = false; });
   addEventListener('blur', function () { reset(); emit('blur'); });
+  addEventListener('pointerdown', function (e) {
+    if (e.pointerType && e.pointerType !== 'mouse') { lastTouch = Date.now(); mouseOff(); }
+  }, true);
 
   function move() {
     var x = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + sticks.L.x;
@@ -94,6 +107,33 @@
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   }
 
+  /* Mouse over the game canvas: aim at the cursor, hold the left button to throw, right button = flare.
+     isPlaying() says when clicks belong to the game (not to a menu). */
+  function attachMouse(canvas, isPlaying) {
+    var real = function () { return Date.now() - lastTouch > 1000; };
+    var at = function (e) { var b = canvas.getBoundingClientRect(); mouse.x = e.clientX - b.left; mouse.y = e.clientY - b.top; };
+    canvas.addEventListener('mousemove', function (e) {
+      if (!real()) return;
+      at(e);
+      if (!mouse.on && isPlaying()) {
+        if (mouse.lx !== null) mouse.travel += Math.abs(e.clientX - mouse.lx) + Math.abs(e.clientY - mouse.ly);
+        if (mouse.travel > 24) mouse.on = true; // a real move, not a bump of the desk
+      }
+      mouse.lx = e.clientX; mouse.ly = e.clientY;
+    });
+    canvas.addEventListener('mousedown', function (e) {
+      if (!real()) return;
+      at(e);
+      if (!isPlaying()) return;
+      e.preventDefault();
+      mouse.on = true;
+      if (e.button === 0) mouse.down = true;
+      else if (e.button === 2) emit('bomb');
+    });
+    addEventListener('mouseup', function (e) { if (e.button === 0) mouse.down = false; });
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+
   /* A touch button that fires a named action (e.g. the bomb button). */
   function bindButton(el, name) {
     if (!el) return;
@@ -103,14 +143,16 @@
   function reset() {
     for (var k in keys) keys[k] = false;
     floating.L = floating.R = null;
+    mouse.down = false;
     sticks.L.x = sticks.L.y = sticks.R.x = sticks.R.y = 0;
   }
 
   window.Input = {
     keys: keys, sticks: sticks, floating: floating, FR: FR,
     get touchy() { return touchy; },
+    mouse: mouse,
     on: function (name, fn) { handlers[name] = fn; },
     move: move, aim: aim,
-    bindPad: bindPad, attachFloating: attachFloating, bindButton: bindButton, reset: reset
+    bindPad: bindPad, attachFloating: attachFloating, attachMouse: attachMouse, bindButton: bindButton, reset: reset
   };
 })();

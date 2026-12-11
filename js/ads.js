@@ -1,3 +1,4 @@
+/* Candle Crypt — © 2026 Zengrove Games. All rights reserved. Not open source: see LICENSE. */
 /* Ads — the ONLY place the game talks to an ad platform.
  *
  * The game calls just these:

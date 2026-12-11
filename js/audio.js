@@ -1,3 +1,4 @@
+/* Candle Crypt — © 2026 Zengrove Games. All rights reserved. Not open source: see LICENSE. */
 /* Sound — tiny synthesized sound effects (no audio files, nothing borrowed).
  *
  * Two separate "off" switches:

@@ -1,3 +1,4 @@
+/* Candle Crypt — © 2026 Zengrove Games. All rights reserved. Not open source: see LICENSE. */
 /* Candle Crypt — all styles. Fonts are bundled locally (no external requests). */
 @font-face{font-family:"Alegreya SC";src:url("../fonts/alegreya-sc-latin-700-normal.woff2") format("woff2");font-weight:700 800;font-style:normal;font-display:swap}
 /* VOICE: dark, playful, warm
@@ -28,6 +29,13 @@ h1,h2,h3,.btn{font-family:"Alegreya SC",Georgia,serif}
 .ov .keys{font-size:13px;color:var(--dim)}
 .ov .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .ov .story{font-size:14px;font-style:italic;color:#d8c8bd;margin-top:-4px}
+.ov .copy{font-size:11px;color:var(--dim);opacity:.85}
+.lnk{appearance:none;background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}.lnk:hover{color:var(--amber)}
+body.mouseaim #cv{cursor:none}
+.foot{margin-top:18px;text-align:center;font-size:13px;color:var(--dim)}
+body.fs .foot{display:none}
+@media (max-width:560px),(max-height:330px){.ov .copy{display:none}}
+@media (pointer:coarse) and (max-height:560px){.ov .copy{display:none}}
 .pick{display:flex;align-items:center;gap:8px;width:min(100%,470px)}
 .arr{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #5a4253;background:#24172a;color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
 .arr:hover{border-color:var(--amber)}.arr:focus-visible{outline:2px solid var(--amber);outline-offset:2px}

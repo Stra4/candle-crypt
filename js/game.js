@@ -1,6 +1,8 @@
+/* Candle Crypt — © 2026 Zengrove Games. All rights reserved. Not open source: see LICENSE. */
 /* Candle Crypt — the game itself.
    Uses: Save (js/storage.js), Sound (js/audio.js), Ads (js/ads.js), Input (js/input.js). */
 {
+const STUDIO='Zengrove Games',YEAR=2026,CONTACT='zengrovegames@gmail.com';
 const cv=document.getElementById('cv'),ov=document.getElementById('ov');let ctx=cv.getContext('2d');
 const W=720,H=432,T=48,CX=W/2,CY=H/2;
 const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -235,8 +237,8 @@ function roomTips(r){if(r.en.some(e=>e.type==='ghost')&&tip('shade','Shade','It 
  if(r.items.some(o=>o.hidden))return tip('relic','Unknown relic','It may be a blessing or a curse');
  if(r.spikes.length)return tip('spikes','Spikes','Listen for the click before they rise');
  if(r.type==='shop')return tip('shop','Shop','Walk over something to buy it with embers')}
-function drawEngraving(){if(floorN!==1||cur.x!==4||cur.y!==4)return;const tch=Input.touchy;
- const L=[[CX,T+92,'Hit the torches to light the room'],[CX-170,CY+18,tch?'Left stick: move':'WASD: move'],[CX+170,CY+18,tch?'Right stick: throw sparks':'Arrows: throw sparks'],[CX,H-T-34,tch?'Flare button: throw a flare':'E or Space: throw a flare']];
+function drawEngraving(){if(floorN!==1||cur.x!==4||cur.y!==4)return;const tch=Input.touchy&&!Input.mouse.on,mo=Input.mouse.on;
+ const L=[[CX,T+92,'Hit the torches to light the room'],[CX-170,CY+18,tch?'Left stick: move':'WASD: move'],[CX+170,CY+18,tch?'Right stick: throw sparks':mo?'Hold click: throw sparks':'Arrows: throw sparks'],[CX,H-T-34,tch?'Flare button: throw a flare':mo?'Right click: throw a flare':'E or Space: throw a flare']];
  ctx.textAlign='center';ctx.font='15px system-ui,sans-serif';for(const [x,y,t] of L){ctx.globalAlpha=0.55+0.15*Math.sin(now*2+x);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,x+1,y+1);ctx.fillStyle='#e8c89a';ctx.fillText(t,x,y)}ctx.globalAlpha=1}
 function floorSub(){const lk=FL.gold&&FL.silver?'gold and silver locks':FL.gold?'a gold lock':'a silver lock';return CB.n+' · '+lk}
 function floorBanner(){if(floorN>=FINAL){banner={t:'The Heart of the World',d:'Floor '+FINAL+' · The Hollow Wick waits',l:3.4};return}
@@ -349,7 +351,7 @@ function warden(e,dt,ux,uy){
   else if(p===1){const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.18,190+floorN*10)}
   else e.wind=floorN<=2?0.95:0.6}}
 function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();return}}
- const mv=Input.move(),av=Input.aim();let mx=mv.x,my=mv.y;const ax=av.x,ay=av.y,am=av.m;
+ const mv=Input.move(),ma=mouseAim(),av=ma?{x:ma.x,y:ma.y,m:Input.mouse.down?1:0}:Input.aim();let mx=mv.x,my=mv.y;const ax=av.x,ay=av.y,am=av.m;
  const locked=cur.en.length>0,open=d=>cur.doors[d]&&!locked&&!cur.lk[d]&&!cur.hid[d],r=P.r;
  let nx=P.x+mx*P.spd*dt,ny=P.y+my*P.spd*dt,x0=T+r,x1=W-T-r,y0=T+r,y1=H-T-r;
  if(Math.abs(P.y-CY)<T/2){if(open('w'))x0=-60;if(open('e'))x1=W+60}
@@ -378,7 +380,7 @@ function update(dt){runT+=dt;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();retu
   if(P.cd<=0){P.cd=P.rate;const base=Math.atan2(P.ay,P.ax);if(P.melee)swing(base);else{const offs=P.multi>=5?[-0.4,-0.2,0,0.2,0.4]:P.multi===3?[-0.2,0,0.2]:P.multi===2?[-0.09,0.09]:[0];
    for(const o of offs){const a=base+o;tears.push({x:P.x+Math.cos(a)*10,y:P.y-6+Math.sin(a)*10,vx:Math.cos(a)*P.ts+mx*P.spd*0.25,vy:Math.sin(a)*P.ts+my*P.spd*0.25,life:P.range,r:P.tr,dmg:dmgNow(),hits:P.pierce?new Set():null})}
    snd(720,0.07,'triangle',0.035)}}}
- else if(mx||my){P.ax=mx;P.ay=my}
+ else if(ma){P.ax=ma.x;P.ay=ma.y}else if(mx||my){P.ax=mx;P.ay=my}
  for(const b of tears){
   if(P.homing){let tg=null,bd=260;for(const e of cur.en){if(e.dead||(e.app>0)||e.wake>0)continue;const d=dist(b,e);if(d<bd){bd=d;tg=e}}
    if(tg){const sp=Math.hypot(b.vx,b.vy),a=Math.atan2(b.vy,b.vx);let da=Math.atan2(tg.y-b.y,tg.x-b.x)-a;da=Math.atan2(Math.sin(da),Math.cos(da));const na=a+lim(da,-5*dt,5*dt);b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}}
@@ -781,6 +783,13 @@ function hud(){drawWaxBar();
   ctx.font='700 13px "Alegreya SC",Georgia,serif';ctx.textAlign='center';ctx.fillStyle='#f3e6cc';ctx.fillText(cur.bossName||'',CX+33,H-34)}
  if(banner&&banner.l>0){ctx.globalAlpha=Math.min(1,banner.l*2);ctx.fillStyle='rgba(10,5,12,.8)';rr(CX-190,T+14,380,58,10);ctx.fill();ctx.textAlign='center';
   ctx.fillStyle='#ffb12e';ctx.font='800 24px "Alegreya SC",Georgia,serif';ctx.fillText(banner.t,CX,T+42);ctx.fillStyle='#e8d6c0';ctx.font='14px system-ui,sans-serif';ctx.fillText(banner.d,CX,T+62);ctx.globalAlpha=1}}
+// mouse aiming: the cursor in game coordinates and the direction from the candle to it
+const mDir={x:0,y:1};let aimCls=false;
+function mouseAim(){const m=Input.mouse;if(!m.on)return null;const dx=(m.x-OX)/S-P.x,dy=(m.y-OY)/S-(P.y-6),d=Math.hypot(dx,dy);if(d>6){mDir.x=dx/d;mDir.y=dy/d}return mDir}
+function drawAim(){const m=Input.mouse;if(!m.on||state!=='play'||adActive)return;const x=(m.x-OX)/S,y=(m.y-OY)/S,r=m.down?5.5:7.5;
+ ctx.lineWidth=4;ctx.strokeStyle='rgba(10,5,12,.7)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+ ctx.lineWidth=1.8;ctx.strokeStyle='#ffcf6a';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+ ctx.fillStyle='#ffcf6a';ctx.beginPath();ctx.arc(x,y,1.5,0,7);ctx.fill()}
 function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
  if((OX>0.5||OY>0.5)&&brickPat){ctx.fillStyle=brickPat;ctx.fillRect(MX,MY,MW,MH)}
@@ -798,6 +807,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
  for(const p of parts){ctx.globalAlpha=Math.max(0,p.l/p.ml);ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
  drawDark();drawTele();
  ctx.restore();hud();if(cur.won>0){const k=1-cur.won/2.8;ctx.fillStyle=`rgba(255,${190+Math.round(k*50)},120,${Math.min(0.95,k*1.1)})`;ctx.fillRect(MX,MY,MW,MH)}if(fade>0){ctx.fillStyle=`rgba(5,2,8,${Math.min(1,fade)})`;ctx.fillRect(MX,MY,MW,MH)}
+ drawAim();
  if(document.body.classList.contains('fs')&&Input.touchy){const FS=Input.floating,FR=Input.FR;ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const k of['L','R']){const f=FS[k],ox=f?f.ox:(k==='L'?95:VW-95),oy=f?f.oy:VH-95;
    ctx.globalAlpha=f?0.32:0.12;circ(ox,oy,FR,'#e8d6f0');ctx.globalAlpha=f?0.75:0.25;circ(ox+(f?f.x:0)*FR*0.7,oy+(f?f.y:0)*FR*0.7,FR*0.42,k==='L'?'#b585e8':'#ffa940');ctx.globalAlpha=1}}}
@@ -857,7 +867,7 @@ function titleAfterAd(){Ads.showInterstitial(()=>showTitle())}
 function statsHTML(){const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}">${n}</span>`}).join('');
  return `<div class="pst"><span>Damage <b>${dmgNow().toFixed(1)}</b></span><span>Fire rate <b>${(1/P.rate).toFixed(1)}/s${P.multi>1?' ×'+P.multi:''}</b></span><span>Range <b>${Math.round(P.melee?40+28*P.range:P.range*P.ts)}</b></span><span>Speed <b>${Math.round(P.spd)}</b></span></div>${items?`<div class="pit">${items}</div>`:''}`}
 const HOWTO=()=>{const t=Input.touchy;return `<h2>How to play</h2><ul class="howto">
-<li><b>Move</b>: ${t?'left stick':'WASD'} · <b>Throw sparks</b>: ${t?'right stick':'arrow keys'} · <b>Flare</b>: ${t?'flare button':'Space or E'} · <b>Pause</b>: ${t?'Pause':'P'}</li>
+<li><b>Move</b>: ${t?'left stick':'WASD'} · <b>Throw sparks</b>: ${t?'right stick':'arrow keys, or aim with the mouse and hold the left button'} · <b>Flare</b>: ${t?'flare button':'Space, E or right click'} · <b>Pause</b>: ${t?'Pause':'P'}</li>
 <li>Your <b>wax is your life and your light</b>. The less wax you have, the less you see.</li>
 <li>Hit <b>torches</b> to light them. Light every torch in a room and the dark lifts.</li>
 <li><b>Shades</b> can only be hurt in the light. <b>Snuffers</b> put your torches out.</li>
@@ -865,10 +875,14 @@ const HOWTO=()=>{const t=Input.touchy;return `<h2>How to play</h2><ul class="how
 <li>Spend <b>embers</b> on wax seals and shops. A <b>Wax Altar</b> takes 3 wax for an item.</li>
 <li>Reach floor 10 and defeat <b>The Hollow Wick</b> to rekindle the heart of the world.</li></ul>
 <div class="row"><button class="btn main" data-a="pauseback">Back</button></div>`};
-function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>Floor ${floorN} · progress saved</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">Save &amp; quit</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button></div>`)}
+const CREDITS=back=>`<h2>Credits</h2><p><b>Candle Crypt</b> by <b>${STUDIO}</b></p><p>© ${YEAR} ${STUDIO}. All rights reserved.</p>
+<p style="font-size:13px;color:var(--dim)">Graphics are drawn in code and sounds are generated in code. Font: Alegreya SC by The Alegreya Project Authors, SIL Open Font License 1.1.</p>
+<p style="font-size:13px;color:var(--dim)">Bugs and ideas: ${CONTACT}</p>
+<div class="row"><button class="btn main" data-a="${back}">Back</button></div>`;
+function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>Floor ${floorN} · progress saved</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">Save &amp; quit</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
  else if(state==='pause'){state='play';ov.hidden=true}}
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a==='start')start();else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
- else if(a==='howto')show(HOWTO());else if(a==='pauseback'){state='play';togglePause()}
+ else if(a==='howto')show(HOWTO());else if(a==='credits')show(CREDITS(state==='title'?'title':'pauseback'));else if(a==='pauseback'){state='play';togglePause()}
  else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
 document.getElementById('pz2').addEventListener('click',togglePause);
@@ -888,6 +902,7 @@ const sb=document.getElementById('snd');sb.textContent='Sound: '+(Sound.muted?'o
 /* input lives in js/input.js — here we only say what each action does */
 Input.bindPad(document.getElementById('padL'),Input.sticks.L);Input.bindPad(document.getElementById('padR'),Input.sticks.R);
 Input.attachFloating(cv,()=>document.body.classList.contains('fs'));
+Input.attachMouse(cv,()=>state==='play'&&!adActive);
 Input.bindButton(document.getElementById('bomb'),'bomb');Input.bindButton(document.getElementById('bombF'),'bomb');
 Input.on('pause',()=>togglePause());
 Input.on('bomb',()=>placeBomb());
@@ -916,6 +931,7 @@ Ads.init({onPause(){adActive=true;Input.reset();Sound.pauseAll()},onResume(){adA
 function loop(t){const dt=Math.min(0.033,Math.max(0,(t-last)/1000));last=t;now=t/1000;if(state==='play'&&!adActive)update(dt);
  if(cur&&P){const d=P.hp<=2?1:Math.max(0,1-P.hp/P.maxHp)*0.8;Sound.music.set({on:state==='play'||state==='pause',biome:Math.max(0,BIOMES.indexOf(CB)),combat:cur.en.length>0,boss:cur.type==='boss'&&cur.en.length>0,danger:state==='pause'?0:d})}
  const playing=state==='play'&&!adActive;if(playing!==wasPlaying){wasPlaying=playing;if(playing)Ads.gameplayStart();else Ads.gameplayStop()}
+ const aimOn=Input.mouse.on&&state==='play'&&!adActive;if(aimOn!==aimCls){aimCls=aimOn;document.body.classList.toggle('mouseaim',aimOn)}
  draw();if(state==='title')drawPortrait();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }
