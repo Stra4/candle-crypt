@@ -14,7 +14,8 @@ js/storage.js   Save       progress + settings in ONE localStorage record: "cand
 js/audio.js     Sound      synthesized sound effects; player mute + forced silence during ads
 js/ads.js       Ads        the only file that talks to an ad platform
 js/input.js     Input      keyboard + mouse + gamepad + touch (two virtual joysticks), as move()/aim() + actions
-js/game.js                 the game itself; uses only the four objects above
+js/achievements.js Ach     achievements, hero unlocks and flame colours (saved through Save)
+js/game.js                 the game itself; uses only the objects above
 ```
 
 Everything in the game (graphics, sounds, names, story) is original: graphics are drawn in code,

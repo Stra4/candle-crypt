@@ -14,22 +14,23 @@
 <body>
 <div class="wrap">
 <header class="top">
-  <div><h1>Candle Crypt</h1><p>Test build 32 · a real flare, gamepad support</p></div>
+  <div><h1>Candle Crypt</h1><p>Test build 33 · heroes to unlock, achievements</p></div>
   <div class="ctl"><button class="btn" id="fsb">Full screen</button><button class="btn" id="pz">Pause</button><button class="btn" id="snd">Sound: on</button></div>
 </header>
 
 <section class="stage">
   <div class="screen">
     <canvas id="cv" width="720" height="432" aria-label="Game screen"></canvas>
+    <div class="toast" id="toast" aria-live="polite"></div>
     <div class="ov" id="ov">
       <h2>Candle Crypt</h2>
       <p class="story">The sun is dying. You are the last flame. Descend to the heart of the world and rekindle it.</p>
-      <div class="pick"><button class="arr" data-a="prev" aria-label="Previous character">&lsaquo;</button><div class="card"><canvas id="pc" width="72" height="72"></canvas><div><b id="cn">Candle</b><p id="cd"></p><div class="stats" id="cs"></div></div></div><button class="arr" data-a="next" aria-label="Next character">&rsaquo;</button></div>
+      <div class="pick"><button class="arr" data-a="prev" aria-label="Previous character">&lsaquo;</button><div class="card"><canvas id="pc" width="72" height="72"></canvas><div><b id="cn">Candle</b><p id="cd"></p><div class="stats" id="cs"></div><button class="lnk flm" id="fl" data-a="flame" hidden>Flame</button></div></div><button class="arr" data-a="next" aria-label="Next character">&rsaquo;</button></div>
       <p class="keys">WASD: move · Arrows or mouse (hold click): sparks · E, Space or right click: flare · P: pause · A/D here: change character</p>
       <p class="tk" style="font-size:13px;color:var(--dim)">Left stick: move · Right stick: attack · Flare button: flare</p>
       <p class="padk">Gamepad: left stick move · right stick sparks · RT or RB: flare · Start: pause</p>
       <div class="row"><button class="btn main" data-a="start">Play</button><button class="btn" data-a="fsplay">Play full screen</button></div>
-      <p class="copy">© 2026 Zengrove Games · <button class="lnk" data-a="credits">Credits</button></p>
+      <p class="links"><button class="lnk" data-a="achs">Achievements</button><span class="copy"> · © 2026 Zengrove Games · <button class="lnk" data-a="credits">Credits</button></span></p>
     </div>
   </div>
   <div class="pad" id="padL"><div class="base"><div class="knob"></div></div><span>Move</span></div>
@@ -60,6 +61,7 @@
 <script src="js/audio.js"></script>
 <script src="js/ads.js"></script>
 <script src="js/input.js"></script>
+<script src="js/achievements.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
