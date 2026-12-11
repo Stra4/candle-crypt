@@ -81,7 +81,7 @@ const ALLITEMS=ITEMS.concat(CURSES);
 // RS.ach: what this run has done towards achievements (saved with the run)
 const newAR=()=>({cleared:0,floorHurt:false,barely:false,bossHurt:true,bossLit:true,eclipseBad:true,mothDive:true,got:[]});
 let hitSrc=null;
-let RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()},adActive=false,wasPlaying=false,runT=0,coinLeft=10,FL={gold:true,silver:true},state='title',floorN=1,rooms,cur,P,tears=[],eb=[],parts=[],booms=[],glows=[],flashT=0,banner=null,shake=0,fade=0,taken=[],best=1,now=0,hintCd=0,bombCd=0;
+let RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()},adActive=false,wasPlaying=false,runT=0,coinLeft=10,FL={gold:true,silver:true},state='title',floorN=1,rooms,cur,P,tears=[],eb=[],parts=[],booms=[],glows=[],flashT=0,hitStop=0,banner=null,shake=0,fade=0,taken=[],best=1,now=0,hintCd=0,bombCd=0;
 Save.load();best=Save.get('bestFloor')||1;
 
 /* ---------- audio ---------- */
@@ -262,7 +262,7 @@ function pushOut(o,k){const i=k.wall?0:4,x0=k.x+i,y0=k.y+i,x1=k.x+T-i,y1=k.y+T-i
  if(d===0){const l=o.x-x0,r=x1-o.x,u=o.y-y0,b=y1-o.y,m=Math.min(l,r,u,b);if(m===l)o.x=x0-o.r;else if(m===r)o.x=x1+o.r;else if(m===u)o.y=y0-o.r;else o.y=y1+o.r}
  else{o.x=cx+dx/d*o.r;o.y=cy+dy/d*o.r}}
 const inRock=(x,y,k)=>{const i=k.wall?0:4;return x>k.x+i&&x<k.x+T-i&&y>k.y+i&&y<k.y+T-i};
-function sparkBurst(x,y,n){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(160,430);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(0.3,0.65),ml:0.65,c:pick(['#ffffff','#fff2c0','#ffe08a','#ffcf5a']),s:rnd(1.6,3.2)})}}
+function sparkBurst(x,y,n,cols){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(160,430);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(0.3,0.65),ml:0.65,c:pick(cols||['#ffffff','#fff2c0','#ffe08a','#ffcf5a']),s:rnd(1.6,3.2)})}}
 function puff(x,y,c,n){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(40,170);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(0.25,0.6),ml:0.6,c,s:rnd(2,4.5)})}}
 function shoot(x,y,a,s,c){eb.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:6,c})}
 function ring(e,n){for(let i=0;i<n;i++)shoot(e.x,e.y,i/n*Math.PI*2+e.t,140+floorN*10)}
@@ -270,7 +270,7 @@ function hint(t,d){if(hintCd>0)return;hintCd=2;banner={t,d,l:1.6};snd(200,0.15,'
 function hurt(n){const src=hitSrc;hitSrc=null;if(P.inv>0||state!=='play'||cur.won>0)return;P.hp-=n;const A=RS.ach;if(A){A.floorHurt=true;if(cur.type==='boss')A.bossHurt=true;if(src&&src.kind==='moth'&&src.ch>0)A.mothDive=true}P.inv=1;shake=0.3;Input.rumble(180,0.8);snd(130,0.3,'sawtooth',0.07);puff(P.x,P.y,'#ff4d6d',10);if(P.hp<=0){P.hp=0;over()}}
 function kill(e){if(e.dead)return;
  if(e.kind==='devourer'&&!e.relit){e.relit=1;e.hp=e.mhp;e.inv=3;e.flash=0;eb=[];for(const q of cur.sconces)if(q.lit&&snuff(q))puff(q.x,q.y,'#5a3f98',14)
-  cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');cur.pick.push({x:Math.min(W-T-40,Math.max(T+40,2*CX-e.x)),y:Math.min(H-T-40,Math.max(T+40,2*CY-e.y+60)),k:'half'});banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;if(e.type==='snuffer')Ach.add('snuffers');P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
+  cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');cur.pick.push({x:Math.min(W-T-40,Math.max(T+40,2*CX-e.x)),y:Math.min(H-T-40,Math.max(T+40,2*CY-e.y+60)),k:'half'});banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;if(e.type==='snuffer'){Ach.add('snuffers');/* the light it stole bursts out of it */booms.push({x:e.x,y:e.y-8,l:0.35,R:80,warm:1});sparkBurst(e.x,e.y-8,30,['#ffe38a','#ffb12e','#ff8a3e','#fff2c0']);puff(e.x,e.y-4,'#ffb12e',12);shake=Math.max(shake,0.3);hitStop=0.1;Sound.hiss(0.35,0.1,2200);snd(880,0.35,'triangle',0.05);Input.rumble(90,0.35)}P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
  if(P.leech){P.kills++;if(P.kills%12===0&&P.hp<P.maxHp){P.hp++;puff(P.x,P.y,'#ff4d6d',10);snd(880,0.15,'sine',0.05)}}puff(e.x,e.y,ECOL[e.type],e.type==='boss'?50:18);snd(160,0.25,'sawtooth',0.05);
  if(e.type==='boss'){shake=0.6;for(let i=0;i<3;i++)if(canCoin())cur.pick.push({x:e.x+rnd(-30,30),y:e.y+rnd(-20,20),k:'coin'})}
  else if((e.champ||Math.random()<0.3)&&canCoin())cur.pick.push({x:e.x,y:e.y,k:'coin'});
@@ -362,7 +362,7 @@ function warden(e,dt,ux,uy){
   if(p===0)ring(e,rage?16:12);
   else if(p===1){const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.18,190+floorN*10)}
   else e.wind=floorN<=2?0.95:0.6}}
-function update(dt){runT+=dt;if(RS.ach.barely&&P.hp>1)RS.ach.barely=false;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();return}}
+function update(dt){/* hit-stop: the world holds still for a moment when a special enemy dies */if(hitStop>0.001){hitStop-=dt;return}hitStop=0;runT+=dt;if(RS.ach.barely&&P.hp>1)RS.ach.barely=false;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();return}}
  const mv=Input.move(),ma=mouseAim(),av=ma?{x:ma.x,y:ma.y,m:Input.mouse.down?1:0}:Input.aim();let mx=mv.x,my=mv.y;const ax=av.x,ay=av.y,am=av.m;
  const locked=cur.en.length>0,open=d=>cur.doors[d]&&!locked&&!cur.lk[d]&&!cur.hid[d],r=P.r;
  let nx=P.x+mx*P.spd*dt,ny=P.y+my*P.spd*dt,x0=T+r,x1=W-T-r,y0=T+r,y1=H-T-r;
@@ -820,8 +820,8 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
  const ents=[...cur.en.map(e=>({y:e.y,f:()=>drawEnemy(e)})),{y:P.y,f:drawPlayer}].sort((a,b)=>a.y-b.y);for(const o of ents)o.f();
  drawSlash();drawMoths();
  for(const b of tears)glowDot(b.x,b.y,b.r,P.homing?'#b8ffd2':'#ffcf5a','rgba(255,160,40,.3)');
- for(const b of booms){const k=1-b.l/0.35,R=b.R||90,g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,30+k*R);g.addColorStop(0,`rgba(255,255,255,${0.95*(1-k)})`);g.addColorStop(0.35,`rgba(255,240,200,${0.6*(1-k)})`);g.addColorStop(1,'rgba(255,220,150,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,30+k*R,0,7);ctx.fill();
-  ctx.strokeStyle=`rgba(255,250,230,${0.8*(1-k)})`;ctx.lineWidth=3*(1-k)+1;ctx.beginPath();ctx.arc(b.x,b.y,R*(0.35+0.65*k),0,7);ctx.stroke()}
+ for(const b of booms){const k=1-b.l/0.35,R=b.R||90,g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,30+k*R);const wm=b.warm;g.addColorStop(0,wm?`rgba(255,236,170,${0.95*(1-k)})`:`rgba(255,255,255,${0.95*(1-k)})`);g.addColorStop(0.35,wm?`rgba(255,160,50,${0.6*(1-k)})`:`rgba(255,240,200,${0.6*(1-k)})`);g.addColorStop(1,wm?'rgba(255,110,20,0)':'rgba(255,220,150,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,30+k*R,0,7);ctx.fill();
+  ctx.strokeStyle=wm?`rgba(255,180,70,${0.85*(1-k)})`:`rgba(255,250,230,${0.8*(1-k)})`;ctx.lineWidth=3*(1-k)+1;ctx.beginPath();ctx.arc(b.x,b.y,R*(0.35+0.65*k),0,7);ctx.stroke()}
  for(const p of parts){ctx.globalAlpha=Math.max(0,p.l/p.ml);ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
  drawDark();drawTele();
  ctx.restore();if(flashT>0){ctx.fillStyle=`rgba(255,246,225,${flashT/0.16*0.16})`;ctx.fillRect(MX,MY,MW,MH)}hud();if(cur.won>0){const k=1-cur.won/2.8;ctx.fillStyle=`rgba(255,${190+Math.round(k*50)},120,${Math.min(0.95,k*1.1)})`;ctx.fillRect(MX,MY,MW,MH)}if(fade>0){ctx.fillStyle=`rgba(5,2,8,${Math.min(1,fade)})`;ctx.fillRect(MX,MY,MW,MH)}
@@ -832,7 +832,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
 
 /* ---------- flow & input ---------- */
 function show(h){ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
-function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}initAudio();entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
+function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}initAudio();entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
    If you left mid-fight you come back at that room's door and its enemies return in full.
@@ -853,7 +853,7 @@ function loadRun(){const d=Save.getRun();if(!d)return false;
   rooms=new Map();for(const o of d.rooms){o.items=o.items.map(i=>({...i,it:find(i.it)})).filter(i=>i.it);o.shop=o.shop.map(w=>w.k==='item'?{...w,it:find(w.it)}:w).filter(w=>w.k!=='item'||w.it);o._d=o.doors;o.doors={};o.bombs=[];rooms.set(o.x+','+o.y,o)}
   for(const r of rooms.values()){for(const k in r._d){const nb=rooms.get(r._d[k]);if(nb)r.doors[k]=nb}delete r._d}
   cur=rooms.get(d.cur);if(!cur)throw 0;P=Object.assign(newPlayer(CHARS[ci]),d.P);
-  buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;
+  buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;hitStop=0;
   if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
   return true}catch(e){Save.clearRun();return false}}
 function continueRun(){initAudio();if(Input.touchy&&!document.body.classList.contains('fs'))goFs();if(!loadRun()){showTitle();return}state='play';ov.hidden=true;fade=1;P.inv=1.5;
