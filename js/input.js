@@ -42,7 +42,10 @@
 
   function emit(name) { if (handlers[name]) handlers[name](); }
 
+  // while typing in a text field (the save code box), keys belong to the field, not to the game
+  function typing(e) { var t = e.target; return !!t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable); }
   addEventListener('keydown', function (e) {
+    if (typing(e)) return;
     if (NO_SCROLL.indexOf(e.code) >= 0) e.preventDefault();
     keys[e.code] = true;
     if (e.code.indexOf('Arrow') === 0) mouseOff();

@@ -912,9 +912,33 @@ const CREDITS=back=>`<h2>Credits</h2><p><b>Candle Crypt</b> by <b>${STUDIO}</b><
 <p style="font-size:13px;color:var(--dim)">Graphics are drawn in code and sounds are generated in code. Font: Alegreya SC by The Alegreya Project Authors, SIL Open Font License 1.1.</p>
 <p style="font-size:13px;color:var(--dim)">Bugs and ideas: ${CONTACT}</p>
 <div class="row"><button class="btn main" data-a="${back}">Back</button></div>`;
+/* ---------- save codes: the screens. The code itself is made and checked in js/storage.js (Save) ---------- */
+const ITCH=/(^|\.)itch\.(io|zone)$/i.test(location.hostname);
+let scFrom='home',scRec=null,scText='';
+const inSC=()=>!ov.hidden&&!!ov.querySelector('[data-sc]');
+const scSum=r=>{const s=Ach.summary(r);return `<div class="sum sc4"><span><b>${s.bestFloor}</b>Best floor</span><span><b>${s.wins}</b>Wins</span><span><b>${s.heroes}/${s.heroTotal}</b>Heroes</span><span><b>${s.achs}/${s.achTotal}</b>Achievements</span></div>`};
+const SC_HOME=()=>`<h2 data-sc>Save code</h2><p>Your progress lives in this browser. To take it to another device or to the new home of the game, copy your save code here and paste it there.</p><div class="row"><button class="btn main" data-a="sc-export">Copy my save code</button><button class="btn" data-a="sc-paste">Paste a save code</button><button class="btn" data-a="title">Back</button></div>`;
+function scFocus(b){ov.querySelectorAll('.padfocus').forEach(x=>x.classList.remove('padfocus'));if(!b)return;b.focus({preventScroll:true});if(Input.padOn&&b.tagName==='BUTTON')b.classList.add('padfocus')}
+function scExport(){const code=Save.exportCode();
+ show(`<h2 data-sc>Your save code</h2>${scSum(Save.record())}<textarea class="sccode" id="scc" rows="3" readonly spellcheck="false" aria-label="Your save code">${code}</textarea><p class="scmsg" id="scm" role="status" hidden></p><div class="row"><button class="btn main" data-a="sc-copy">Copy</button><button class="btn" data-a="sc-home">Back</button></div><p class="keys" style="display:block">Heroes, flames, achievements and records are included. A run in progress is not, so finish it first.</p>`)}
+async function scCopy(b){const ta=document.getElementById('scc'),m=document.getElementById('scm');if(!ta)return;let ok=false;
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(ta.value);ok=true}}catch(e){}
+ if(!ok){try{ta.focus({preventScroll:true});ta.setSelectionRange(0,ta.value.length);ok=document.execCommand('copy')}catch(e){ok=false}scFocus(b)}
+ if(ok){b.textContent='Copied ✓';m.hidden=true}else{ta.focus({preventScroll:true});ta.setSelectionRange(0,ta.value.length);m.textContent='Select the code and copy it.';m.hidden=false}}
+function scPaste(err,val){
+ show(`<h2 data-sc>Paste a save code</h2><textarea class="sccode" id="scp" rows="3" placeholder="CC1-..." spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Save code"></textarea>${err?'<p class="scerr" role="alert">That code does not look right. Check that you copied all of it.</p>':''}<div class="row"><button class="btn main" data-a="sc-load">Load</button><button class="btn" data-a="sc-pback">Back</button></div><p class="keys" style="display:block">You will see what the code contains before anything changes.</p>`);
+ const t=document.getElementById('scp');if(val)t.value=val;
+ t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();scLoad()}});
+ if(!Input.padOn&&!Input.touchy)scFocus(t)}
+function scLoad(){const t=document.getElementById('scp');if(!t)return;const v=t.value,r=Save.parseCode(v);if(!r){scPaste(true,v);return}scRec=r;scText=v;
+ show(`<h2 data-sc>Load this progress?</h2>${scSum(r)}<p class="scerr">This replaces the progress on this device. It cannot be undone.</p><div class="row"><button class="btn main" data-a="sc-yes">Yes, load it</button><button class="btn" data-a="sc-no">Cancel</button></div>`);
+ scFocus(ov.querySelector('[data-a=sc-no]'))}
+function scAction(a,b){if(a==='sc-export')scExport();else if(a==='sc-copy')scCopy(b);else if(a==='sc-home')show(SC_HOME());else if(a==='sc-paste')scPaste();
+ else if(a==='sc-itch'){scFrom='title';scPaste()}else if(a==='sc-pback'){if(scFrom==='title')showTitle();else show(SC_HOME())}else if(a==='sc-load')scLoad();
+ else if(a==='sc-no')scPaste(false,scText);else if(a==='sc-yes'){if(scRec&&Save.importData(scRec)){scRec=null;location.reload()}else scPaste(true,scText)}}
 function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>Floor ${floorN} · progress saved</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">Save &amp; quit</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
  else if(state==='pause'){state='play';ov.hidden=true}}
-ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a==='start')start();else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start')start();else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
  else if(a==='howto')show(HOWTO());else if(a==='achs')show(ACHS(state==='title'?'title':'pauseback'));else if(a==='flame'){const fl=Ach.flames();const i=fl.findIndex(f=>f.id===flameId);flameId=fl[(i+1)%fl.length].id;Save.set('flame',flameId);renderPick()}else if(a==='credits')show(CREDITS(state==='title'?'title':'pauseback'));else if(a==='pauseback'){state='play';togglePause()}
  else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
@@ -943,14 +967,16 @@ function ovButtons(){return [...ov.querySelectorAll('button:not([disabled])')].f
 function padFocus(d){if(ov.hidden||Ads.busy)return;const bs=ovButtons();if(!bs.length)return;let i=bs.findIndex(b=>b.classList.contains('padfocus'));if(i<0)i=bs.indexOf(document.activeElement);
  bs.forEach(b=>b.classList.remove('padfocus'));i=i<0?0:(i+d+bs.length)%bs.length;bs[i].classList.add('padfocus');bs[i].focus({preventScroll:true})}
 Input.on('up',()=>padFocus(-1));Input.on('down',()=>padFocus(1));
-Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;const f=document.activeElement,s=ov.querySelector('button.padfocus')||(f&&f.tagName==='BUTTON'&&ov.contains(f)?f:null);if(s){s.click();return}
+Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;const f=document.activeElement,s=ov.querySelector('button.padfocus')||(f&&f.tagName==='BUTTON'&&ov.contains(f)?f:null);if(s){s.click();return}if(inSC())return;
  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry();else if(state==='pause')togglePause()});
-Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.querySelector('[data-a=pauseback],[data-a=title],[data-a=resume]');if(b)b.click()});
+Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.querySelector('[data-a=pauseback],[data-a=title],[data-a=resume],[data-a=sc-home],[data-a=sc-pback],[data-a=sc-no]');if(b)b.click()});
 Input.on('bomb',()=>placeBomb());
-Input.on('confirm',()=>{if(ov.hidden||Ads.busy)return;if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
-Input.on('left',()=>{if(state==='title'&&!ov.hidden)selChar(-1)});
-Input.on('right',()=>{if(state==='title'&&!ov.hidden)selChar(1)});
+Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
+Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC())selChar(-1)});
+Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC())selChar(1)});
 Input.on('blur',()=>{if(state==='play')togglePause()});
+// on itch.io only: a way in for players who come from the test version
+if(ITCH){const r=ov.querySelector('.row');if(r){const p=document.createElement('p');p.className='itchl';p.innerHTML='<button class="lnk" data-a="sc-itch">Played the test version? Paste your save code</button>';r.after(p)}}
 const TITLE_HTML=ov.innerHTML;
 function renderPick(){const C=CHARS[ci],n=document.getElementById('cn');if(!n)return;const open=Ach.heroOpen(C.id);n.textContent=C.n;const cdE=document.getElementById('cd');cdE.textContent=open?C.d:'Locked · '+Ach.heroLock(C.id);cdE.classList.toggle('lockt',!open);
  const card=ov.querySelector('.card');if(card)card.classList.toggle('locked',!open);for(const k of ['start','fsplay']){const b=ov.querySelector(`[data-a=${k}]`);if(b)b.disabled=!open}

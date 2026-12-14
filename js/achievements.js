@@ -94,7 +94,9 @@
     return a.length;
   }
 
-  function heroDone(id) { var h = HEROES[id]; load(); return !h || (st.stats[h.stat] || 0) >= h.goal; }
+  // a hero is earned when its stat reaches the goal; stats can be this device's or any save record's
+  function heroDoneIn(stats, id) { var h = HEROES[id]; return !h || ((stats || {})[h.stat] || 0) >= h.goal; }
+  function heroDone(id) { load(); return heroDoneIn(st.stats, id); }
   function heroOpen(id) { return ALL || heroDone(id); }
   function heroLock(id) {
     var h = HEROES[id]; if (!h) return '';
@@ -130,6 +132,14 @@
     });
   }
   function count() { load(); var n = 0; for (var i = 0; i < DEFS.length; i++) if (st.got[DEFS[i].id]) n++; return n; }
+  // the four numbers a save code shows, worked out from a whole save record (never from ?unlock=all)
+  function summary(rec) {
+    var a = rec && typeof rec.ach === 'object' && rec.ach ? rec.ach : {}, got = a.got || {}, stats = a.stats || {};
+    var heroes = 1, achs = 0; // Candle is always open
+    for (var id in HEROES) if (heroDoneIn(stats, id)) heroes++;
+    for (var i = 0; i < DEFS.length; i++) if (got[DEFS[i].id]) achs++;
+    return { bestFloor: rec.bestFloor || 1, wins: rec.wins || 0, heroes: heroes, heroTotal: Object.keys(HEROES).length + 1, achs: achs, achTotal: DEFS.length };
+  }
 
   var Ach = {
     CATS: CATS, DEFS: DEFS, HEROES: HEROES, FLAMES: FLAMES, all: ALL,
@@ -137,7 +147,7 @@
     add: add, max: max, addTo: addTo, stat: function (k) { load(); return st.stats[k] || 0; },
     heroOpen: heroOpen, heroLock: heroLock, newHeroes: newHeroes,
     flames: flames, flame: flame, flameFrom: flameFrom,
-    list: list, count: count, total: DEFS.length,
+    list: list, count: count, total: DEFS.length, summary: summary,
     onUnlock: null
   };
   window.Ach = Ach;

@@ -10,7 +10,7 @@ A small roguelike for the browser. Plain HTML, CSS and JavaScript: no libraries,
 index.html                 page markup, loads the files below in order
 css/style.css              all styles (bundled font, no Google Fonts call)
 fonts/                     Alegreya SC 700 (SIL Open Font License, see OFL-Alegreya-SC.txt)
-js/storage.js   Save       progress + settings in ONE localStorage record: "candlecrypt.save.v1"
+js/storage.js   Save       progress + settings in ONE localStorage record: "candlecrypt.save.v1"; save codes (export/import)
 js/audio.js     Sound      synthesized sound effects; player mute + forced silence during ads
 js/ads.js       Ads        the only file that talks to an ad platform
 js/input.js     Input      keyboard + mouse + gamepad + touch (two virtual joysticks), as move()/aim() + actions

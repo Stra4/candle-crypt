@@ -11,7 +11,7 @@ python3 tests/run_all.py
 
 ## Files
 - `hook.py` – test-only helpers (`window.__k`), injected into `js/game.js` while testing. **Never copy this into the game.**
-- `t31.py`–`t34.py` – checks for the features added in builds 31–34 (menus, pause, achievements, hero unlocks, Snuffer burst, hit-stop …).
+- `t31.py`–`t35.py` – checks for the features added in builds 31–35 (menus, pause, achievements, hero unlocks, Snuffer burst, hit-stop, save codes …).
 - `fuzz32.py` – random-input stress test (no crashes, no JS errors).
 
 ## Notes
