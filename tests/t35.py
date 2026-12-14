@@ -170,6 +170,20 @@ with sync_playwright() as p:
     p4.fill('#scp','CC1-nope-000000');p4.click('#ov [data-a=sc-load]');fits('paste-error')
     p4.fill('#scp',ev4("Save.exportCode()"));p4.click('#ov [data-a=sc-load]');fits('confirm')
     c4.close()
+    # --- phones in landscape, full screen: the title fits with and without a run in progress;
+    #     with a run (Continue button) the controls line is hidden, without it stays
+    for w,h in [(740,360),(667,375),(640,360),(844,390)]:
+        for run in [False,True]:
+            c5=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,device_scale_factor=1);p5=page(c5)
+            p5.goto(BASE+'?ads=off');p5.wait_for_timeout(300)
+            p5.evaluate(f"localStorage.setItem('{KEY}',{json.dumps(json.dumps(SAVE))})")
+            if run:p5.evaluate(f"localStorage.setItem('{RUN}',JSON.stringify({{v:1,ci:1,floorN:3}}))")
+            p5.reload();p5.wait_for_timeout(300);p5.evaluate("__ev(\"document.body.classList.add('fs')\")");p5.wait_for_timeout(80)
+            r=p5.evaluate("(()=>{const o=document.getElementById('ov'),tk=o.querySelector('.tk');return [o.scrollHeight,o.clientHeight,!!o.querySelector('.cont'),!!tk&&tk.offsetParent!==null]})()")
+            nm=f'{w}x{h} '+('with run' if run else 'no run')
+            check('title fits '+nm,r[0]<=r[1] and r[2]==run,str(r))
+            check('controls line '+('hidden' if run else 'shown')+' '+nm,r[3]==(not run))
+            c5.close()
     check('no page errors',not errs,str(errs))
     b.close()
 print(f'PASSED {len(ok)} FAILED {len(bad)} {bad}');sys.exit(1 if bad else 0)

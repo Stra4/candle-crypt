@@ -147,3 +147,5 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* short screens (phones in landscape): tighter menus; if a screen is still too tall it scrolls instead of being cut off */
 .ov{justify-content:safe center;overflow-y:auto;overscroll-behavior:contain}
 @media (max-height:420px){.ov{gap:6px;padding:8px 16px}.ov .story{margin-top:0}}
+/* short screens with a run to continue: the controls line goes (it is also in How to play), so the title still fits */
+@media (max-height:420px){.ov{padding:6px 16px}.ov:has(.cont){gap:4px}.ov:has(.cont) .tk,.ov:has(.cont) .keys{display:none!important}.ov .cont{margin:0 auto;min-height:42px;font-size:18px}.ov:has(.cont) h2{font-size:30px}.ov:has(.cont) .story{font-size:13px;line-height:1.3}}
