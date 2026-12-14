@@ -8,7 +8,7 @@
  *
  * The game reports what happens (Ach.unlock, Ach.add, Ach.max, Ach.addTo); this file decides
  * what that earns. ?unlock=all in the address opens every hero and flame for this visit only:
- * it is never saved.
+ * it is never saved, and it works only on localhost / 127.0.0.1 (tests, video capture), never online.
  */
 (function () {
   'use strict';
@@ -59,7 +59,8 @@
     { id: 'black', n: 'Black', o: '#160c1c', i: '#6a46b8' },
     { id: 'rainbow', n: 'Rainbow', o: null, i: null }
   ];
-  var ALL = /[?&]unlock=all\b/.test(location.search);
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var ALL = LOCAL && /[?&]unlock=all\b/.test(location.search);
   var st = null;
 
   function load() {

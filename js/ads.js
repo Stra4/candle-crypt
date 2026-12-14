@@ -20,6 +20,7 @@
  * CONFIG.simulate: with provider 'none', show a short fake ad so the
  *   pause/mute/reward flow can be tested. OFF for the GitHub test build:
  *   friends see nothing ad-like. Turn it on for one visit with ?ads=test
+ *   (only on localhost / 127.0.0.1: online, ?ads=test is ignored).
  */
 (function () {
   'use strict';
@@ -27,7 +28,7 @@
   try {
     var q = new URLSearchParams(location.search).get('ads');
     if (q === 'off') CONFIG.simulate = false;
-    if (q === 'test') CONFIG.simulate = true;
+    if (q === 'test' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) CONFIG.simulate = true;
     if (q === 'crazygames') CONFIG.provider = 'crazygames';
   } catch (e) { /* old browser */ }
 

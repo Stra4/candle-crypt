@@ -1,2 +1,3 @@
 # Python cache (π.χ. από τα tests/)
 __pycache__/
+dist/

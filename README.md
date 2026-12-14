@@ -17,6 +17,7 @@ js/input.js     Input      keyboard + mouse + gamepad + touch (two virtual joyst
 js/achievements.js Ach     achievements, hero unlocks and flame colours (saved through Save)
 js/game.js                 the game itself; uses only the objects above
 tests/                     automated Playwright tests, run with python3 tests/run_all.py (not part of the game)
+tools/make_itch_zip.py     builds dist/candle-crypt-itch-bNN.zip for itch.io (dist/ is not in git)
 .gitignore                 keeps Python cache folders out of git
 ```
 
@@ -43,6 +44,25 @@ Open `index.html` directly, or serve the folder (needed for some browsers):
 python3 -m http.server 8000      # then open http://localhost:8000
 ```
 
+Test switches in the address work **only on localhost / 127.0.0.1** (tests, video capture) and are
+ignored online (GitHub Pages, itch.io): `?unlock=all` opens every hero and flame for one visit,
+`?ads=test` shows placeholder ads. `?ads=off` works everywhere.
+
+## itch.io
+
+```
+python3 tools/make_itch_zip.py   # -> dist/candle-crypt-itch-bNN.zip (index.html at the root, css/ js/ fonts/)
+```
+
+Upload the zip as an HTML game ("This file will be played in the browser"). Settings:
+viewport **960 × 600**, tick "Fullscreen button" and "Mobile friendly" (orientation: landscape).
+
+Inside an iframe the game switches to **embed mode** by itself: it fills the frame, the guide and footer
+are hidden and the header keeps only Full screen / Pause / Sound. The first click or tap gives the game
+the keyboard and starts the sound; arrows and Space never scroll the itch page. If the frame does not
+allow full screen, the Full screen button is hidden and "Play full screen" simply fills the frame.
+On itch.io the title also offers "Played the test version? Paste your save code".
+
 ## Ads
 
 The game calls only:
@@ -60,7 +80,7 @@ and `onResume` afterwards. A rewarded ad that fails gives no reward; the player 
 `js/ads.js` → `CONFIG`:
 
 - `provider: 'none'` — no real ads. Currently `simulate: false`: nothing ad-like appears, "Try again" starts straight away and the continue button is hidden.
-- URL switch for testing the ad flow: `?ads=test` shows a short "Ad placeholder" and the continue button.
+- URL switch for testing the ad flow: `?ads=test` shows a short "Ad placeholder" and the continue button (localhost / 127.0.0.1 only).
 - `provider: 'crazygames'` — skeleton for the CrazyGames HTML5 SDK v3. To finish it:
   1. add `<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>` before `js/ads.js` in `index.html`
   2. in `providers.crazygames.init` return `window.CrazyGames.SDK.init()`

@@ -94,7 +94,7 @@ body.fs .stage{position:fixed;inset:0;z-index:10;background:#07040a;display:bloc
 body.fs .screen{position:absolute;inset:0;width:100%;height:100%;max-width:none;justify-self:stretch;align-self:stretch;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
 body.fs .pad,body.fs .bw{display:none!important}
 .fsbar{opacity:.85;flex-direction:column;left:max(8px,env(safe-area-inset-left))}.fsbar .btn{min-width:72px;min-height:40px}
-#bombF{display:none;position:fixed;right:max(16px,env(safe-area-inset-right));top:30%;z-index:12;width:66px;height:66px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(30,22,36,.45);place-items:center;touch-action:none;cursor:pointer}
+#bombF{display:none;position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(16% + env(safe-area-inset-top));z-index:12;width:66px;height:66px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(30,22,36,.45);place-items:center;touch-action:none;cursor:pointer}
 #bombF i{width:10px;height:24px;border-radius:3px;background:#b0302a;position:relative}
 #bombF i::after{content:"";position:absolute;width:12px;height:14px;background:radial-gradient(circle,#fff2a8,#ff7a2e 60%,transparent 70%);top:-13px;left:-1px;border-radius:50%}
 #bombF:active{transform:scale(.92)}
@@ -149,3 +149,21 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (max-height:420px){.ov{gap:6px;padding:8px 16px}.ov .story{margin-top:0}}
 /* short screens with a run to continue: the controls line goes (it is also in How to play), so the title still fits */
 @media (max-height:420px){.ov{padding:6px 16px}.ov:has(.cont){gap:4px}.ov:has(.cont) .tk,.ov:has(.cont) .keys{display:none!important}.ov .cont{margin:0 auto;min-height:42px;font-size:18px}.ov:has(.cont) h2{font-size:30px}.ov:has(.cont) .story{font-size:13px;line-height:1.3}}
+
+/* build number, small, on the title */
+.ov .ver{position:absolute;right:10px;bottom:6px;margin:0;font-size:11px;color:var(--dim);opacity:.75;pointer-events:none}
+.ov a.lnk{color:inherit}
+/* embed mode (inside an iframe, e.g. itch.io): the game fills the frame, no guide or footer,
+   the header keeps only its buttons. Touch screens keep their own layout (sticks beside the game). */
+body.embed{overflow:hidden}
+body.embed .guide,body.embed .foot,body.embed .top>div:first-child{display:none}
+@media not all and (pointer:coarse){
+ body.embed .wrap{max-width:none;padding:0;height:100vh;height:100dvh;display:flex;flex-direction:column}
+ body.embed .top{flex:none;margin:0;padding:4px 6px;justify-content:flex-end}
+ body.embed .ctl{gap:6px}
+ body.embed .ctl .btn{min-height:30px;font-size:14px;padding:0 10px}
+ body.embed .stage{flex:1;min-height:0;display:block;position:relative}
+ body.embed .screen{position:absolute;inset:0;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+}
+@media (pointer:coarse){body.embed .wrap{padding-bottom:6px}}
+.ov p.links{max-width:none}

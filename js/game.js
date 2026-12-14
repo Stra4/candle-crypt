@@ -4,6 +4,10 @@
 {
 const STUDIO='Zengrove Games',YEAR=2026,CONTACT='zengrovegames@gmail.com';
 const cv=document.getElementById('cv'),ov=document.getElementById('ov');let ctx=cv.getContext('2d');
+/* embed mode: inside an iframe (itch.io and similar) the game fills the frame; css/style.css does the layout */
+const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(EMBED)document.body.classList.add('embed');
+/* the build number, read from the label in index.html, so it is written in one place only */
+const BUILD=((document.querySelector('.top p')||{}).textContent||'').match(/build (\d+)/i)?.[1]||'';
 const W=720,H=432,T=48,CX=W/2,CY=H/2;
 const dpr=Math.min(2,window.devicePixelRatio||1);
 let VW=W,VH=H,S=1,OX=0,OY=0,MX=0,MY=0,MW=W,MH=H;
@@ -946,7 +950,7 @@ document.getElementById('pz2').addEventListener('click',togglePause);
 let fsNative=false;
 async function goFs(){document.body.classList.add('fs');window.scrollTo(0,0);
  const el=document.documentElement;
- try{if(el.requestFullscreen&&!document.fullscreenElement){await el.requestFullscreen({navigationUI:'hide'});fsNative=true}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();fsNative=true}}catch(e){}
+ try{if(el.requestFullscreen&&!document.fullscreenElement){await el.requestFullscreen({navigationUI:'hide'});fsNative=true}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();fsNative=true}}catch(e){if(!Input.touchy)toast('Full screen','Not available here · the game fills the window')}
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}}
 function exitFs(){document.body.classList.remove('fs');Input.reset();
  try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}
@@ -954,6 +958,8 @@ function exitFs(){document.body.classList.remove('fs');Input.reset();
 const fsChange=()=>{if(fsNative&&!(document.fullscreenElement||document.webkitFullscreenElement)){fsNative=false;document.body.classList.remove('fs')}};
 document.addEventListener('fullscreenchange',fsChange);document.addEventListener('webkitfullscreenchange',fsChange);
 document.getElementById('fsb').addEventListener('click',goFs);
+// in a frame that does not allow full screen, the header button would do nothing useful: hide it
+if(EMBED&&!(document.fullscreenEnabled||document.webkitFullscreenEnabled))document.getElementById('fsb').hidden=true;
 for(const id of['fsx','fsx2'])document.getElementById(id).addEventListener('click',()=>{exitFs();if(state==='play')togglePause()});
 const sb=document.getElementById('snd');sb.textContent='Sound: '+(Sound.muted?'off':'on');sb.addEventListener('click',()=>{initAudio();Sound.setMuted(!Sound.muted);sb.textContent='Sound: '+(Sound.muted?'off':'on')});
 /* input lives in js/input.js — here we only say what each action does */
@@ -963,11 +969,11 @@ Input.attachMouse(cv,()=>state==='play'&&!adActive);
 Input.bindButton(document.getElementById('bomb'),'bomb');Input.bindButton(document.getElementById('bombF'),'bomb');
 Input.on('pause',()=>togglePause());
 // gamepad in menus: D-pad up/down picks a button, A presses it, B goes back
-function ovButtons(){return [...ov.querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent!==null)}
+function ovButtons(){return [...ov.querySelectorAll('button:not([disabled]),a[href]')].filter(b=>b.offsetParent!==null)}
 function padFocus(d){if(ov.hidden||Ads.busy)return;const bs=ovButtons();if(!bs.length)return;let i=bs.findIndex(b=>b.classList.contains('padfocus'));if(i<0)i=bs.indexOf(document.activeElement);
  bs.forEach(b=>b.classList.remove('padfocus'));i=i<0?0:(i+d+bs.length)%bs.length;bs[i].classList.add('padfocus');bs[i].focus({preventScroll:true})}
 Input.on('up',()=>padFocus(-1));Input.on('down',()=>padFocus(1));
-Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;const f=document.activeElement,s=ov.querySelector('button.padfocus')||(f&&f.tagName==='BUTTON'&&ov.contains(f)?f:null);if(s){s.click();return}if(inSC())return;
+Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;const f=document.activeElement,s=ov.querySelector('.padfocus')||(f&&(f.tagName==='BUTTON'||f.tagName==='A')&&ov.contains(f)?f:null);if(s){s.click();return}if(inSC())return;
  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry();else if(state==='pause')togglePause()});
 Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.querySelector('[data-a=pauseback],[data-a=title],[data-a=resume],[data-a=sc-home],[data-a=sc-pback],[data-a=sc-no]');if(b)b.click()});
 Input.on('bomb',()=>placeBomb());
@@ -975,6 +981,7 @@ Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;if(state==='title'
 Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC())selChar(-1)});
 Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC())selChar(1)});
 Input.on('blur',()=>{if(state==='play')togglePause()});
+{const v=document.getElementById('ver');if(v&&BUILD)v.textContent='Build '+BUILD}
 // on itch.io only: a way in for players who come from the test version
 if(ITCH){const r=ov.querySelector('.row');if(r){const p=document.createElement('p');p.className='itchl';p.innerHTML='<button class="lnk" data-a="sc-itch">Played the test version? Paste your save code</button>';r.after(p)}}
 const TITLE_HTML=ov.innerHTML;
@@ -994,7 +1001,7 @@ P=newPlayer(CHARS[ci]);genFloor();addContinue();
 /* phones often close a tab without any warning: save whenever the page goes out of view */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 /* iOS can suspend audio after a call or app switch: wake it on the next tap or key */
-for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,()=>{if(state!=='title')Sound.init()},{passive:true});window.addEventListener('pagehide',saveRun);
+for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,()=>{Sound.init();if(EMBED)try{window.focus()}catch(e){}},{passive:true});window.addEventListener('pagehide',saveRun);
 let last=performance.now();
 /* while an ad plays: freeze the game, silence everything, then carry on */
 Ads.init({onPause(){adActive=true;Input.reset();Sound.pauseAll()},onResume(){adActive=false;Sound.resumeAll();last=performance.now()}});

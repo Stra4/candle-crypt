@@ -11,10 +11,11 @@ python3 tests/run_all.py
 
 ## Files
 - `hook.py` – test-only helpers (`window.__k`), injected into `js/game.js` while testing. **Never copy this into the game.**
-- `t31.py`–`t35.py` – checks for the features added in builds 31–35 (menus, pause, achievements, hero unlocks, Snuffer burst, hit-stop, save codes …).
+- `t31.py`–`t36.py` – checks for the features added in builds 31–36 (menus, pause, achievements, hero unlocks, Snuffer burst, hit-stop, save codes, itch.io embed mode and zip …).
+  `t36.py` builds the itch zip into a temp folder and plays it inside an iframe on another origin (ports 8781 and 8782).
 - `fuzz32.py` – random-input stress test (no crashes, no JS errors).
 
 ## Notes
 - The tests rely on internal names in `js/game.js` (update, draw, hurt, mk, kill, placeBomb, explode, lightAt, booms, glows, parts, hitStop, state, now, cur, …). If one is renamed, update the tests and `hook.py`.
-- `t33.py` uses `?unlock=all`. When that flag is removed for the itch.io release, change or drop that part of the test.
+- `?unlock=all` and `?ads=test` work only on localhost / 127.0.0.1, which is where the tests run (`t33.py` uses `?unlock=all`).
 - New build → add a `tNN.py` for its features and add it to the list in `run_all.py`.

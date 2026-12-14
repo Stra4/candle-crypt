@@ -36,7 +36,7 @@ with sync_playwright() as p:
     # a tester with real progress (and a non-Latin string, to check UTF-8)
     pg.evaluate(f"localStorage.setItem('{KEY}',{json.dumps(json.dumps(SAVE,ensure_ascii=False,separators=(',',':')))})");pg.reload();pg.wait_for_timeout(500)
     orig=LS()
-    check('title link',pg.locator('#ov .links').inner_text().startswith('Achievements · Save code · ©'),pg.locator('#ov .links').inner_text())
+    check('title link',pg.locator('#ov .links').inner_text().startswith('Achievements · Save code · Feedback · ©'),pg.locator('#ov .links').inner_text())
     check('no itch line on other hosts',pg.locator('[data-a=sc-itch]').count()==0)
     pg.click('#ov [data-a=savecode]');pg.wait_for_timeout(100);t=T('#ov')
     check('save code screen',t.startswith('Save code') and 'Your progress lives in this browser. To take it to another device or to the new home of the game, copy your save code here and paste it there.' in t)
