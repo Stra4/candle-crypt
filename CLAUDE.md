@@ -38,6 +38,14 @@
 - Στο κινητό το κουμπί flare μοιάζει μερικές φορές να κολλάει. Πιθανώς είναι πολύ κοντά στο stick επίθεσης όταν σημαδεύεις προς τα πάνω. Θέλω να μετακινηθεί πιο ψηλά.
 - Τα «?» relics έδωσαν κατάρα πιο συχνά από καλό item (35% κατάρα). Απόφαση: μένει όπως είναι προς το παρόν.
 
+## Μεταφορά στο itch.io
+- Το itch.io είναι διαφορετικό origin από το GitHub Pages, άρα τα localStorage saves ΔΕΝ μεταφέρονται αυτόματα. Για να μη χαθεί η πρόοδος των testers χρειάζεται "save code" (export στο GitHub, import στο itch). Συζητάμε τον σχεδιασμό πριν τον υλοποιήσεις.
+- Στην έκδοση itch: αφαίρεση των ?unlock=all και ?ads=test, έλεγχος πλήκτρων/ήχου/fullscreen μέσα σε iframe, link για feedback, εμφάνιση έκδοσης.
+
+## Κανόνες ασφαλείας
+- Πριν από κάθε push τρέχεις τα τεστ (όταν προστεθούν στο repo) και δοκιμάζεις το παιχνίδι στον browser.
+- Μην μετονομάζεις χωρίς λόγο βασικές εσωτερικές συναρτήσεις/μεταβλητές του js/game.js (update, draw, hurt, mk, placeBomb, explode, lightAt, glows, booms, state, now). Τις χρησιμοποιεί η παραγωγή βίντεο. Αν χρειαστεί αλλαγή, ανέφερέ τη στη σύνοψη.
+
 ## Σχεδιαστικά κείμενα (στο Claude)
 - Ήρωες, Bosses και Relics: https://claude.ai/artifact/CEBMseJYTHXR1VhYvGZf2n
 - Ξεκλειδώματα και Achievements: https://claude.ai/artifact/BaVidLuamJaixBj4LUerCJ
