@@ -47,6 +47,10 @@
 - Επίσης πριν από κάθε push δοκιμάζεις το παιχνίδι στον browser.
 - Μην μετονομάζεις χωρίς λόγο βασικές εσωτερικές συναρτήσεις/μεταβλητές του js/game.js (update, draw, hurt, mk, placeBomb, explode, lightAt, glows, booms, state, now). Τις χρησιμοποιεί η παραγωγή βίντεο. Αν χρειαστεί αλλαγή, ανέφερέ τη στη σύνοψη.
 
+## Branches
+- Το GitHub Pages δείχνει μόνο το `main`, και από το `main` παίρνουμε το παιχνίδι για τα βίντεο.
+- Δούλευε στο δικό σου branch. Όταν πω «πάμε» και το `python3 tests/run_all.py` βγάλει ALL PASSED, κάνε merge στο `main` και push.
+
 ## Σχεδιαστικά κείμενα (στο Claude)
 - Ήρωες, Bosses και Relics: https://claude.ai/artifact/CEBMseJYTHXR1VhYvGZf2n
 - Ξεκλειδώματα και Achievements: https://claude.ai/artifact/BaVidLuamJaixBj4LUerCJ

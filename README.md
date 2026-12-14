@@ -16,6 +16,8 @@ js/ads.js       Ads        the only file that talks to an ad platform
 js/input.js     Input      keyboard + mouse + gamepad + touch (two virtual joysticks), as move()/aim() + actions
 js/achievements.js Ach     achievements, hero unlocks and flame colours (saved through Save)
 js/game.js                 the game itself; uses only the objects above
+tests/                     automated Playwright tests, run with python3 tests/run_all.py (not part of the game)
+.gitignore                 keeps Python cache folders out of git
 ```
 
 Everything in the game (graphics, sounds, names, story) is original: graphics are drawn in code,
