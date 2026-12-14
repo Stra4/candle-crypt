@@ -6,12 +6,23 @@ const STUDIO='Zengrove Games',YEAR=2026,CONTACT='zengrovegames@gmail.com';
 const cv=document.getElementById('cv'),ov=document.getElementById('ov');let ctx=cv.getContext('2d');
 /* embed mode: inside an iframe (itch.io and similar) the game fills the frame; css/style.css does the layout */
 const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(EMBED)document.body.classList.add('embed');
+/* game view (body.gv): the game fills the window, sticks float at the bottom corners, flare above the right stick.
+   body.fs = full screen was asked for (it may have been refused: then the game just fills the window).
+   Touch screens in landscape ALWAYS use the game view, full screen or not, in a frame (itch) or not:
+   one layout for the controls everywhere. */
+const TOUCHLAND=matchMedia('(pointer:coarse) and (orientation:landscape)');
+const inGV=()=>document.body.classList.contains('gv');
+function gvSync(){document.body.classList.toggle('gv',document.body.classList.contains('fs')||TOUCHLAND.matches)}
+try{TOUCHLAND.addEventListener('change',gvSync)}catch(e){try{TOUCHLAND.addListener(gvSync)}catch(_){}}
+gvSync();
 /* the build number, read from the label in index.html, so it is written in one place only */
 const BUILD=((document.querySelector('.top p')||{}).textContent||'').match(/build (\d+)/i)?.[1]||'';
 const W=720,H=432,T=48,CX=W/2,CY=H/2;
 const dpr=Math.min(2,window.devicePixelRatio||1);
 let VW=W,VH=H,S=1,OX=0,OY=0,MX=0,MY=0,MW=W,MH=H;
-function resize(){const b=cv.getBoundingClientRect();VW=Math.max(1,b.width);VH=Math.max(1,b.height);cv.width=Math.round(VW*dpr);cv.height=Math.round(VH*dpr);S=Math.min(VW/W,VH/H);OX=(VW-W*S)/2;OY=(VH-H*S)/2;MX=-OX/S;MY=-OY/S;MW=VW/S;MH=VH/S}
+function resize(){const b=cv.getBoundingClientRect();VW=Math.max(1,b.width);VH=Math.max(1,b.height);cv.width=Math.round(VW*dpr);cv.height=Math.round(VH*dpr);S=Math.min(VW/W,VH/H);OX=(VW-W*S)/2;OY=(VH-H*S)/2;MX=-OX/S;MY=-OY/S;MW=VW/S;MH=VH/S;
+ // where the overlay buttons go: Pause/Exit on the left wall just under the wax bar; the flare no higher than under the map
+ const st=document.documentElement.style;st.setProperty('--hudx',Math.round(OX+4*S)+'px');st.setProperty('--hudy',Math.round(OY+36*S)+'px');st.setProperty('--mapb',Math.round(OY+54*S)+'px')}
 try{new ResizeObserver(resize).observe(cv)}catch(e){addEventListener('resize',resize)}resize();
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const lim=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -830,7 +841,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
  drawDark();drawTele();
  ctx.restore();if(flashT>0){ctx.fillStyle=`rgba(255,246,225,${flashT/0.16*0.16})`;ctx.fillRect(MX,MY,MW,MH)}hud();if(cur.won>0){const k=1-cur.won/2.8;ctx.fillStyle=`rgba(255,${190+Math.round(k*50)},120,${Math.min(0.95,k*1.1)})`;ctx.fillRect(MX,MY,MW,MH)}if(fade>0){ctx.fillStyle=`rgba(5,2,8,${Math.min(1,fade)})`;ctx.fillRect(MX,MY,MW,MH)}
  drawAim();
- if(document.body.classList.contains('fs')&&Input.touchy){const FS=Input.floating,FR=Input.FR;ctx.setTransform(dpr,0,0,dpr,0,0);
+ if(inGV()&&Input.touchy){const FS=Input.floating,FR=Input.FR;ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const k of['L','R']){const f=FS[k],ox=f?f.ox:(k==='L'?95:VW-95),oy=f?f.oy:VH-95;
    ctx.globalAlpha=f?0.32:0.12;circ(ox,oy,FR,'#e8d6f0');ctx.globalAlpha=f?0.75:0.25;circ(ox+(f?f.x:0)*FR*0.7,oy+(f?f.y:0)*FR*0.7,FR*0.42,k==='L'?'#b585e8':'#ffa940');ctx.globalAlpha=1}}}
 
@@ -947,16 +958,15 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
  else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
 document.getElementById('pz2').addEventListener('click',togglePause);
-document.getElementById('pzm').addEventListener('click',togglePause);
 let fsNative=false;
-async function goFs(){document.body.classList.add('fs');window.scrollTo(0,0);
+async function goFs(){document.body.classList.add('fs');gvSync();window.scrollTo(0,0);
  const el=document.documentElement;
  try{if(el.requestFullscreen&&!document.fullscreenElement){await el.requestFullscreen({navigationUI:'hide'});fsNative=true}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();fsNative=true}}catch(e){if(!Input.touchy)toast('Full screen','Not available here · the game fills the window')}
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}}
-function exitFs(){document.body.classList.remove('fs');Input.reset();
+function exitFs(){document.body.classList.remove('fs');gvSync();Input.reset();
  try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}
  try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}fsNative=false}
-const fsChange=()=>{if(fsNative&&!(document.fullscreenElement||document.webkitFullscreenElement)){fsNative=false;document.body.classList.remove('fs')}};
+const fsChange=()=>{if(fsNative&&!(document.fullscreenElement||document.webkitFullscreenElement)){fsNative=false;document.body.classList.remove('fs');gvSync()}};
 document.addEventListener('fullscreenchange',fsChange);document.addEventListener('webkitfullscreenchange',fsChange);
 document.getElementById('fsb').addEventListener('click',goFs);
 // in a frame that does not allow full screen, the header button would do nothing useful: hide it
@@ -965,7 +975,7 @@ for(const id of['fsx','fsx2'])document.getElementById(id).addEventListener('clic
 const sb=document.getElementById('snd');sb.textContent='Sound: '+(Sound.muted?'off':'on');sb.addEventListener('click',()=>{initAudio();Sound.setMuted(!Sound.muted);sb.textContent='Sound: '+(Sound.muted?'off':'on')});
 /* input lives in js/input.js — here we only say what each action does */
 Input.bindPad(document.getElementById('padL'),Input.sticks.L);Input.bindPad(document.getElementById('padR'),Input.sticks.R);
-Input.attachFloating(cv,()=>document.body.classList.contains('fs'));
+Input.attachFloating(cv,inGV);
 Input.attachMouse(cv,()=>state==='play'&&!adActive);
 Input.bindButton(document.getElementById('bomb'),'bomb');Input.bindButton(document.getElementById('bombF'),'bomb');
 Input.on('pause',()=>togglePause());

@@ -23,7 +23,7 @@ tmp=tempfile.mkdtemp(prefix='cc36-');zpath=os.path.join(tmp,'game.zip')
 r=subprocess.run([sys.executable,os.path.join(ROOT,'tools','make_itch_zip.py'),'--out',zpath],capture_output=True,text=True)
 check('zip tool runs',r.returncode==0 and os.path.exists(zpath),r.stdout+r.stderr)
 spec=importlib.util.spec_from_file_location('mz',os.path.join(ROOT,'tools','make_itch_zip.py'));mz=importlib.util.module_from_spec(spec);spec.loader.exec_module(mz)
-check('zip name uses the build number',mz.build_number()==BUILD=='36',mz.build_number())
+check('zip name uses the build number',mz.build_number()==BUILD,mz.build_number())
 names=zipfile.ZipFile(zpath).namelist()
 want=['index.html']+sorted(os.path.relpath(os.path.join(b,n),ROOT).replace(os.sep,'/') for d in ['css','js','fonts'] for b,_,ns in os.walk(os.path.join(ROOT,d)) for n in ns if not n.startswith('.'))
 check('zip has index.html at its root',names[0]=='index.html' and 'index.html' in names)
@@ -130,13 +130,13 @@ with sync_playwright() as p:
         check(f'flare clear of the map {w}x{h}',not over,str([round(x) for x in fr_+mm]))
         check(f'flare on screen {w}x{h}',fr_[1]>=0 and fr_[3]<=h and fr_[2]<=w)
         pg.screenshot(path=f'/tmp/t36_flare_{w}.png')
-        # without full screen: the flare button and the right pad do not overlap either
+        # build 37: without full screen a touch screen in landscape keeps the very same layout
         ev("exitFs()");pg.wait_for_timeout(200)
-        q=pg.evaluate("(()=>{const a=document.querySelector('.bw').getBoundingClientRect(),b=document.getElementById('padR').getBoundingClientRect();return [a.left,a.top,a.right,a.bottom,b.left,b.top,b.right,b.bottom]})()")
-        check(f'flare clear of the right pad (no full screen) {w}x{h}',q[2]<=q[4] or q[0]>=q[6] or q[3]<=q[5] or q[1]>=q[7],str([round(x) for x in q]))
+        q=pg.evaluate("(()=>{const f=document.getElementById('bombF').getBoundingClientRect();return [document.body.classList.contains('gv'),f.left,f.top,f.right,f.bottom,document.getElementById('padR').offsetParent===null]})()")
+        check(f'same layout without full screen {w}x{h}',q[0] and q[5] and [round(x) for x in q[1:5]]==[round(x) for x in g['f']],str(q))
         c.close()
 
-    # ---------- 3b. phone without full screen (plain page and embedded): a Pause button that covers nothing ----------
+    # ---------- 3b. phone without full screen (plain page and embedded): a Pause button (build 37: the game-view one, #pz2) ----------
     open(os.path.join(par,'full.html'),'w').write(f'<!DOCTYPE html><body style="margin:0"><iframe id="f" src="{GAME}" style="position:fixed;inset:0;width:100%;height:100%;border:0" allowfullscreen></iframe></body>')
     for w,h in [(844,390),(740,360),(640,360)]:
         for emb in [False,True]:
@@ -145,18 +145,20 @@ with sync_playwright() as p:
             else:pg.goto(BASE+'?ads=off');pg.wait_for_timeout(400);F=pg.main_frame
             nm=f"{w}x{h}"+(' embedded' if emb else '')
             F.click('#ov [data-a=start]');pg.wait_for_timeout(300)
-            g=F.evaluate("(()=>{const R=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]};return {p:R('#pzm'),o:['.screen','#padL','#padR','.bw'].map(R),vw:innerWidth,vh:innerHeight,vis:document.getElementById('pzm').offsetParent!==null}})()")
+            g=F.evaluate("(()=>{const R=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]};return {p:R('#pz2'),o:['#bombF'].map(R),vw:innerWidth,vh:innerHeight,vis:document.getElementById('pz2').offsetParent!==null}})()")
             P=g['p'];hit=[i for i,q in enumerate(g['o']) if not(P[2]<=q[0] or P[0]>=q[2] or P[3]<=q[1] or P[1]>=q[3])]
             check('pause button shown '+nm,g['vis'] and P[0]>=0 and P[1]>=0 and P[2]<=g['vw'] and P[3]<=g['vh'],str([round(x) for x in P]))
             check('pause button covers nothing '+nm,not hit,str(hit))
-            F.click('#pzm');pg.wait_for_timeout(150)
+            F.click('#pz2');pg.wait_for_timeout(150)
             check('pause button pauses '+nm,F.evaluate("document.getElementById('ov').hidden")==False and F.locator('#ov h2').inner_text()=='Paused')
-            F.click('#pzm');pg.wait_for_timeout(150)
+            F.click('#pz2');pg.wait_for_timeout(150)
             check('pause button resumes '+nm,F.evaluate("document.getElementById('ov').hidden")==True)
             if emb:check('embed mode on the phone '+nm,'embed' in F.evaluate("document.body.className"))
             else:
                 pg.evaluate("document.body.classList.add('fs')");pg.wait_for_timeout(80)
-                check('pause button hidden in full screen '+nm,pg.evaluate("document.getElementById('pzm').offsetParent===null"))
+                check('pause still there in full screen, Exit only there '+nm,pg.evaluate("document.getElementById('pz2').offsetParent!==null&&document.getElementById('fsx').offsetParent!==null"))
+                pg.evaluate("document.body.classList.remove('fs')");pg.wait_for_timeout(80)
+                check('no Exit button without full screen '+nm,pg.evaluate("document.getElementById('fsx').offsetParent===null"))
             c.close()
 
     # ---------- 4. Feedback link and build number ----------
@@ -170,7 +172,7 @@ with sync_playwright() as p:
     with c.expect_page() as np:a.click()
     check('Feedback opens in a new tab',np.value.url=='https://zengrovegames.itch.io/candle-crypt#comments' and pg.evaluate("__ev('state')")=='title')
     np.value.close()
-    check('build number on the title',pg.locator('#ver').inner_text()=='Build '+BUILD and pg.locator('.top p').inner_text()=='Test build 36 · ready for itch.io')
+    check('build number on the title',pg.locator('#ver').inner_text()=='Build '+BUILD and pg.locator('.top p').inner_text().startswith('Test build '+BUILD+' · '))
     pg.evaluate("__ev('Input.padOn=true')");seen=[]
     for i in range(12):pg.evaluate("__ev('padFocus(1)')");seen.append(pg.evaluate("document.activeElement.textContent"))
     check('gamepad can reach Feedback',"Feedback" in seen,str(seen))

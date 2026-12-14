@@ -11,7 +11,8 @@ python3 tests/run_all.py
 
 ## Files
 - `hook.py` – test-only helpers (`window.__k`), injected into `js/game.js` while testing. **Never copy this into the game.**
-- `t31.py`–`t36.py` – checks for the features added in builds 31–36 (menus, pause, achievements, hero unlocks, Snuffer burst, hit-stop, save codes, itch.io embed mode and zip …).
+- `t31.py`–`t37.py` – checks for the features added in builds 31–37 (menus, pause, achievements, hero unlocks, Snuffer burst, hit-stop, save codes, itch.io embed mode and zip, one touch layout …).
+  `t37.py` plays on phone sizes with and without full screen, with full screen refused and inside iframes on another origin (port 8793).
   `t36.py` builds the itch zip into a temp folder and plays it inside an iframe on another origin (ports 8781 and 8782).
 - `fuzz32.py` – random-input stress test (no crashes, no JS errors).
 

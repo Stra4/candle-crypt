@@ -62,8 +62,10 @@ are hidden and the header keeps only Full screen / Pause / Sound. The first clic
 the keyboard and starts the sound; arrows and Space never scroll the itch page. If the frame does not
 allow full screen, the Full screen button is hidden and "Play full screen" simply fills the frame.
 On itch.io the title also offers "Played the test version? Paste your save code".
-On a phone in landscape without full screen (embedded or not) the header is hidden, so a small Pause button
-sits above the Move stick.
+On touch screens in landscape the game always uses the full-screen layout ("game view", `body.gv`), with or without
+full screen, in a frame or not: sticks at the bottom corners at the same height, the flare button just above the
+right stick, and small Pause (and, in full screen, Exit) buttons on the left wall under the wax bar.
+Portrait and desktop keep the page layout.
 
 ## Ads
 
@@ -103,7 +105,7 @@ deletes it, so a run can't be replayed from a save. The title shows "Continue" w
 ## Controls
 
 - Keyboard: WASD move, arrows attack, E or Space flare, P or Esc pause.
-- Touch: left stick moves, right stick attacks, flare button. In full screen the sticks float under the thumbs.
+- Touch: left stick moves, right stick attacks, flare button. In landscape (and in full screen) the sticks float under the thumbs.
 - New input methods (e.g. a gamepad) only need to write into `Input.sticks`.
 
 ## License
