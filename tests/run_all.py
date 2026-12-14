@@ -1,0 +1,14 @@
+# Runs every test against the game in the repo root. Usage (from repo root):  python3 tests/run_all.py
+import subprocess,sys,os,time,http.server,threading,functools
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PORT=8765
+h=functools.partial(http.server.SimpleHTTPRequestHandler,directory=ROOT)
+http.server.SimpleHTTPRequestHandler.log_message=lambda *a:None
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',PORT),h);threading.Thread(target=srv.serve_forever,daemon=True).start()
+env=dict(os.environ,BASE=f'http://localhost:{PORT}/');fails=[]
+for t in ['t31.py','t32.py','t33.py','t34.py','fuzz32.py']:
+    print(f'\n===== {t} =====',flush=True)
+    r=subprocess.run([sys.executable,os.path.join(ROOT,'tests',t)],env=env,capture_output=True,text=True)
+    out=r.stdout+r.stderr;print(out[-3000:])
+    if r.returncode!=0 or 'FAIL ' in out:fails.append(t)
+srv.shutdown()
+print('\nALL PASSED' if not fails else f'\nFAILED: {fails}');sys.exit(1 if fails else 0)
