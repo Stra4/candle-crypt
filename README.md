@@ -46,7 +46,7 @@ python3 -m http.server 8000      # then open http://localhost:8000
 
 Test switches in the address work **only on localhost / 127.0.0.1** (tests, video capture) and are
 ignored online (GitHub Pages, itch.io): `?unlock=all` opens every hero and flame for one visit,
-`?ads=test` shows placeholder ads. `?ads=off` works everywhere.
+`?ads=test` shows placeholder ads, `?ads=crazygames` picks the CrazyGames provider. `?ads=off` works everywhere.
 
 ## itch.io
 
@@ -62,6 +62,8 @@ are hidden and the header keeps only Full screen / Pause / Sound. The first clic
 the keyboard and starts the sound; arrows and Space never scroll the itch page. If the frame does not
 allow full screen, the Full screen button is hidden and "Play full screen" simply fills the frame.
 On itch.io the title also offers "Played the test version? Paste your save code".
+On a phone in landscape without full screen (embedded or not) the header is hidden, so a small Pause button
+sits above the Move stick.
 
 ## Ads
 
@@ -80,7 +82,7 @@ and `onResume` afterwards. A rewarded ad that fails gives no reward; the player 
 `js/ads.js` → `CONFIG`:
 
 - `provider: 'none'` — no real ads. Currently `simulate: false`: nothing ad-like appears, "Try again" starts straight away and the continue button is hidden.
-- URL switch for testing the ad flow: `?ads=test` shows a short "Ad placeholder" and the continue button (localhost / 127.0.0.1 only).
+- URL switch for testing the ad flow: `?ads=test` shows a short "Ad placeholder" and the continue button; `?ads=crazygames` selects that provider (both localhost / 127.0.0.1 only).
 - `provider: 'crazygames'` — skeleton for the CrazyGames HTML5 SDK v3. To finish it:
   1. add `<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>` before `js/ads.js` in `index.html`
   2. in `providers.crazygames.init` return `window.CrazyGames.SDK.init()`

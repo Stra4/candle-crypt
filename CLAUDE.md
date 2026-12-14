@@ -40,7 +40,7 @@
 
 ## Μεταφορά στο itch.io
 - Το itch.io είναι διαφορετικό origin από το GitHub Pages, άρα τα localStorage saves ΔΕΝ μεταφέρονται αυτόματα. Γι' αυτό υπάρχει το "save code" (build 35): export στο GitHub, import στο itch.
-- Build 36: τα ?unlock=all και ?ads=test δουλεύουν μόνο σε localhost / 127.0.0.1 (τα χρειάζονται τα τεστ και η παραγωγή βίντεο), online αγνοούνται. Embed mode μέσα σε iframe, link Feedback, εμφάνιση έκδοσης («Build NN») στην αρχική.
+- Build 36: τα ?unlock=all, ?ads=test και ?ads=crazygames δουλεύουν μόνο σε localhost / 127.0.0.1 (τα χρειάζονται τα τεστ και η παραγωγή βίντεο), online αγνοούνται. Embed mode μέσα σε iframe, link Feedback, εμφάνιση έκδοσης («Build NN») στην αρχική, μικρό κουμπί Pause στο κινητό χωρίς full screen.
 - Πακέτο για το itch: `python3 tools/make_itch_zip.py` → `dist/candle-crypt-itch-bNN.zip` (το dist/ δεν μπαίνει στο git). Ρυθμίσεις itch: viewport 960×600, Fullscreen button, Mobile friendly (landscape).
 
 ## Κανόνες ασφαλείας

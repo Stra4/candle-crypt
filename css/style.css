@@ -167,3 +167,10 @@ body.embed .guide,body.embed .foot,body.embed .top>div:first-child{display:none}
 }
 @media (pointer:coarse){body.embed .wrap{padding-bottom:6px}}
 .ov p.links{max-width:none}
+/* phone in landscape without full screen (also embedded): the header is hidden, so a small Pause
+   button sits in the free corner above the Move stick */
+.pzm{display:none}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ .stage{position:relative}
+ .pzm{display:block;position:absolute;z-index:5;top:2px;left:max(8px,env(safe-area-inset-left));min-height:36px;font-size:14px;padding:0 12px;background:rgba(36,23,42,.9)}
+ body.fs .pzm{display:none}}

@@ -56,12 +56,16 @@ with sync_playwright() as p:
         hn=host.split('/')[2]
         check('unlock=all ignored on '+hn,pg.evaluate("Ach.all")==False and pg.evaluate("Ach.heroOpen('tealight')")==False)
         check('ads=test ignored on '+hn,pg.evaluate("Ads.rewardedAvailable()")==False)
+        pg.goto(host+'?ads=crazygames');pg.wait_for_timeout(300)
+        check('ads=crazygames ignored on '+hn,pg.evaluate("Ads.hasAds()")==False)
         c.close()
     c=b.new_context();pg=c.new_page();onerr(pg);pg.goto(BASE+'?unlock=all&ads=test');pg.wait_for_timeout(400)
     check('flags still work on localhost',pg.evaluate("Ach.all")==True and pg.evaluate("Ads.rewardedAvailable()")==True)
     c.close()
     c=b.new_context();pg=c.new_page();onerr(pg);pg.goto(BASE.replace('localhost','127.0.0.1')+'?unlock=all&ads=test');pg.wait_for_timeout(400)
     check('flags still work on 127.0.0.1',pg.evaluate("Ach.all")==True and pg.evaluate("Ads.rewardedAvailable()")==True)
+    pg.goto(BASE.replace('localhost','127.0.0.1')+'?ads=crazygames');pg.wait_for_timeout(300)
+    check('ads=crazygames still works on 127.0.0.1',pg.evaluate("Ads.hasAds()")==True)
     c.close()
 
     # ---------- 2. embed mode, from the unzipped package, in an iframe on another origin ----------
@@ -131,6 +135,29 @@ with sync_playwright() as p:
         q=pg.evaluate("(()=>{const a=document.querySelector('.bw').getBoundingClientRect(),b=document.getElementById('padR').getBoundingClientRect();return [a.left,a.top,a.right,a.bottom,b.left,b.top,b.right,b.bottom]})()")
         check(f'flare clear of the right pad (no full screen) {w}x{h}',q[2]<=q[4] or q[0]>=q[6] or q[3]<=q[5] or q[1]>=q[7],str([round(x) for x in q]))
         c.close()
+
+    # ---------- 3b. phone without full screen (plain page and embedded): a Pause button that covers nothing ----------
+    open(os.path.join(par,'full.html'),'w').write(f'<!DOCTYPE html><body style="margin:0"><iframe id="f" src="{GAME}" style="position:fixed;inset:0;width:100%;height:100%;border:0" allowfullscreen></iframe></body>')
+    for w,h in [(844,390),(740,360),(640,360)]:
+        for emb in [False,True]:
+            c=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,device_scale_factor=1);pg=c.new_page();onerr(pg)
+            if emb:pg.goto('http://localhost:8782/full.html');pg.wait_for_timeout(700);F=[x for x in pg.frames if x.url==GAME][0]
+            else:pg.goto(BASE+'?ads=off');pg.wait_for_timeout(400);F=pg.main_frame
+            nm=f"{w}x{h}"+(' embedded' if emb else '')
+            F.click('#ov [data-a=start]');pg.wait_for_timeout(300)
+            g=F.evaluate("(()=>{const R=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]};return {p:R('#pzm'),o:['.screen','#padL','#padR','.bw'].map(R),vw:innerWidth,vh:innerHeight,vis:document.getElementById('pzm').offsetParent!==null}})()")
+            P=g['p'];hit=[i for i,q in enumerate(g['o']) if not(P[2]<=q[0] or P[0]>=q[2] or P[3]<=q[1] or P[1]>=q[3])]
+            check('pause button shown '+nm,g['vis'] and P[0]>=0 and P[1]>=0 and P[2]<=g['vw'] and P[3]<=g['vh'],str([round(x) for x in P]))
+            check('pause button covers nothing '+nm,not hit,str(hit))
+            F.click('#pzm');pg.wait_for_timeout(150)
+            check('pause button pauses '+nm,F.evaluate("document.getElementById('ov').hidden")==False and F.locator('#ov h2').inner_text()=='Paused')
+            F.click('#pzm');pg.wait_for_timeout(150)
+            check('pause button resumes '+nm,F.evaluate("document.getElementById('ov').hidden")==True)
+            if emb:check('embed mode on the phone '+nm,'embed' in F.evaluate("document.body.className"))
+            else:
+                pg.evaluate("document.body.classList.add('fs')");pg.wait_for_timeout(80)
+                check('pause button hidden in full screen '+nm,pg.evaluate("document.getElementById('pzm').offsetParent===null"))
+            c.close()
 
     # ---------- 4. Feedback link and build number ----------
     c=b.new_context(viewport={'width':1280,'height':900});pg=c.new_page();onerr(pg);pg.route('**/js/game.js',patch)
