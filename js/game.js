@@ -212,11 +212,16 @@ function mk(type,x,y,small){const s=1+0.35*(floorN-1);const e={type,x,y,t:rnd(0,
  if(type==='snuffer')Object.assign(e,{r:13,hp:7*s,spd:70+floorN*5,sn:0});
  if(type==='boss')Object.assign(e,{r:38,hp:60+25*(floorN-1),ac:1.6,ch:0,wind:0,wake:0.9});
  e.mhp=e.hp;return e}
+/* Build 38: open floor? Inside the room, clear of rocks, cave walls and lava (with a margin r). */
+function openAt(rm,x,y,r){if(x<T+r||x>W-T-r||y<T+r||y>H-T-r)return false;const hit=k=>x>k.x-r&&x<k.x+T+r&&y>k.y-r&&y<k.y+T+r;return !rm.rocks.some(hit)&&!rm.lava.some(hit)}
+/* a free spot about d away from the player: many angles and distances, or null (then the enemy stays put) */
+function openNear(e,d){const a0=rnd(0,6.28);for(const k of [1,0.8,1.2,0.65,1.35])for(let i=0;i<16;i++){const a=a0+i*Math.PI/8,x=P.x+Math.cos(a)*d*k,y=P.y+Math.sin(a)*d*k;if(openAt(cur,x,y,e.r))return {x,y}}return null}
 function spawnRoom(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime','spider','bat','slime','skull'];
  if(floorN>=2)types.push('skull','ghost','spider');if(floorN>=3)types.push('charger','charger','gloom');if(floorN>=4)types.push('eye','eye');if(floorN>=5)types.push('wisp');
  const champ=floorN>=3?Math.min(0.35,0.07*(floorN-2)):0;
  for(let i=0;i<n;i++){let x=CX,y=CY,ok=false,tr=0;
-  while(!ok&&tr++<80){x=rnd(T+30,W-T-30);y=rnd(T+30,H-T-30);ok=Math.hypot(x-P.x,y-P.y)>180&&!r.rocks.some(k=>x>k.x-22&&x<k.x+T+22&&y>k.y-22&&y<k.y+T+22)}
+  while(!ok&&tr++<80){x=rnd(T+30,W-T-30);y=rnd(T+30,H-T-30);ok=Math.hypot(x-P.x,y-P.y)>180&&openAt(r,x,y,22)}
+  if(!ok){let bd=-1;for(let c=0;c<13;c++)for(let w=0;w<7;w++){const tx=T+c*T+T/2,ty=T+w*T+T/2,dd=Math.hypot(tx-P.x,ty-P.y);if(dd>bd&&openAt(r,tx,ty,14)){bd=dd;x=tx;y=ty}}}
   let ty=i===0&&floorN>=3&&r.sconces.length&&Math.random()<0.45?'snuffer':pick(types);if(ty==='wisp'&&r.en.filter(o=>o.type==='wisp').length>=2)ty=pick(types.filter(t=>t!=='wisp'));const e=mk(ty,x,y);if(e.type!=='snuffer'&&Math.random()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}r.en.push(e)}}
 function go(d){const nb=cur.doors[d];cur=nb;if(cur.type==='secret')Ach.unlock('crack_in_wall');tears=[];eb=[];booms=[];glows=[];
  if(d==='w'){P.x=W-T-P.r-6;P.y=CY}else if(d==='e'){P.x=T+P.r+6;P.y=CY}else if(d==='n'){P.y=H-T-P.r-6;P.x=CX}else{P.y=T+P.r+6;P.x=CX}
@@ -283,6 +288,20 @@ function shoot(x,y,a,s,c){eb.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:6,c})
 function ring(e,n){for(let i=0;i<n;i++)shoot(e.x,e.y,i/n*Math.PI*2+e.t,140+floorN*10)}
 function hint(t,d){if(hintCd>0)return;hintCd=2;banner={t,d,l:1.6};snd(200,0.15,'square',0.03)}
 function hurt(n){const src=hitSrc;hitSrc=null;if(P.inv>0||state!=='play'||cur.won>0)return;P.hp-=n;const A=RS.ach;if(A){A.floorHurt=true;if(cur.type==='boss')A.bossHurt=true;if(src&&src.kind==='moth'&&src.ch>0)A.mothDive=true}P.inv=1;shake=0.3;Input.rumble(180,0.8);snd(130,0.3,'sawtooth',0.07);puff(P.x,P.y,'#ff4d6d',10);if(P.hp<=0){P.hp=0;over()}}
+/* Build 38: no loot is ever stuck. A drop (embers, wax, keys, items, chests) that lands in a rock, a cave wall,
+   lava or outside the floor, or where the player cannot walk, moves to the nearest open tile the player can reach. */
+const settled=new WeakSet();
+function settleLoot(){const all=[...cur.pick,...cur.items,...cur.chests].filter(o=>!settled.has(o));if(!all.length)return;
+ const tk=(x,y)=>Math.floor((x-T)/T)+','+Math.floor((y-T)/T),solid=(c,w)=>{const x=T+c*T,y=T+w*T,m=k=>k.x===x&&k.y===y;return cur.rocks.some(m)||cur.lava.some(m)};
+ const c0=lim(Math.floor((P.x-T)/T),0,12),w0=lim(Math.floor((P.y-T)/T),0,6),seen=new Set([c0+','+w0]),q=[[c0,w0]];
+ while(q.length){const [c,w]=q.pop();for(const [dc,dw] of [[1,0],[-1,0],[0,1],[0,-1]]){const nc=c+dc,nw=w+dw,k=nc+','+nw;if(nc<0||nc>12||nw<0||nw>6||seen.has(k)||solid(nc,nw))continue;seen.add(k);q.push([nc,nw])}}
+ const inside=(x,y,k)=>x>k.x+2&&x<k.x+T-2&&y>k.y+2&&y<k.y+T-2;
+ for(const o of all){settled.add(o);
+  const good=o.x>=T+10&&o.x<=W-T-10&&o.y>=T+10&&o.y<=H-T-10&&!cur.rocks.some(k=>inside(o.x,o.y,k))&&!cur.lava.some(k=>inside(o.x,o.y,k))&&[[0,0],[14,0],[-14,0],[0,14],[0,-14]].some(([dx,dy])=>seen.has(tk(o.x+dx,o.y+dy)));
+  if(good)continue;let best=null,bd=1e9;
+  for(const k of seen){const [c,w]=k.split(',').map(Number),x=T+c*T+T/2,y=T+w*T+T/2;if(cur.spikes.some(s=>s.x===x-T/2&&s.y===y-T/2))continue;
+   const busy=[...cur.pick,...cur.items,...cur.chests].some(v=>v!==o&&Math.hypot(v.x-x,v.y-y)<20),dd=Math.hypot(x-o.x,y-o.y)+(busy?400:0);if(dd<bd){bd=dd;best={x,y}}}
+  if(best){o.x=best.x;o.y=best.y}}}
 function kill(e){if(e.dead)return;
  if(e.kind==='devourer'&&!e.relit){e.relit=1;e.hp=e.mhp;e.inv=3;e.flash=0;eb=[];for(const q of cur.sconces)if(q.lit&&snuff(q))puff(q.x,q.y,'#5a3f98',14)
   cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');cur.pick.push({x:Math.min(W-T-40,Math.max(T+40,2*CX-e.x)),y:Math.min(H-T-40,Math.max(T+40,2*CY-e.y+60)),k:'half'});banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;if(e.type==='snuffer'){Ach.add('snuffers');/* the light it stole bursts out of it */booms.push({x:e.x,y:e.y-8,l:0.35,R:80,warm:1});sparkBurst(e.x,e.y-8,30,['#ffe38a','#ffb12e','#ff8a3e','#fff2c0']);puff(e.x,e.y-4,'#ffb12e',12);shake=Math.max(shake,0.3);hitStop=0.1;Sound.hiss(0.35,0.1,2200);snd(880,0.35,'triangle',0.05);Input.rumble(90,0.35)}P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
@@ -363,7 +382,7 @@ function wraith(e,dt,ux,uy,rage){e.ph-=dt;
   if(e.ac<=0){e.ac=rage?0.09:0.13;e.sp+=0.37;for(const o of rage?[0,2.094,4.189]:[0,Math.PI])shoot(e.x,e.y,e.sp+o,125+floorN*8)}
   if(e.ph<=0){e.mode=1;e.ph=0.8;e.app=0.8;e.moved=false}}
  else{e.app=Math.max(0.001,e.ph);
-  if(e.ph<=0.4&&!e.moved){const a=rnd(0,6.28);e.x=lim(P.x+Math.cos(a)*200,T+e.r,W-T-e.r);e.y=lim(P.y+Math.sin(a)*200,T+e.r,H-T-e.r);e.moved=true}
+  if(e.ph<=0.4&&!e.moved){const q=openNear(e,200);if(q){e.x=q.x;e.y=q.y}e.moved=true}
   if(e.ph<=0){e.app=0;e.mode=0;e.ph=rage?2.4:3;ring(e,rage?16:12);const a=Math.atan2(P.y-e.y,P.x-e.x);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.15,200);snd(480,0.3,'sine',0.05)}}}
 function molten(e,dt,ux,uy,rage){const sp=rage?1.45:1;e.x+=e.vx*sp*dt;e.y+=e.vy*sp*dt;
  if(e.x<=T+e.r)e.vx=Math.abs(e.vx);if(e.x>=W-T-e.r)e.vx=-Math.abs(e.vx);if(e.y<=T+e.r)e.vy=Math.abs(e.vy);if(e.y>=H-T-e.r)e.vy=-Math.abs(e.vy);
@@ -447,7 +466,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
    if(e.st<=0){e.st=rnd(1.5,2.2)-Math.min(0.5,floorN*0.06);shoot(e.x,e.y,Math.atan2(dy,dx),150+floorN*12);snd(420,0.12,'sine',0.035)}}
   else if(e.type==='ghost'){e.tt-=dt;
    if(e.app>0){e.app-=dt;if(e.app<=0){for(let i=0;i<4;i++)shoot(e.x,e.y,i*Math.PI/2,150+floorN*10);snd(520,0.2,'sine',0.04)}}
-   else{e.x+=ux*35*dt;e.y+=uy*35*dt;if(e.tt<=0){const a=rnd(0,6.28);e.x=lim(P.x+Math.cos(a)*170,T+e.r,W-T-e.r);e.y=lim(P.y+Math.sin(a)*170,T+e.r,H-T-e.r);e.app=0.7;e.tt=rnd(2.6,3.4)}}}
+   else{e.x+=ux*35*dt;e.y+=uy*35*dt;if(e.tt<=0){const q=openNear(e,170);if(q){e.x=q.x;e.y=q.y}e.app=0.7;e.tt=rnd(2.6,3.4)}}}
   else bossAI(e,dt,ux,uy);
   for(const k of cur.rocks)if(k.wall||!['bat','ghost','wisp','eye'].includes(e.type))pushOut(e,k);
   e.x=lim(e.x,T+e.r,W-T-e.r);e.y=lim(e.y,T+e.r,H-T-e.r);
@@ -471,6 +490,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
   if(cur.type==='boss'&&floorN>=FINAL){cur.won=2.8;eb=[];for(const q of cur.sconces)q.lit=true;banner={t:'The Hollow Wick falls',d:'The heart of the world begins to burn...',l:2.8};shake=0.8;snd(300,1.2,'triangle',0.08)}
   else if(cur.type==='boss'){cur.trap={t:1.2,armed:false};addPick(cur,'heart');if(Math.random()<0.5)placeItem(cur,CX,CY-92,true);else{addLoot(cur);addLoot(cur)}eb=[];banner={t:'Victory!',d:'The trapdoor in the middle leads deeper',l:2.6};snd(520,0.6,'triangle',0.06)}
   saveRun()}
+ settleLoot();
  // pickups
  cur.pick=cur.pick.filter(h=>{const d=dist(h,P),want=(h.k!=='heart'&&h.k!=='half')||P.hp<P.maxHp;
   if(P.magnet&&want&&d<150&&d>1){h.x+=(P.x-h.x)/d*240*dt;h.y+=(P.y-h.y)/d*240*dt}
@@ -839,7 +859,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
   ctx.strokeStyle=wm?`rgba(255,180,70,${0.85*(1-k)})`:`rgba(255,250,230,${0.8*(1-k)})`;ctx.lineWidth=3*(1-k)+1;ctx.beginPath();ctx.arc(b.x,b.y,R*(0.35+0.65*k),0,7);ctx.stroke()}
  for(const p of parts){ctx.globalAlpha=Math.max(0,p.l/p.ml);ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
  drawDark();drawTele();
- ctx.restore();if(flashT>0){ctx.fillStyle=`rgba(255,246,225,${flashT/0.16*0.16})`;ctx.fillRect(MX,MY,MW,MH)}hud();if(cur.won>0){const k=1-cur.won/2.8;ctx.fillStyle=`rgba(255,${190+Math.round(k*50)},120,${Math.min(0.95,k*1.1)})`;ctx.fillRect(MX,MY,MW,MH)}if(fade>0){ctx.fillStyle=`rgba(5,2,8,${Math.min(1,fade)})`;ctx.fillRect(MX,MY,MW,MH)}
+ ctx.restore();if(flashT>0){ctx.fillStyle=`rgba(255,246,225,${flashT/0.16*0.16})`;ctx.fillRect(MX,MY,MW,MH)}if(state!=='title')hud();if(cur.won>0){const k=1-cur.won/2.8;ctx.fillStyle=`rgba(255,${190+Math.round(k*50)},120,${Math.min(0.95,k*1.1)})`;ctx.fillRect(MX,MY,MW,MH)}if(fade>0){ctx.fillStyle=`rgba(5,2,8,${Math.min(1,fade)})`;ctx.fillRect(MX,MY,MW,MH)}
  drawAim();
  if(inGV()&&Input.touchy){const FS=Input.floating,FR=Input.FR;ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const k of['L','R']){const f=FS[k],ox=f?f.ox:(k==='L'?95:VW-95),oy=f?f.oy:VH-95;
@@ -847,7 +867,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
 
 /* ---------- flow & input ---------- */
 function show(h){ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
-function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}initAudio();entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
+function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
    If you left mid-fight you come back at that room's door and its enemies return in full.
@@ -867,7 +887,7 @@ function loadRun(){const d=Save.getRun();if(!d)return false;
   ci=lim(d.ci|0,0,CHARS.length-1);floorN=d.floorN;runT=d.runT;RS=d.RS;if(!RS.ach)RS.ach={...newAR(),floorHurt:true};taken=d.taken;coinLeft=d.coinLeft;FL=d.FL;spikeT=d.spikeT||0;entry=d.entry||{x:CX,y:CY};
   rooms=new Map();for(const o of d.rooms){o.items=o.items.map(i=>({...i,it:find(i.it)})).filter(i=>i.it);o.shop=o.shop.map(w=>w.k==='item'?{...w,it:find(w.it)}:w).filter(w=>w.k!=='item'||w.it);o._d=o.doors;o.doors={};o.bombs=[];rooms.set(o.x+','+o.y,o)}
   for(const r of rooms.values()){for(const k in r._d){const nb=rooms.get(r._d[k]);if(nb)r.doors[k]=nb}delete r._d}
-  cur=rooms.get(d.cur);if(!cur)throw 0;P=Object.assign(newPlayer(CHARS[ci]),d.P);
+  cur=rooms.get(d.cur);if(!cur)throw 0;quiet=false;P=Object.assign(newPlayer(CHARS[ci]),d.P);
   buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;hitStop=0;
   if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
   return true}catch(e){Save.clearRun();return false}}
@@ -1001,14 +1021,18 @@ function renderPick(){const C=CHARS[ci],n=document.getElementById('cn');if(!n)re
  const fb=document.getElementById('fl'),fl=Ach.flames();if(fb){fb.hidden=fl.length<2||!open;fb.textContent='Flame: '+Ach.flame(flameId).n}
  document.getElementById('cs').innerHTML=['Health','Damage','Speed','Range'].map((l,j)=>`<span><em>${l}</em>${[1,2,3,4,5].map(i=>`<i class="${i<=C.s[j]?'on':''}"></i>`).join('')}</span>`).join('')}
 function selChar(d){ci=(ci+d+CHARS.length)%CHARS.length;Save.set('charIndex',ci);renderPick();snd(600,0.05,'triangle',0.03)}
-function showTitle(){state='title';show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue()}
+/* Build 38: behind the title there is always a quiet, empty first room, never what is left of the last run */
+let quiet=false;
+function quietRoom(){floorN=1;taken=[];RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};P=newPlayer(CHARS[ci]);genFloor();entry={x:CX,y:CY};
+ tears=[];eb=[];parts=[];booms=[];glows=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
+function showTitle(){state='title';if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue()}
 function drawPortrait(){const c=document.getElementById('pc');if(!c)return;const want=Math.round(72*dpr);if(c.width!==want){c.width=want;c.height=want}
  const g=c.getContext('2d'),old=ctx;ctx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,want,want);g.setTransform(dpr*1.35,0,0,dpr*1.35,0,0);
  const x=26.7,y=37,gl=g.createRadialGradient(x,y-12,1,x,y-12,22);gl.addColorStop(0,'rgba(255,190,80,.5)');gl.addColorStop(1,'rgba(255,190,80,0)');g.fillStyle=gl;g.fillRect(0,0,54,54);
  try{drawBody(CHARS[ci].id,x,y,0,1)}finally{ctx=old}
  if(!Ach.heroOpen(CHARS[ci].id)){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(12,6,16,.93)';g.fillRect(0,0,54,54);g.globalCompositeOperation='source-over'}}
 renderPick();
-P=newPlayer(CHARS[ci]);genFloor();addContinue();
+quietRoom();addContinue();
 /* phones often close a tab without any warning: save whenever the page goes out of view */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 /* iOS can suspend audio after a call or app switch: wake it on the next tap or key */
