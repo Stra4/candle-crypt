@@ -44,7 +44,7 @@
 - Το itch.io είναι διαφορετικό origin από το GitHub Pages, άρα τα localStorage saves ΔΕΝ μεταφέρονται αυτόματα. Γι' αυτό υπάρχει το "save code" (build 35): export στο GitHub, import στο itch.
 - Build 36: τα ?unlock=all, ?ads=test και ?ads=crazygames δουλεύουν μόνο σε localhost / 127.0.0.1 (τα χρειάζονται τα τεστ και η παραγωγή βίντεο), online αγνοούνται. Embed mode μέσα σε iframe, link Feedback, εμφάνιση έκδοσης («Build NN») στην αρχική, μικρό κουμπί Pause στο κινητό χωρίς full screen (στο build 37 το αντικατέστησε το Pause της ενιαίας διάταξης).
 - Πακέτο για το itch: `python3 tools/make_itch_zip.py` → `dist/candle-crypt-itch-bNN.zip` (το dist/ δεν μπαίνει στο git). Ρυθμίσεις itch: viewport 960×600, Fullscreen button, Mobile friendly (landscape).
-- **Στο itch.io (https://zengrovegames.itch.io/candle-crypt) είναι ανεβασμένο το build 37** (zip από το `main`, commit `edefb20`, 14/12/2026).
+- **Στο itch.io (https://zengrovegames.itch.io/candle-crypt) είναι ανεβασμένο το build 38** (zip από το `main`, commit `95ed4c2`, 16/12/2026).
 - Το itch.io **δεν** ενημερώνεται αυτόματα: το zip το ανεβάζει ο δημιουργός με το χέρι. Άλλαξε τη γραμμή «είναι ανεβασμένο το build …» **μόνο όταν ο δημιουργός επιβεβαιώσει** ότι ανέβασε νέο build, όχι όταν γίνεται merge ή φτιάχνεται zip.
 
 ## Κανόνες ασφαλείας
