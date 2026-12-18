@@ -542,7 +542,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function shadow(x,y,rx){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y,rx,rx*0.35,0,0,7);ctx.fill()}
 function circ(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
-let bg=null,CB=BIOMES[0],brickPat=null;
+let bg=null,CB=BIOMES[0],brickPat=null;const CORE_CRACKS=10;
 const brickTile=document.createElement('canvas');brickTile.width=64;brickTile.height=64;
 function buildBg(){CB=biome();const B=CB;bg=document.createElement('canvas');bg.width=W*dpr;bg.height=H*dpr;const c=bg.getContext('2d');c.scale(dpr,dpr);
  const bh=(d=0)=>`hsl(${B.wall[0]+Math.random()*12},${B.wall[1]+Math.random()*7}%,${B.wall[2]+d+Math.random()*6}%)`;
@@ -562,7 +562,8 @@ function buildBg(){CB=biome();const B=CB;bg=document.createElement('canvas');bg.
   for(let i=0;i<30;i++){c.fillStyle=`rgba(160,230,255,${rnd(0.05,0.25)})`;c.fillRect(rnd(T,W-T),rnd(T,H-T),2,2)}}
  if(B.deco==='lava'||B.deco==='core'){const n=B.deco==='core'?18:10;c.lineCap='round';
   for(let i=0;i<n;i++){let x=rnd(T+10,W-T-10),y=rnd(T+10,H-T-10);const pts=[[x,y]];for(let j=0;j<ri(3,6);j++){x+=rnd(-22,22);y+=rnd(-22,22);pts.push([x,y])}
-   for(const [w,col] of [[6,B.deco==='core'?'rgba(255,170,40,.25)':'rgba(255,80,20,.22)'],[2,B.deco==='core'?'#ffd36a':'#ff6a1a']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach(([px,py],k)=>k?c.lineTo(px,py):c.moveTo(px,py));c.stroke()}}}
+   if(B.deco==='core'&&i>=CORE_CRACKS)continue; // build 41: the random numbers are still drawn for all 18, so the rooms stay the same
+   for(const [w,col] of [[6,B.deco==='core'?'rgba(255,70,20,.15)':'rgba(255,80,20,.22)'],[2,B.deco==='core'?'#b8360f':'#ff6a1a']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach(([px,py],k)=>k?c.lineTo(px,py):c.moveTo(px,py));c.stroke()}}}
  c.fillStyle='rgba(0,0,0,.3)';c.fillRect(T,T,W-2*T,12);c.fillRect(T,T,12,H-2*T);
  c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=4;c.strokeRect(T-2,T-2,W-2*T+4,H-2*T+4);
  const bc=brickTile.getContext('2d');bc.setTransform(2,0,0,2,0,0);bc.fillStyle=B.bg;bc.fillRect(0,0,32,32);for(const [x,y,w] of [[1,1,30],[0,17,15],[17,17,15]]){bc.fillStyle=bh(-2);bc.fillRect(x,y,w,14)}
@@ -582,7 +583,7 @@ function drawSpike0(k){const x=k.x,y=k.y,st=spikeState(k),Z=SPK[CB.deco]||SPK.nu
   if(h>0){ctx.fillStyle=Z.s[ti];ctx.beginPath();ctx.moveTo(sx-w,sy+3);ctx.lineTo(sx+lean,sy+3-hh);ctx.lineTo(sx+w,sy+3);ctx.closePath();ctx.fill();
    if(Z.tip){ctx.fillStyle=Z.hi;ctx.beginPath();ctx.moveTo(sx+lean*0.7-w*0.35,sy+3-hh*0.6);ctx.lineTo(sx+lean,sy+3-hh);ctx.lineTo(sx+lean*0.7+w*0.35,sy+3-hh*0.6);ctx.closePath();ctx.fill()}
    else{ctx.fillStyle=Z.hi;ctx.beginPath();ctx.moveTo(sx-1,sy+2);ctx.lineTo(sx+lean,sy+3-hh);ctx.lineTo(sx+1.5,sy+2);ctx.closePath();ctx.fill()}}})}
-function drawLava(l){const x=l.x,y=l.y;ctx.fillStyle='#1e0905';rr(x+3,y+3,T-6,T-6,12);ctx.fill();const g=ctx.createRadialGradient(x+T/2,y+T/2,3,x+T/2,y+T/2,T/2);g.addColorStop(0,'#ffe08a');g.addColorStop(0.55,'#ff6a1a');g.addColorStop(1,'#a8240c');ctx.fillStyle=g;rr(x+7,y+7,T-14,T-14,9);ctx.fill();
+function drawLava(l){const x=l.x,y=l.y;ctx.fillStyle='#1e0905';rr(x+3,y+3,T-6,T-6,12);ctx.fill();const g=ctx.createRadialGradient(x+T/2,y+T/2,3,x+T/2,y+T/2,T/2);g.addColorStop(0,'#ffb04a');g.addColorStop(0.55,'#d8400f');g.addColorStop(1,'#6e1606');ctx.fillStyle=g;rr(x+7,y+7,T-14,T-14,9);ctx.fill();
  const b=(now*1.4+l.p)%1;ctx.globalAlpha=1-b;circ(x+T/2+Math.sin(l.p*7)*8,y+T/2+Math.cos(l.p*5)*6,2+b*4,'#fff2a8');ctx.globalAlpha=1}
 function padlock(x,y,c){ctx.strokeStyle=c;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y-4,5,Math.PI,0);ctx.stroke();ctx.fillStyle=c;rr(x-8,y-4,16,13,3);ctx.fill();circ(x,y+1,2,'#2a1a10');ctx.fillStyle='#2a1a10';ctx.fillRect(x-1,y+1,2,5)}
 function drawDoor(d,nb,locked){const C=DOORC[d];
@@ -734,7 +735,7 @@ function drawEnemy(e){const x=e.x,y=e.y,t=e.t;if(e.burn>0){const fl=Math.sin(now
   ctx.fillStyle='#2e2830';ctx.beginPath();ctx.moveTo(x-12,yy+14);ctx.quadraticCurveTo(x-13,yy-6,x,yy-16);ctx.quadraticCurveTo(x+13,yy-6,x+12,yy+14);ctx.closePath();ctx.fill();
   ctx.fillStyle='#4a4048';ctx.beginPath();ctx.moveTo(x-7,yy-2);ctx.quadraticCurveTo(x,yy-14,x+7,yy-2);ctx.closePath();ctx.fill();ctx.fillStyle='#0a060c';ctx.beginPath();ctx.ellipse(x,yy-4,5.5,4.5,0,0,7);ctx.fill();
   circ(x-2.2,yy-4,1.4,'#ffd34a');circ(x+2.2,yy-4,1.4,'#ffd34a')}
- else if(e.type==='wisp'){const fl=Math.sin(t*14)*2,g=ctx.createRadialGradient(x,y,1,x,y,24);g.addColorStop(0,'rgba(122,224,255,.5)');g.addColorStop(1,'rgba(122,224,255,0)');ctx.fillStyle=g;ctx.fillRect(x-24,y-24,48,48);
+ else if(e.type==='wisp'){const fl=Math.sin(t*14)*2,g=ctx.createRadialGradient(x,y,1,x,y,18);g.addColorStop(0,'rgba(122,224,255,.3)');g.addColorStop(1,'rgba(122,224,255,0)');ctx.fillStyle=g;ctx.fillRect(x-18,y-18,36,36);
   ctx.fillStyle='#3fa8d8';ctx.beginPath();ctx.moveTo(x-9,y+4);ctx.quadraticCurveTo(x-10,y-8,x,y-18-fl);ctx.quadraticCurveTo(x+10,y-8,x+9,y+4);ctx.arc(x,y+4,9,0,Math.PI);ctx.closePath();ctx.fill();
   ctx.fillStyle='#bff2ff';ctx.beginPath();ctx.ellipse(x,y+3,5,7,0,0,7);ctx.fill();circ(x-2.5,y+2,1.5,'#0b3550');circ(x+2.5,y+2,1.5,'#0b3550')}
  else if(e.type==='gloom')drawGloom(e);
@@ -761,14 +762,14 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  if(P.moths)for(let i=0;i<P.moths;i++){const a=(P.mothA||0)+i*Math.PI;hole(P.x+Math.cos(a)*34,P.y-6+Math.sin(a)*34,30,0.6)}
  for(const q of cur.sconces)if(q.lit)hole(q.x,q.y+12,200+Math.sin(now*7+q.x)*6,0.95);
  let n=0;for(const b of tears){if(n++>30)break;hole(b.x,b.y,34,0.8)}
- for(const l of cur.lava)hole(l.x+T/2,l.y+T/2,75,0.85);
+ for(const l of cur.lava)hole(l.x+T/2,l.y+T/2,55,0.65);
  for(const o of cur.items)hole(o.x,o.y-10,55,0.7);
  for(const h of cur.pick)if(h.k.startsWith('key'))hole(h.x,h.y,36,0.7);
  for(const b of booms)hole(b.x,b.y,220*(b.l/0.35),1);
  for(const g of glows)hole(g.x,g.y-4,(150+Math.sin(now*23+g.x)*8)*Math.min(1,g.t/0.6),0.9);
  for(const b of cur.bombs)hole(b.x,b.y,70,0.8);
  if(cur.trap)hole(CX,CY,60,0.6);if(cur.type==='shop')hole(CX,T+44,90,0.8);if(cur.type==='altar')hole(CX,CY,130,0.85);
- for(const e of cur.en){if(e.type==='wisp')hole(e.x,e.y,50,0.7);else if(e.kind==='molten')hole(e.x,e.y,170,0.9)}
+ for(const e of cur.en){if(e.type==='wisp')hole(e.x,e.y,30,0.4);else if(e.kind==='molten')hole(e.x,e.y,170,0.9)}
  if(CB.deco==='crystal')for(const k of cur.rocks)if(!k.wall)hole(k.x+T/2,k.y+T/2,30,0.16);
  L.globalCompositeOperation='source-over';
  const blob=(x,y,r,k)=>{const g=L.createRadialGradient(x,y,r*0.2,x,y,r);g.addColorStop(0,`rgba(${CB.dark},${k})`);g.addColorStop(1,`rgba(${CB.dark},0)`);L.fillStyle=g;L.fillRect(x-r,y-r,2*r,2*r)};
