@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.route('**/js/game.js',patch)
     pg.goto(BASE+'?ads=off');pg.wait_for_timeout(500)
     ev=lambda s:pg.evaluate(f"__ev({json.dumps(s)})")
-    import re as _re;check('build label',bool(_re.search(r'Test build \d+',pg.content())))
+    import re as _re;check('build number in the page',bool(_re.search(r'data-build="\d+"',pg.content())))
     ev("__k.start()");ev("__k.setFloor(3)")
     ev("(()=>{const r=[...__k.s.rooms.values()].find(r=>r.type==='normal');r.en.length=0;r.spawned=true;__k.setCur(r);__k.setP({x:300,y:220})})()")
     ev("(()=>{const e=mk('snuffer',420,200);e.wake=0;cur.en.push(e);window.__s=e;const b=mk('bat',200,300);b.wake=0;cur.en.push(b);window.__b=b})()")

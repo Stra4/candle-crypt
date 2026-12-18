@@ -1,5 +1,5 @@
 # Builds the package for itch.io:  python3 tools/make_itch_zip.py   ->  dist/candle-crypt-itch-bNN.zip
-# NN is the build number from the "Test build NN" label in index.html.
+# NN is the build number from data-build="NN" in index.html (players only see the version, e.g. "v1.0").
 # The zip holds only what the game loads: index.html at its root, plus css/, js/ and fonts/,
 # with relative paths. Never tests/, tools/, dist/, .git or CLAUDE.md.
 # Optional:  --out PATH  to write the zip somewhere else (the tests use this).
@@ -9,8 +9,8 @@ FILES = ['index.html']
 DIRS = ['css', 'js', 'fonts']
 
 def build_number():
-    m = re.search(r'Test build (\d+)', open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())
-    if not m: sys.exit('No "Test build NN" label in index.html')
+    m = re.search(r'data-build="(\d+)"', open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())
+    if not m: sys.exit('No data-build="NN" in index.html')
     return m.group(1)
 
 def entries():

@@ -16,7 +16,8 @@ function gvSync(){document.body.classList.toggle('gv',document.body.classList.co
 try{TOUCHLAND.addEventListener('change',gvSync)}catch(e){try{TOUCHLAND.addListener(gvSync)}catch(_){}}
 gvSync();
 /* the build number, read from the label in index.html, so it is written in one place only */
-const BUILD=((document.querySelector('.top p')||{}).textContent||'').match(/build (\d+)/i)?.[1]||'';
+/* players see only the version ("v1.0"); the build number lives in data-build, for the code and the itch zip name */
+const VEREL=document.getElementById('version'),BUILD=(VEREL&&VEREL.dataset.build)||'',VERSION=((VEREL||{}).textContent||'').trim();
 const W=720,H=432,T=48,CX=W/2,CY=H/2;
 const dpr=Math.min(2,window.devicePixelRatio||1);
 let VW=W,VH=H,S=1,OX=0,OY=0,MX=0,MY=0,MW=W,MH=H;
@@ -1028,7 +1029,7 @@ Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;if(state==='title'
 Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC())selChar(-1)});
 Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC())selChar(1)});
 Input.on('blur',()=>{if(state==='play')togglePause()});
-{const v=document.getElementById('ver');if(v&&BUILD)v.textContent='Build '+BUILD}
+{const v=document.getElementById('ver');if(v&&VERSION)v.textContent=VERSION}
 // on itch.io only: a way in for players who come from the test version
 if(ITCH){const r=ov.querySelector('.row');if(r){const p=document.createElement('p');p.className='itchl';p.innerHTML='<button class="lnk" data-a="sc-itch">Played the test version? Paste your save code</button>';r.after(p)}}
 const TITLE_HTML=ov.innerHTML;

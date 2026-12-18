@@ -16,7 +16,7 @@ def serve(directory,host,port):
     h=functools.partial(http.server.SimpleHTTPRequestHandler,directory=directory)
     s=http.server.ThreadingHTTPServer((host,port),h);threading.Thread(target=s.serve_forever,daemon=True).start();return s
 http.server.SimpleHTTPRequestHandler.log_message=lambda *a:None
-BUILD=re.search(r'Test build (\d+)',open(os.path.join(ROOT,'index.html'),encoding='utf-8').read()).group(1)
+_IDX=open(os.path.join(ROOT,'index.html'),encoding='utf-8').read();BUILD=re.search(r'data-build="(\d+)"',_IDX).group(1);VERSION=re.search(r'<p id="version"[^>]*>([^<]+)</p>',_IDX).group(1)
 
 # ---------- the itch zip ----------
 tmp=tempfile.mkdtemp(prefix='cc36-');zpath=os.path.join(tmp,'game.zip')
@@ -83,7 +83,7 @@ with sync_playwright() as p:
         check('game fills the frame '+nm,sc[0]==0 and abs(sc[2]-w)<1 and sc[1]+sc[3]<=h+0.5 and sc[3]>=h-46,str(sc))
         fit=E("(()=>{const o=document.getElementById('ov');return [o.scrollHeight,o.clientHeight]})()")
         check('title fits '+nm,fit[0]<=fit[1],str(fit))
-        check('build number shown '+nm,f.locator('#ver').is_visible() and f.locator('#ver').inner_text()=='Build '+BUILD)
+        check('version shown '+nm,f.locator('#ver').is_visible() and f.locator('#ver').inner_text()==VERSION)
         if w==960:
             check('no sound before any interaction',E("window.__acs.length")==0)
             f.locator('#ov .story').click();pg.wait_for_timeout(200)
@@ -172,11 +172,11 @@ with sync_playwright() as p:
     with c.expect_page() as np:a.click()
     check('Feedback opens in a new tab',np.value.url=='https://zengrovegames.itch.io/candle-crypt#comments' and pg.evaluate("__ev('state')")=='title')
     np.value.close()
-    check('build number on the title',pg.locator('#ver').inner_text()=='Build '+BUILD and pg.locator('.top p').inner_text().startswith('Test build '+BUILD+' · '))
+    check('version on the title, no build number for players',pg.locator('#ver').inner_text()==VERSION and pg.locator('.top p').inner_text()==VERSION and BUILD not in VERSION)
     pg.evaluate("__ev('Input.padOn=true')");seen=[]
     for i in range(12):pg.evaluate("__ev('padFocus(1)')");seen.append(pg.evaluate("document.activeElement.textContent"))
     check('gamepad can reach Feedback',"Feedback" in seen,str(seen))
-    pg.evaluate("__ev('showTitle()')");check('build number after showTitle',pg.locator('#ver').inner_text()=='Build '+BUILD)
+    pg.evaluate("__ev('showTitle()')");check('version after showTitle',pg.locator('#ver').inner_text()==VERSION)
     c.close()
     check('no page errors',not errs,str(errs))
     b.close()

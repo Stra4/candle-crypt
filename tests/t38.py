@@ -143,7 +143,7 @@ with sync_playwright() as p:
     s=ev("({st:state,f:floorN,t:cur.type})")
     check('New run still starts normally from the title',s['st']=='play' and s['f']==1 and s['t']=='start',str(s))
     check('save key unchanged',ev("Object.keys(localStorage).includes('candlecrypt.save.v1')"))
-    lab=pg.inner_text('.top p');check('build label (38 or later)',lab.startswith('Test build ') and int(lab.split()[2])>=38,lab)
+    bn=pg.get_attribute('#version','data-build');check('build number (38 or later)',int(bn)>=38,bn)
     check('no page errors',not errs,str(errs[:3]))
     b.close()
 print(f'{len(ok)} passed, {len(bad)} failed')
