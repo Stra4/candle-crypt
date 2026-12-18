@@ -114,14 +114,14 @@ with sync_playwright() as p:
                 touch('touchEnd',[]);pg.wait_for_timeout(20)
                 if cool:check(f'recharging: press at {sn} while aiming does not throw but shows it '+nm,held and s['b']==0 and s['still'] and s['deny'],str([held,s]))
                 else:check(f'ready: press at {sn} while aiming throws a flare '+nm,held and s['b']==1 and s['still'],str([held,s]))
-        # the recharge is drawn on the button: dark with a growing wedge, bright again when ready
+        # the recharge is drawn on the button and grows, bright again when ready
         def look(cd):
             ev(f"P.flareCd={cd}");pg.wait_for_timeout(120)
             return pg.evaluate("(()=>{const b=document.getElementById('bombF'),s=getComputedStyle(b);return {cool:b.classList.contains('cool'),k:parseFloat(b.style.getPropertyValue('--k')),bg:s.backgroundImage}})()")
         a=look("P.flareMax*0.75");z=look("P.flareMax*0.25");r=look(0)
-        check('recharging button is dark with a fill '+nm,a['cool'] and 'conic-gradient' in a['bg'],str(a))
+        check('recharging is shown on the button '+nm,a['cool'],str(a))   # its look is checked in t40 (ring since build 40)
         check('the fill grows as the flare recharges '+nm,0.2<=a['k']<=0.3 and 0.7<=z['k']<=0.8,str([a['k'],z['k']]))
-        check('ready button is bright again '+nm,not r['cool'] and 'conic' not in r['bg'] and r['k']==1,str(r))
+        check('ready button is bright again '+nm,not r['cool'] and r['k']==1,str(r))
         pg.screenshot(path=f'/tmp/t39_flare_{nm}.png');c.close()
 
     # ---------------- build

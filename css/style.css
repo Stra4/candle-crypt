@@ -133,10 +133,15 @@ body:not(.fs) #fsx{display:none}
 @media (max-width:560px),(max-height:330px){.sum{gap:2px 14px}.sum b{font-size:16px}}
 .ov .cont{display:block;margin:0 auto 8px;max-width:100%}
 #bomb.cool{opacity:.45}
-/* Build 39: the touch flare shows its recharge. Dark while it refills, a warm wedge grows round it, bright again when ready. */
-#bombF{--k:1;isolation:isolate}
+/* Build 39/40: the touch flare shows its recharge as a thin ring on its rim: it fills clockwise from 12 o'clock.
+   The icon stays whole, only dimmed, while it refills; when ready the ring is full and a soft warm glow surrounds the button. */
+#bombF{--k:1;isolation:isolate;border-color:transparent}
+#bombF .ring{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);transform:rotate(-90deg);pointer-events:none;overflow:visible}
+#bombF .ring circle{fill:none;stroke-width:4.5}
+#bombF .ring .trk{stroke:rgba(255,255,255,.1)}
+#bombF .ring .arc{stroke:#ffb12e;stroke-linecap:round;stroke-dasharray:100 100}
+#bombF:not(.cool){box-shadow:0 0 14px 3px rgba(255,177,46,.32)}
 #bombF::before{content:"";position:absolute;left:-16px;right:-16px;top:-16px;bottom:-8px;border-radius:50%} /* bigger touch area, the look stays the same; less below, towards the Sparks stick */
-#bombF.cool{background:conic-gradient(rgba(255,140,50,.5) calc(var(--k)*1turn),rgba(8,5,10,.88) 0);border-color:rgba(120,90,80,.55)}
 #bombF.cool i{filter:grayscale(.8) brightness(.55)}
 #bombF.ready{animation:fready .45s}
 @keyframes fready{0%{box-shadow:0 0 0 0 rgba(255,177,46,.9)}100%{box-shadow:0 0 0 16px rgba(255,177,46,0)}}

@@ -635,10 +635,10 @@ function drawGlow(g){const f=Math.min(1,g.t/0.6);ctx.globalAlpha=f;shadow(g.x,g.
 function drawFlareMeter(x,y){const k=1-P.flareCd/P.flareMax,ready=P.flareCd<=0,dn=now-flareNo<0.4;if(dn)x+=Math.sin((now-flareNo)*70)*3*(1-(now-flareNo)/0.4);ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke();
  ctx.strokeStyle=ready?'#ffb12e':'#a86a3a';ctx.beginPath();ctx.arc(x,y,9,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();
  ctx.globalAlpha=ready?1:0.45;ctx.fillStyle='#b0302a';rr(x-2,y-3,4,8,1.5);ctx.fill();circ(x,y-5,2.6+(ready?Math.sin(now*10):0)*0.6,'#ff8a3e');ctx.globalAlpha=1;
- ctx.font='13px system-ui,sans-serif';ctx.textAlign='left';ctx.fillStyle=ready?'#ffcf8a':dn?'#ff5a4a':'#a8949c';ctx.fillText(ready?'Flare':Math.ceil(P.flareCd)+'s',x+14,y+5);
+ ctx.font='13px system-ui,sans-serif';ctx.textAlign='left';if(ready){ctx.fillStyle='#ffcf8a';ctx.fillText('Flare',x+14,y+5)} // build 40: no seconds while it recharges, the ring says it
  const cool=!ready;if(cool!==flareCoolShown){const was=flareCoolShown;flareCoolShown=cool;for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b)b.classList.toggle('cool',cool)}
   const f=document.getElementById('bombF');if(f&&was===true&&!cool){f.classList.remove('ready','deny');void f.offsetWidth;f.classList.add('ready')}}
- const kk=ready?1:Math.round(k*40)/40;if(kk!==flareKShown){flareKShown=kk;const f=document.getElementById('bombF');if(f)f.style.setProperty('--k',kk)}}
+ const kk=ready?1:Math.round(k*100)/100;if(kk!==flareKShown){flareKShown=kk;const f=document.getElementById('bombF');if(f){f.style.setProperty('--k',kk);const a=f.querySelector('.ring .arc');if(a){a.style.strokeDasharray=kk*100+' 100';a.style.opacity=kk<0.01?0:1}}}}
 let flareCoolShown=null,flareKShown=-1;
 function waxSeal(x,y,kind,s=1){const big=kind==='gold',k=s*1.2*(big?1.12:1);ctx.fillStyle='#8a1a22';ctx.beginPath();for(let i=0;i<10;i++){const a=i*0.628,r=(i%2?10:12)*k;i?ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath();ctx.fill();
  circ(x,y,8.5*k,'#b8262e');ctx.font=`800 ${Math.round(14.5*s)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.2*s;ctx.strokeStyle='#3a0a0e';ctx.strokeText(SEAL[kind],x,y+5*s);ctx.fillStyle=big?'#ffe08a':'#ffffff';ctx.fillText(SEAL[kind],x,y+5*s)}
