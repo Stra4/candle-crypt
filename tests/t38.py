@@ -128,7 +128,7 @@ with sync_playwright() as p:
     pg.click('#ov [data-a=start]');pg.wait_for_timeout(200)
     ev("__k.setFloor(3);for(const r of rooms.values())if(r.type==='normal'){__k.setCur(r);break}");
     for i in range(10):ev("__k.step(1/30)")
-    saved=ev("({x:cur.x,y:cur.y,f:floorN,c:P.coins=7,ci})")
+    saved=ev("(cur.chests=[],cur.shop=[],{x:cur.x,y:cur.y,f:floorN,c:P.coins=7,ci})")   # no sealed chest under the player to spend the embers on
     ev("togglePause()");pg.wait_for_timeout(150);pg.click('#ov [data-a=quit]');pg.wait_for_timeout(200)
     quiet('after Save & quit',ev(QUIET),cont=True)
     pg.click('#ov [data-a=continue]');pg.wait_for_timeout(300)
@@ -143,7 +143,7 @@ with sync_playwright() as p:
     s=ev("({st:state,f:floorN,t:cur.type})")
     check('New run still starts normally from the title',s['st']=='play' and s['f']==1 and s['t']=='start',str(s))
     check('save key unchanged',ev("Object.keys(localStorage).includes('candlecrypt.save.v1')"))
-    check('build 38 label',pg.inner_text('.top p')=='Test build 38 · fixes before launch')
+    lab=pg.inner_text('.top p');check('build label (38 or later)',lab.startswith('Test build ') and int(lab.split()[2])>=38,lab)
     check('no page errors',not errs,str(errs[:3]))
     b.close()
 print(f'{len(ok)} passed, {len(bad)} failed')

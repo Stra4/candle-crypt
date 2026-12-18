@@ -34,8 +34,8 @@ const BIOMES=[
  {n:'The Caverns',from:3,wall:[24,24,14],floor:['#5c4733','#2a1d12'],rock:[28,20,32],bg:'#140c06',dark:'8,5,2',da:.72,deco:'roots'},
  {n:'Crystal Depths',from:5,wall:[205,26,14],floor:['#2e4b5a','#14212a'],rock:[200,22,34],bg:'#071016',dark:'2,6,12',da:.7,deco:'crystal'},
  {n:'Magma Veins',from:7,wall:[6,28,11],floor:['#4c2620','#1c0e0b'],rock:[10,10,22],bg:'#110504',dark:'14,3,2',da:.68,deco:'lava'},
- {n:'The Core',from:9,wall:[20,55,13],floor:['#7c3a14','#381306'],rock:[16,28,22],bg:'#190602',dark:'22,6,0',da:.55,deco:'core'}];
-const FINAL=10;const NIGHT={'The Crypt':.93,'The Caverns':.94,'Crystal Depths':.9,'Magma Veins':.87,'The Core':.76};
+ {n:'The Core',from:9,wall:[20,55,13],floor:['#5e2b10','#2a0d04'],rock:[16,28,22],bg:'#190602',dark:'22,6,0',da:.55,deco:'core'}];
+const FINAL=10;const NIGHT={'The Crypt':.93,'The Caverns':.94,'Crystal Depths':.9,'Magma Veins':.87,'The Core':.88};
 const biome=()=>{let b=BIOMES[0];for(const x of BIOMES)if(floorN>=x.from)b=x;return b};
 const BOSS={devourer:{n:'The Hollow Wick',d:'What you become if your flame goes out',hp:420,r:44},eclipse:{n:'The Eclipse',d:'A black sun that opens its eye only to strike',hp:110,r:44},moth:{n:'The Moth Queen',d:'Drawn to the last flame',hp:100,r:40},warden:{n:'The Warden',d:'Stone guardian of the crypt',hp:60,r:38},brood:{n:'Brood Mother',d:'Her children are never far away',hp:70,r:34},wraith:{n:'The Wraith',d:'It drifts between the walls',hp:65,r:32},molten:{n:'Molten Heart',d:'A shard of the burning core',hp:90,r:34}};
 function bossFor(f){if(f>=FINAL)return 'devourer';if(f===FINAL-1)return 'moth';if(f===FINAL-2)return 'eclipse';let pool=['warden'];if(f>=2)pool=['warden','brood'];if(f>=3)pool=['brood','wraith','twin'];if(f>=4)pool=['wraith','twin','molten','brood'];if(f>=6)pool=['twin','molten','wraith','brood','duo','duo'];return pick(pool)}
@@ -75,9 +75,9 @@ const ITEMS=[
  // trade-offs: something good, something bad
  {n:'Heavy Wax',t:1,d:'Damage ++ · Fire rate -- · Shot speed -',c:'#b07a40',f:p=>{p.dmg*=1.6;p.rate*=1.45;p.ts*=0.85}},
  {n:'Thin Wick',t:1,d:'Fire rate ++ · Damage --',c:'#f0e0b0',f:p=>{p.rate=Math.max(0.1,p.rate*0.6);p.dmg*=0.7}},
- {n:'Close Flame',t:1,d:'Damage ++ · Range --',c:'#ff3b3b',f:p=>{p.dmg*=1.8;p.range*=0.5}},
+ {n:'Close Flame',t:1,d:'Damage ++ · Range --',c:'#ff3b3b',f:p=>{p.dmg*=2.1;p.range*=0.5}},
  {n:'Scatter Wick',t:1,d:'Five sparks per throw · Damage --',c:'#ffb870',f:p=>{p.multi=5;p.dmg*=0.55}},
- {n:'Glass Candle',t:1,d:'Damage x2 · Less wax',c:'#cfe6ff',f:p=>{p.dmg*=2;p.maxHp=Math.max(2,p.maxHp-2);p.hp=Math.min(p.hp,p.maxHp)}},
+ {n:'Glass Candle',t:1,d:'Damage x2.4 · Less wax',c:'#cfe6ff',f:p=>{p.dmg*=2.4;p.maxHp=Math.max(2,p.maxHp-2);p.hp=Math.min(p.hp,p.maxHp)}},
  {n:'Smoldering Core',t:1,d:'Damage + · Your light shrinks',c:'#8a3a22',f:p=>{p.dmg+=1.5;p.light*=0.7}},
  {n:'Dark Pact',t:1,noMelee:1,d:'Damage +35% while the room is dark · -30% once every torch burns',c:'#3a2a5a',f:p=>p.pact=true},
  {n:'Candle Stub',t:1,d:'+1 wax · Your light shrinks',c:'#e8d6b0',f:p=>{p.maxHp=Math.min(MAXHP,p.maxHp+2);p.hp=Math.min(p.maxHp,p.hp+2);p.light*=0.7}},
@@ -214,14 +214,28 @@ function mk(type,x,y,small){const s=1+0.35*(floorN-1);const e={type,x,y,t:rnd(0,
  e.mhp=e.hp;return e}
 /* Build 38: open floor? Inside the room, clear of rocks, cave walls and lava (with a margin r). */
 function openAt(rm,x,y,r){if(x<T+r||x>W-T-r||y<T+r||y>H-T-r)return false;const hit=k=>x>k.x-r&&x<k.x+T+r&&y>k.y-r&&y<k.y+T+r;return !rm.rocks.some(hit)&&!rm.lava.some(hit)}
+/* Build 39: the tiles you can walk to from the doors without breaking a rock.
+   Rocks and cave walls block; spikes and lava do not. The paths between the doors (row 3, column 6) are always open. */
+const reachMemo=new WeakMap(),tileOf=(x,y)=>lim(Math.floor((x-T)/T),0,12)+','+lim(Math.floor((y-T)/T),0,6);
+function reachable(rm){const sig=rm.rocks.length+'/'+rm.rocks.map(k=>k.x+k.y*7).reduce((a,b)=>a+b,0),m=reachMemo.get(rm);if(m&&m.sig===sig)return m.set;
+ const solid=new Set(rm.rocks.map(k=>tileOf(k.x+T/2,k.y+T/2))),set=new Set(),q=[];
+ const add=(c,w)=>{const k=c+','+w;if(c<0||c>12||w<0||w>6||set.has(k)||solid.has(k))return;set.add(k);q.push([c,w])};add(6,3);
+ while(q.length){const [c,w]=q.pop();add(c+1,w);add(c-1,w);add(c,w+1);add(c,w-1)}reachMemo.set(rm,{sig,set});return set}
+const reachAt=(rm,x,y)=>reachable(rm).has(tileOf(x,y));
 /* a free spot about d away from the player: many angles and distances, or null (then the enemy stays put) */
-function openNear(e,d){const a0=rnd(0,6.28);for(const k of [1,0.8,1.2,0.65,1.35])for(let i=0;i<16;i++){const a=a0+i*Math.PI/8,x=P.x+Math.cos(a)*d*k,y=P.y+Math.sin(a)*d*k;if(openAt(cur,x,y,e.r))return {x,y}}return null}
+function openNear(e,d){const a0=rnd(0,6.28);for(const k of [1,0.8,1.2,0.65,1.35])for(let i=0;i<16;i++){const a=a0+i*Math.PI/8,x=P.x+Math.cos(a)*d*k,y=P.y+Math.sin(a)*d*k;if(openAt(cur,x,y,e.r)&&reachAt(cur,x,y))return {x,y}}return null}
+/* safety net: an enemy that walks (or the slow Watcher) never stays in a pocket closed off by rocks.
+   It moves to the nearest open tile the player can walk to. Flyers that chase you cross rocks freely and are left alone. */
+function unstick(e){if(e.type==='boss'||['bat','ghost','wisp'].includes(e.type))return;const k=tileOf(e.x,e.y);
+ if(reachable(cur).has(k)||cur.rocks.some(r=>tileOf(r.x+T/2,r.y+T/2)===k))return;
+ let best=null,bd=1e9;for(const t of reachable(cur)){const [c,w]=t.split(',').map(Number),x=T+c*T+T/2,y=T+w*T+T/2,d=Math.hypot(x-e.x,y-e.y)+(openAt(cur,x,y,e.r)?0:500);if(d<bd){bd=d;best={x,y}}}
+ if(best){e.x=best.x;e.y=best.y}}
 function spawnRoom(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime','spider','bat','slime','skull'];
  if(floorN>=2)types.push('skull','ghost','spider');if(floorN>=3)types.push('charger','charger','gloom');if(floorN>=4)types.push('eye','eye');if(floorN>=5)types.push('wisp');
  const champ=floorN>=3?Math.min(0.35,0.07*(floorN-2)):0;
  for(let i=0;i<n;i++){let x=CX,y=CY,ok=false,tr=0;
-  while(!ok&&tr++<80){x=rnd(T+30,W-T-30);y=rnd(T+30,H-T-30);ok=Math.hypot(x-P.x,y-P.y)>180&&openAt(r,x,y,22)}
-  if(!ok){let bd=-1;for(let c=0;c<13;c++)for(let w=0;w<7;w++){const tx=T+c*T+T/2,ty=T+w*T+T/2,dd=Math.hypot(tx-P.x,ty-P.y);if(dd>bd&&openAt(r,tx,ty,14)){bd=dd;x=tx;y=ty}}}
+  while(!ok&&tr++<80){x=rnd(T+30,W-T-30);y=rnd(T+30,H-T-30);ok=Math.hypot(x-P.x,y-P.y)>180&&openAt(r,x,y,22)&&reachAt(r,x,y)}
+  if(!ok){let bd=-1;for(let c=0;c<13;c++)for(let w=0;w<7;w++){const tx=T+c*T+T/2,ty=T+w*T+T/2,dd=Math.hypot(tx-P.x,ty-P.y);if(dd>bd&&openAt(r,tx,ty,14)&&reachAt(r,tx,ty)){bd=dd;x=tx;y=ty}}}
   let ty=i===0&&floorN>=3&&r.sconces.length&&Math.random()<0.45?'snuffer':pick(types);if(ty==='wisp'&&r.en.filter(o=>o.type==='wisp').length>=2)ty=pick(types.filter(t=>t!=='wisp'));const e=mk(ty,x,y);if(e.type!=='snuffer'&&Math.random()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}r.en.push(e)}}
 function go(d){const nb=cur.doors[d];cur=nb;if(cur.type==='secret')Ach.unlock('crack_in_wall');tears=[];eb=[];booms=[];glows=[];
  if(d==='w'){P.x=W-T-P.r-6;P.y=CY}else if(d==='e'){P.x=T+P.r+6;P.y=CY}else if(d==='n'){P.y=H-T-P.r-6;P.x=CX}else{P.y=T+P.r+6;P.x=CX}
@@ -244,7 +258,7 @@ const BOSS_HIT=0.6; // share of damage an average player actually lands on a bos
 /* Target fight length in seconds for floors 2-7. Testers can try other values with ?bosstime=12 in the address (default 8). */
 const MIDT=(()=>{try{const v=parseFloat(new URLSearchParams(location.search).get('bosstime'));return v>=3&&v<=60?v:8}catch(e){return 8}})();
 function bossTime(k){if(k==='devourer')return 22.5; // per life; it has two
- if(floorN<=1)return 11;if(k==='moth')return MIDT*1.4;if(k==='eclipse')return MIDT*1.4*0.56; // the closed eye shrugs off most hits, so it needs less health
+ if(floorN<=1)return 11;if(k==='moth')return MIDT*1.55;if(k==='eclipse')return MIDT*1.4*0.56; // the closed eye shrugs off most hits, so it needs less health
  return MIDT}
 function spawnBoss(r){const k=r.boss;let list;Object.assign(RS.ach,{bossHurt:false,bossLit:false,eclipseBad:false,mothDive:false});
  if(k==='twin')list=[mkBoss('warden',CX-110,CY-20,0.6),mkBoss('warden',CX+110,CY-20,0.6)];
@@ -315,7 +329,7 @@ function lightAt(x,y){if(cur.sconces.length&&cur.sconces.every(q=>q.lit))return 
  for(const q of cur.sconces)if(q.lit&&Math.hypot(x-q.x,y-q.y-12)<150)return true;for(const b of booms)if(Math.hypot(x-b.x,y-b.y)<200)return true;for(const g of glows)if(Math.hypot(x-g.x,y-g.y)<105*Math.min(1,g.t/0.6))return true;for(const b of cur.bombs)if(Math.hypot(x-b.x,y-b.y)<75)return true;return false}
 function damage(e,n){if(e.dead)return;if(e.inv>0){if(Math.random()<0.3)puff(e.x,e.y-10,'#fff2d8',3);return}const lt=e.type==='ghost'?lightAt(e.x,e.y):true;if(e.type==='ghost'&&!lt){if(!P.shadowEat){if(Math.random()<0.5)puff(e.x,e.y,'#2a2238',4);e.flash=0;return}n*=0.5}
  if(P.pact)n*=roomLit()?0.7:1.35;if(e.kind==='eclipse'&&!e.open){n*=0.15;RS.ach.eclipseBad=true;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
-let flareNo=-9;function placeBomb(){if(state!=='play'||adActive)return;if(P.flareCd>0){if(now-flareNo>0.25){flareNo=now;snd(170,0.06,'square',0.03);for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b){b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}}}return}
+let flareNo=-9;function placeBomb(){if(state!=='play'||adActive)return;if(P.flareCd>0){if(now-flareNo>0.25){flareNo=now;snd(170,0.06,'square',0.03);for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b){b.classList.remove('deny','ready');void b.offsetWidth;b.classList.add('deny')}}}return}
  P.flareCd=P.flareMax;const m=Math.hypot(P.ax,P.ay)||1,tx=lim(P.x+P.ax/m*110,T+14,W-T-14),ty=lim(P.y+P.ay/m*110,T+14,H-T-14);
  cur.bombs.push({x:tx,y:ty,sx:P.x,sy:P.y-14,fly:0.3,t:1.0});snd(500,0.15,'triangle',0.04)}
 function explode(b){const R=P.blast?125:90;booms.push({x:b.x,y:b.y,l:0.35,R});glows.push({x:b.x,y:b.y,t:2.2,a:rnd(-0.7,0.7)});flashT=0.16;sparkBurst(b.x,b.y,40);shake=0.16;Sound.hiss(0.45,0.13,1600);snd(1500,0.3,'sine',0.045);snd(330,0.35,'triangle',0.05);Input.rumble(140,0.45);
@@ -364,7 +378,7 @@ function mothAI(e,dt,ux,uy,rage){
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.vx=ux*400;e.vy=uy*400;e.ch=0.65;snd(160,0.3,'sawtooth',0.05)}return}
  if(e.ch>0){e.ch-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(Math.random()<dt*18)shoot(e.x,e.y,rnd(0,6.28),60,'#e8dcb8');return}
  e.x+=(ux*40+Math.cos(e.t*2.3)*70)*dt;e.y+=(uy*30+Math.sin(e.t*3.1)*50)*dt;e.ac-=dt;
- if(e.ac<=0){e.n++;e.ac=rage?1.35:1.9;const p=e.n%3;
+ if(e.ac<=0){e.n++;e.ac=rage?1.2:1.7;const p=e.n%3;
   if(p===0)for(let i=0;i<14;i++)shoot(e.x,e.y,i*0.449+e.t,90+floorN*6,'#e8dcb8');
   else if(p===1){if(rage&&cur.en.filter(o=>o.type==='bat'&&!o.dead).length<4){for(const sd of[-1,1]){const b=mk('bat',e.x+sd*40,e.y);b.wake=0.3;cur.en.push(b)}snd(300,0.2,'sine',0.04)}
    else{const a=Math.atan2(uy,ux);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.25,170,'#d9c9ff')}}
@@ -468,7 +482,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
    if(e.app>0){e.app-=dt;if(e.app<=0){for(let i=0;i<4;i++)shoot(e.x,e.y,i*Math.PI/2,150+floorN*10);snd(520,0.2,'sine',0.04)}}
    else{e.x+=ux*35*dt;e.y+=uy*35*dt;if(e.tt<=0){const q=openNear(e,170);if(q){e.x=q.x;e.y=q.y}e.app=0.7;e.tt=rnd(2.6,3.4)}}}
   else bossAI(e,dt,ux,uy);
-  for(const k of cur.rocks)if(k.wall||!['bat','ghost','wisp','eye'].includes(e.type))pushOut(e,k);
+  for(const k of cur.rocks)if(k.wall||!['bat','ghost','wisp','eye'].includes(e.type))pushOut(e,k);unstick(e);
   e.x=lim(e.x,T+e.r,W-T-e.r);e.y=lim(e.y,T+e.r,H-T-e.r);
   if(d<e.r+P.r*0.8&&!(e.app>0)){hitSrc=e;hurt(e.type==='boss'?(floorN<=2||e.kind==='devourer'?1:2):1)}}
  P.flareCd=Math.max(0,P.flareCd-dt);for(const b of cur.bombs){if(b.fly>0)b.fly-=dt;b.t-=dt;if(b.t<=0){b.dead=1;explode(b)}}cur.bombs=cur.bombs.filter(b=>!b.dead);
@@ -621,8 +635,10 @@ function drawFlareMeter(x,y){const k=1-P.flareCd/P.flareMax,ready=P.flareCd<=0,d
  ctx.strokeStyle=ready?'#ffb12e':'#a86a3a';ctx.beginPath();ctx.arc(x,y,9,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();
  ctx.globalAlpha=ready?1:0.45;ctx.fillStyle='#b0302a';rr(x-2,y-3,4,8,1.5);ctx.fill();circ(x,y-5,2.6+(ready?Math.sin(now*10):0)*0.6,'#ff8a3e');ctx.globalAlpha=1;
  ctx.font='13px system-ui,sans-serif';ctx.textAlign='left';ctx.fillStyle=ready?'#ffcf8a':dn?'#ff5a4a':'#a8949c';ctx.fillText(ready?'Flare':Math.ceil(P.flareCd)+'s',x+14,y+5);
- const cool=!ready;if(cool!==flareCoolShown){flareCoolShown=cool;for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b)b.classList.toggle('cool',cool)}}}
-let flareCoolShown=null;
+ const cool=!ready;if(cool!==flareCoolShown){const was=flareCoolShown;flareCoolShown=cool;for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b)b.classList.toggle('cool',cool)}
+  const f=document.getElementById('bombF');if(f&&was===true&&!cool){f.classList.remove('ready','deny');void f.offsetWidth;f.classList.add('ready')}}
+ const kk=ready?1:Math.round(k*40)/40;if(kk!==flareKShown){flareKShown=kk;const f=document.getElementById('bombF');if(f)f.style.setProperty('--k',kk)}}
+let flareCoolShown=null,flareKShown=-1;
 function waxSeal(x,y,kind,s=1){const big=kind==='gold',k=s*1.2*(big?1.12:1);ctx.fillStyle='#8a1a22';ctx.beginPath();for(let i=0;i<10;i++){const a=i*0.628,r=(i%2?10:12)*k;i?ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath();ctx.fill();
  circ(x,y,8.5*k,'#b8262e');ctx.font=`800 ${Math.round(14.5*s)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.2*s;ctx.strokeStyle='#3a0a0e';ctx.strokeText(SEAL[kind],x,y+5*s);ctx.fillStyle=big?'#ffe08a':'#ffffff';ctx.fillText(SEAL[kind],x,y+5*s)}
 function drawChest(c){const x=c.x,y=c.y,col=c.kind==='brown'?'#8a5a2b':c.kind==='gold'?'#6a4a3a':'#5e4a44',dark=c.kind==='brown'?'#5a3818':'#3a2620';shadow(x,y+12,18);

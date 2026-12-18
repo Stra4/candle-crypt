@@ -5,7 +5,7 @@ h=functools.partial(http.server.SimpleHTTPRequestHandler,directory=ROOT)
 http.server.SimpleHTTPRequestHandler.log_message=lambda *a:None
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',PORT),h);threading.Thread(target=srv.serve_forever,daemon=True).start()
 env=dict(os.environ,BASE=f'http://localhost:{PORT}/');fails=[]
-for t in ['t31.py','t32.py','t33.py','t34.py','t35.py','t36.py','t37.py','t38.py','fuzz32.py']:
+for t in ['t31.py','t32.py','t33.py','t34.py','t35.py','t36.py','t37.py','t38.py','t39.py','fuzz32.py']:
     print(f'\n===== {t} =====',flush=True)
     r=subprocess.run([sys.executable,os.path.join(ROOT,'tests',t)],env=env,capture_output=True,text=True)
     out=r.stdout+r.stderr;print(out[-3000:])
