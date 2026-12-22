@@ -19,7 +19,11 @@ gvSync();
 /* players see only the version ("v1.0"); the build number lives in data-build, for the code and the itch zip name */
 const VEREL=document.getElementById('version'),BUILD=(VEREL&&VEREL.dataset.build)||'',VERSION=((VEREL||{}).textContent||'').trim();
 const W=720,H=432,T=48,CX=W/2,CY=H/2;
-const dpr=Math.min(2,window.devicePixelRatio||1);
+/* Build 42: browsers built into other apps (Instagram, Messenger, Facebook, TikTok, any Android WebView) draw slowly.
+   The user agent is the same inside an iframe, so this works on itch.io too. */
+const UA=navigator.userAgent||'',INAPP=/Instagram|FBAN|FBAV|FB_IAB|Messenger|Orca-Android|musical_ly|BytedanceWebview|trill|;\s?wv\)/i.test(UA),ANDROID=/Android/i.test(UA);
+/* canvas pixels per CSS pixel. It only ever goes down, see quality(). Only sharpness depends on it: the game itself works in W x H units. */
+let dpr=Math.min(INAPP?1:2,window.devicePixelRatio||1);
 let VW=W,VH=H,S=1,OX=0,OY=0,MX=0,MY=0,MW=W,MH=H;
 function resize(){const b=cv.getBoundingClientRect();VW=Math.max(1,b.width);VH=Math.max(1,b.height);cv.width=Math.round(VW*dpr);cv.height=Math.round(VH*dpr);S=Math.min(VW/W,VH/H);OX=(VW-W*S)/2;OY=(VH-H*S)/2;MX=-OX/S;MY=-OY/S;MW=VW/S;MH=VH/S;
  // where the overlay buttons go: Pause/Exit on the left wall just under the wax bar; the flare no higher than under the map
@@ -884,7 +888,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
    ctx.globalAlpha=f?0.32:0.12;circ(ox,oy,FR,'#e8d6f0');ctx.globalAlpha=f?0.75:0.25;circ(ox+(f?f.x:0)*FR*0.7,oy+(f?f.y:0)*FR*0.7,FR*0.42,k==='L'?'#b585e8':'#ffa940');ctx.globalAlpha=1}}}
 
 /* ---------- flow & input ---------- */
-function show(h){ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
+function show(h){ov.classList.remove('hasinapp');ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
 function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
@@ -991,7 +995,7 @@ function scAction(a,b){if(a==='sc-export')scExport();else if(a==='sc-copy')scCop
  else if(a==='sc-no')scPaste(false,scText);else if(a==='sc-yes'){if(scRec&&Save.importData(scRec)){scRec=null;location.reload()}else scPaste(true,scText)}}
 function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>Floor ${floorN} · progress saved</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">Save &amp; quit</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
  else if(state==='pause'){state='play';ov.hidden=true}}
-ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start')start();else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('ia-')){inappAction(a,b);return}if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start')start();else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
  else if(a==='howto')show(HOWTO());else if(a==='achs')show(ACHS(state==='title'?'title':'pauseback'));else if(a==='flame'){const fl=Ach.flames();const i=fl.findIndex(f=>f.id===flameId);flameId=fl[(i+1)%fl.length].id;Save.set('flame',flameId);renderPick()}else if(a==='credits')show(CREDITS(state==='title'?'title':'pauseback'));else if(a==='pauseback'){state='play';togglePause()}
  else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
@@ -1043,14 +1047,32 @@ function selChar(d){ci=(ci+d+CHARS.length)%CHARS.length;Save.set('charIndex',ci)
 let quiet=false;
 function quietRoom(){floorN=1;taken=[];RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};P=newPlayer(CHARS[ci]);genFloor();entry={x:CX,y:CY};
  tears=[];eb=[];parts=[];booms=[];glows=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
-function showTitle(){state='title';if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue()}
+function showTitle(){state='title';if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();inappBox()}
+/* Build 42: in an in-app browser the title (and only the title) suggests opening the game in the real browser.
+   Android gets a real link, used only when the player taps it; iPhone has no such link, so it gets the instruction. */
+const GAMEURL='https://zengrovegames.itch.io/candle-crypt',
+ INTENT='intent://zengrovegames.itch.io/candle-crypt#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end',
+ INAPP_HOW='Tap ••• and choose Open in browser';
+let inappOff=false,inappHint=false,inappT=0;
+function inappBox(){if(!INAPP||inappOff||state!=='title'||ov.querySelector('.inapp'))return;const d=document.createElement('div');d.className='inapp';
+ d.innerHTML=`<p>For smooth play, open this game in your browser.<span class="iahow" role="status"${ANDROID&&!inappHint?' hidden':''}>${INAPP_HOW}</span></p><div class="iarow">${ANDROID?`<a class="btn main" data-a="ia-open" target="_top" href="${INTENT}">Open in browser</a>`:''}<button class="btn" data-a="ia-copy">Copy link</button><button class="lnk" data-a="ia-off">Play here anyway</button></div>`;
+ ov.prepend(d);ov.classList.add('hasinapp')}
+function inappAction(a,b){if(a==='ia-off'){inappOff=true;clearTimeout(inappT);const d=ov.querySelector('.inapp');if(d)d.remove();ov.classList.remove('hasinapp');const p=ov.querySelector('[data-a=continue],[data-a=start]');if(p)p.focus({preventScroll:true})}
+ else if(a==='ia-copy')inappCopy(b);
+ else if(a==='ia-open'){ // the link does the work; if the page is still in view 1.5 seconds later, it did nothing here
+  let left=false;const gone=()=>{if(document.hidden)left=true};document.addEventListener('visibilitychange',gone);clearTimeout(inappT);
+  inappT=setTimeout(()=>{document.removeEventListener('visibilitychange',gone);if(left||document.hidden)return;inappHint=true;const h=ov.querySelector('.iahow');if(h)h.hidden=false},1500)}}
+async function inappCopy(b){let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(GAMEURL);ok=true}}catch(e){}
+ if(!ok){const t=document.createElement('textarea');t.value=GAMEURL;t.readOnly=true;t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(t);
+  try{t.focus({preventScroll:true});t.setSelectionRange(0,GAMEURL.length);ok=document.execCommand('copy')}catch(e){}t.remove()}
+ if(ok)b.textContent='Copied ✓';else{const h=ov.querySelector('.iahow');if(h){h.textContent='zengrovegames.itch.io/candle-crypt';h.hidden=false}}}
 function drawPortrait(){const c=document.getElementById('pc');if(!c)return;const want=Math.round(72*dpr);if(c.width!==want){c.width=want;c.height=want}
  const g=c.getContext('2d'),old=ctx;ctx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,want,want);g.setTransform(dpr*1.35,0,0,dpr*1.35,0,0);
  const x=26.7,y=37,gl=g.createRadialGradient(x,y-12,1,x,y-12,22);gl.addColorStop(0,'rgba(255,190,80,.5)');gl.addColorStop(1,'rgba(255,190,80,0)');g.fillStyle=gl;g.fillRect(0,0,54,54);
  try{drawBody(CHARS[ci].id,x,y,0,1)}finally{ctx=old}
  if(!Ach.heroOpen(CHARS[ci].id)){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(12,6,16,.93)';g.fillRect(0,0,54,54);g.globalCompositeOperation='source-over'}}
 renderPick();
-quietRoom();addContinue();
+quietRoom();addContinue();inappBox();
 /* phones often close a tab without any warning: save whenever the page goes out of view */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 /* iOS can suspend audio after a call or app switch: wake it on the next tap or key */
@@ -1058,7 +1080,20 @@ for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev
 let last=performance.now();
 /* while an ad plays: freeze the game, silence everything, then carry on */
 Ads.init({onPause(){adActive=true;Input.reset();Sound.pauseAll()},onResume(){adActive=false;Sound.resumeAll();last=performance.now()}});
-function loop(t){const dt=Math.min(0.033,Math.max(0,(t-last)/1000));last=t;now=t/1000;if(state==='play'&&!adActive)update(dt);
+/* Automatic quality: if real frames stay under ~45 per second for 2 seconds of play, draw fewer pixels (2, 1.5, 1, 0.75).
+   One step per 2 seconds at most and never back up until the page is reloaded. The first 2 seconds of every stretch of play
+   (start, after a pause, after a hidden tab) are not counted. ?quality=full turns it off, only on localhost (video capture). */
+const QSTEPS=[1.5,1,0.75],QFPS=45,QMS=2000,QFULL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]quality=full\b/.test(location.search);
+let qWarm=0,qT=0,qN=0;
+function quality(ms){if(QFULL)return;if(state!=='play'||adActive||document.hidden||ms>1000){qWarm=qT=qN=0;return}
+ if(qWarm<QMS){qWarm+=ms;return}
+ qT+=ms;qN++;if(qT<QMS)return;const fps=qN*1000/qT;qT=qN=0;if(fps>=QFPS)return;
+ const next=QSTEPS.find(q=>q<dpr);if(next)setQuality(next)}
+function setQuality(q){dpr=q;resize();
+ // the room background is kept and only scaled down: drawing it again would move its cracks and stones
+ if(bg){const n=document.createElement('canvas');n.width=W*dpr;n.height=H*dpr;n.getContext('2d').drawImage(bg,0,0,n.width,n.height);bg=n}}
+document.addEventListener('visibilitychange',()=>{qWarm=qT=qN=0});
+function loop(t){quality(t-last);const dt=Math.min(0.033,Math.max(0,(t-last)/1000));last=t;now=t/1000;if(state==='play'&&!adActive)update(dt);
  if(cur&&P){const d=P.hp<=2?1:Math.max(0,1-P.hp/P.maxHp)*0.8;Sound.music.set({on:state==='play'||state==='pause',biome:Math.max(0,BIOMES.indexOf(CB)),combat:cur.en.length>0,boss:cur.type==='boss'&&cur.en.length>0,danger:state==='pause'?0:d})}
  const playing=state==='play'&&!adActive;if(playing!==wasPlaying){wasPlaying=playing;if(playing)Ads.gameplayStart();else Ads.gameplayStop()}
  const aimOn=Input.mouse.on&&state==='play'&&!adActive;if(aimOn!==aimCls){aimCls=aimOn;document.body.classList.toggle('mouseaim',aimOn)}

@@ -188,3 +188,21 @@ body.embed .guide,body.embed .foot,body.embed .top>div:first-child{display:none}
 }
 @media (pointer:coarse){body.embed .wrap{padding-bottom:6px}}
 .ov p.links{max-width:none}
+
+/* Build 42: "open in your browser", on the title and only in in-app browsers (js/game.js, inappBox).
+   Landscape: a strip above the title, which gives up its story and controls lines on short screens.
+   Portrait: a box at the bottom of the screen, away from the small game window and its Play button. */
+.inapp{position:relative;z-index:13;display:flex;align-items:center;justify-content:center;gap:6px 14px;width:min(100%,620px);padding:5px 10px;background:#24172a;border:1px solid var(--amber);border-radius:10px}
+.ov .inapp p{font-size:13px;line-height:1.3;color:var(--ink);text-align:left;max-width:none}
+.inapp .iahow{display:block;color:var(--amber)}.inapp .iahow[hidden]{display:none}
+.stage:has(.ov:not([hidden]) .inapp) .fsbar #pz2{visibility:hidden} /* Pause does nothing on the title and would peek out from behind the box */
+.iarow{display:flex;flex:none;align-items:center;gap:10px}
+.ov .inapp .btn{display:inline-flex;align-items:center;min-height:36px;font-size:15px;padding:0 12px;text-decoration:none;white-space:nowrap}
+.inapp .lnk{font-size:12px;color:var(--dim);white-space:nowrap;min-height:36px}
+@media (max-height:420px){.ov.hasinapp{gap:4px;padding:4px 16px}.ov.hasinapp .story,.ov.hasinapp .tk,.ov.hasinapp .keys{display:none!important}.ov.hasinapp:has(.cont) h2{font-size:23px}}
+@media (orientation:portrait){
+ .inapp{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:15;width:auto;max-width:460px;margin:0 auto;flex-direction:column;gap:10px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+ .ov .inapp p{font-size:15px;text-align:center;text-wrap:balance}
+ .iarow{flex-wrap:wrap;justify-content:center;gap:4px 10px}
+ .ov .inapp .btn{min-height:44px;font-size:16px}
+ .inapp .lnk{flex-basis:100%;min-height:36px;margin-bottom:-6px}}

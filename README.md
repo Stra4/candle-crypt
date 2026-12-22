@@ -67,6 +67,16 @@ full screen, in a frame or not: sticks at the bottom corners at the same height,
 right stick, and small Pause (and, in full screen, Exit) buttons on the left wall under the wax bar.
 Portrait and desktop keep the page layout.
 
+## In-app browsers and automatic quality
+
+Instagram, Messenger, Facebook, TikTok and other Android WebViews draw slowly. The game knows them by the user agent
+(also inside an iframe) and, on the title only, suggests opening the game in the real browser: a link on Android,
+an instruction on iPhone. The link and texts are in `js/game.js` (`inappBox`).
+
+On every device `quality()` in `js/game.js` measures real frames during play. Under ~45 fps for 2 seconds, the canvas
+resolution drops one step (2, 1.5, 1, 0.75 pixels per CSS pixel) and stays there until the page is reloaded. In-app browsers start at 1.
+Only sharpness changes. `?quality=full` turns this off, only on localhost / 127.0.0.1 (for video capture on a slow machine).
+
 ## Ads
 
 The game calls only:
