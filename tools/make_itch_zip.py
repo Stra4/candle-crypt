@@ -1,5 +1,5 @@
 # Builds the package for itch.io:  python3 tools/make_itch_zip.py   ->  dist/candle-crypt-itch-bNN.zip
-# NN is the build number from data-build="NN" in index.html (players only see the version, e.g. "v1.0").
+# NN is the build number from data-build="NN" in index.html (players only see the version, e.g. "v1.1").
 # The zip holds only what the game loads: index.html at its root, plus css/, js/ and fonts/,
 # with relative paths. Never tests/, tools/, dist/, .git or CLAUDE.md.
 # Optional:  --out PATH  to write the zip somewhere else (the tests use this).

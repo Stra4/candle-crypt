@@ -75,7 +75,7 @@ with sync_playwright() as p:
     # lava still burns the same
     ev("state='play';cur.en=[];cur.lava=[{x:48+5*48,y:48+2*48,p:0}];P.x=48+5*48+24;P.y=48+2*48+24;P.inv=0;P.fly=false;P.hp=P.maxHp;window.__force=1;update(1/60);window.__force=0")
     check('lava still hurts the same (1 wax)',ev("P.maxHp-P.hp")==1)
-    bn=pg.get_attribute('#version','data-build');check('build number 41 or later, players still see v1.0',int(bn)>=41 and pg.inner_text('#version')=='v1.0',bn)
+    bn=pg.get_attribute('#version','data-build');check('build number 41 or later, players see only the version',int(bn)>=41 and pg.inner_text('#version').startswith('v1.'),bn)
     check('no page errors',not errs,str(errs[:3]))
     b.close()
 print(f'{len(ok)} passed, {len(bad)} failed')

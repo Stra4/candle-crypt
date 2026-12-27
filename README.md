@@ -112,6 +112,8 @@ last character, sound setting. To store elsewhere (e.g. the CrazyGames SDK data 
 
 The run in progress is a separate record, `candlecrypt.run.v1` (`Save.getRun / setRun / clearRun`).
 It is written on entering or clearing a room, on a new floor, on pause and when the page is hidden.
+A player who has never finished a run (`isNew()` in `js/game.js`) gets a short title (name, story, Play) and a dark first room.
+It is worked out from fields that were saved already (`ach.stats.floorMax`, `bestFloor`, `wins`) and this run record; nothing new is stored.
 Leaving mid-fight brings you back to that room's door with its enemies reset. Death or victory
 deletes it, so a run can't be replayed from a save. The title shows "Continue" when one exists.
 

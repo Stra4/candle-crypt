@@ -15,7 +15,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     ctx=b.new_context(viewport={'width':1280,'height':900});pg=ctx.new_page()
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.add_init_script("if(!sessionStorage.getItem('cl')){try{localStorage.clear()}catch(e){};sessionStorage.setItem('cl','1')}")
+    pg.add_init_script("if(!sessionStorage.getItem('cl')){try{__fresh()}catch(e){};sessionStorage.setItem('cl','1')}")
     pg.route('**/js/game.js',patch)
     pg.goto(BASE+'?ads=off');pg.wait_for_timeout(600)
     ev=lambda s:pg.evaluate(f"__ev({json.dumps(s)})")

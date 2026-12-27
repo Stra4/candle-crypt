@@ -80,7 +80,7 @@ with sync_playwright() as p:
     ev("P.flareCd=0;draw()");pg.screenshot(path='/tmp/t40_hud_ready.png',clip={'x':bb['x'],'y':bb['y']+bb['height']-70,'width':260,'height':70})
     # the same meter is used with a gamepad (it is the one HUD meter); it shows no seconds there either
     ev("Input.padOn=true");t=texts("P.flareMax*0.5");check('gamepad: no seconds either',not [x for x in t if re.fullmatch(r'\d+s',x)])
-    bn=pg.get_attribute('#version','data-build');check('build number 40 or later, players still see v1.0',int(bn)>=40 and pg.inner_text('#version')=='v1.0',bn)
+    bn=pg.get_attribute('#version','data-build');check('build number 40 or later, players see only the version',int(bn)>=40 and pg.inner_text('#version').startswith('v1.'),bn)
     c.close()
     check('no page errors',not errs,str(errs[:3]))
     b.close()

@@ -127,7 +127,7 @@ with sync_playwright() as p:
     # ---------------- build
     c=b.new_context();pg=c.new_page();pg.goto(GAME)
     bn=pg.get_attribute('#version','data-build');check('build number 39 or later in the code',int(bn)>=39,bn)
-    check('players see only the version',pg.inner_text('.top p')=='v1.0' and pg.inner_text('#ver')=='v1.0',pg.inner_text('.top p'))
+    check('players see only the version',pg.inner_text('.top p').startswith('v1.') and pg.inner_text('#ver').startswith('v1.'),pg.inner_text('.top p'))
     c.close()
     check('no page errors',not errs,str(errs[:3]))
     b.close()

@@ -27,3 +27,18 @@ window.__bot=(o)=>{o=o||{};const P=__k.s.P,cur=__k.s.cur,S=Input.sticks;
  if(ax||ay){B.ax+=(ax-B.ax)*0.35;B.ay+=(ay-B.ay)*0.35}
  S.L.x=B.x;S.L.y=B.y;S.R.x=(ax||ay)?B.ax:0;S.R.y=(ax||ay)?B.ay:0};
 """
+
+# Since build 44 a player who has never finished a run gets a shorter title and a dark first room. The older tests are about
+# the game after that, so every page they open starts with a save that has one finished run (unless it already has a save).
+# A test about new players sets CC_NEW=1 before importing this file.
+import os
+if not os.environ.get('CC_NEW'):
+    from playwright.sync_api import Browser
+    # __fresh(): for tests that wipe the storage themselves
+    RETURNING="window.__fresh=()=>{localStorage.clear();__ret()};window.__ret=()=>localStorage.setItem('candlecrypt.save.v1',JSON.stringify({bestFloor:1,wins:0,bestTime:0,charIndex:0,settings:{muted:false},ach:{got:{},stats:{floorMax:1},sets:{},seen:[]}}));try{if(!localStorage.getItem('candlecrypt.save.v1'))__ret()}catch(e){}"
+    def _wrap(name):
+        orig=getattr(Browser,name)
+        def f(self,*a,**k):
+            r=orig(self,*a,**k);r.add_init_script(RETURNING);return r
+        setattr(Browser,name,f)
+    _wrap('new_context');_wrap('new_page')

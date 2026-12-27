@@ -14,7 +14,7 @@ def check(name,cond,info=''):
 with sync_playwright() as p:
     b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':900})
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.add_init_script("try{localStorage.clear()}catch(e){}")
+    pg.add_init_script("try{__fresh()}catch(e){}")
     pg.route('**/js/game.js',patch)
     pg.goto(BASE+'?ads=off');pg.wait_for_timeout(700)
     ev=lambda s:pg.evaluate(f"__ev({json.dumps(s)})")

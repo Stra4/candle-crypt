@@ -67,8 +67,8 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':390,'height':760});pg.wait_for_timeout(200);ev("window.__r=runT");pg.wait_for_timeout(300)
         check(f'{n}: turned upright in a run: it waits again',ev("runT===__r") and F.locator('.rot').is_visible())
         F.locator('#fsx2').tap();pg.wait_for_timeout(200)
-        check(f'{n}: Back leads to the paused game, playable upright',F.locator('.rot').is_hidden() and ev("state")=='pause' and F.locator('[data-a=resume]').is_visible() and F.locator('#padR').is_visible())
-        F.locator('[data-a=resume]').tap();ev("window.__r=runT");pg.wait_for_timeout(300);check(f'{n}: and it plays upright',ev("runT>__r&&state==='play'"))
+        check(f'{n}: Back leads to the paused game, playable upright',F.locator('.rot').is_hidden() and ev("state")=='pause' and F.locator('[data-a=resume]').is_visible())
+        F.locator('[data-a=resume]').tap();ev("window.__r=runT");pg.wait_for_timeout(300);check(f'{n}: and it plays upright',ev("runT>__r&&state==='play'") and F.locator('#padR').is_visible())
         ev("togglePause()");F.locator('[data-a=quit]').tap();pg.wait_for_timeout(200)
         check(f'{n}: Save & quit shows the title, still without full screen buttons',F.locator('[data-a=start]').is_visible() and F.locator('[data-a=fsplay]').is_hidden() and F.locator('.rot').is_hidden())
         F.locator('[data-a=continue]').tap();pg.wait_for_timeout(200);check(f'{n}: Continue fills the window the same way',F.locator('.rot').is_visible() and ev('state')=='play')
@@ -94,6 +94,6 @@ with sync_playwright() as p:
     # iframe that forbids full screen on Android: useless buttons go, no iPhone-only advice
     pg,F,ev=open_(ANDROID,390,760,False,"Object.defineProperty(Document.prototype,'fullscreenEnabled',{get:()=>false});Object.defineProperty(Document.prototype,'webkitFullscreenEnabled',{get:()=>false});")
     F.locator('[data-a=start]').tap();pg.wait_for_timeout(200);t=F.locator('.rot').inner_text();check('Android without full screen: no Control Center advice','Control Center' not in t and 'full screen' not in t.lower() and F.locator('.rot').is_visible(),repr(t));pg.context.close()
-    pg,F,ev=open_(None,900,700,touch=False);check('build number 43 or later, players still see v1.0',int(F.get_attribute('#version','data-build'))>=43 and F.text_content('#version')=='v1.0');pg.context.close()
+    pg,F,ev=open_(None,900,700,touch=False);check('build number 43 or later, players see only the version',int(F.get_attribute('#version','data-build'))>=43 and F.text_content('#version').startswith('v1.'));pg.context.close()
     check('no page errors',not errs,str(errs[:3]));b.close()
 srv.shutdown();print(f'{len(ok)} passed, {len(bad)} failed');sys.exit(1 if bad else 0)

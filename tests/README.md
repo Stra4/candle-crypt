@@ -11,12 +11,13 @@ python3 tests/run_all.py
 
 ## Files
 - `hook.py` – test-only helpers (`window.__k`), injected into `js/game.js` while testing. **Never copy this into the game.**
-- `t31.py`–`t43.py` – checks for the features added in builds 31–43 (menus, pause, achievements, hero unlocks, Snuffer burst, hit-stop, save codes, itch.io embed mode and zip, one touch layout, Shades and loot never stuck in terrain, quiet title background, enemies only where the player can walk, darker Core, touch flare recharge and its ring, softer Core cracks, lava and Wisp light with the same rooms per seed, in-app browser message, automatic quality, touch devices without full screen …).
+- `t31.py`–`t44.py` – checks for the features added in builds 31–44 (menus, pause, achievements, hero unlocks, Snuffer burst, hit-stop, save codes, itch.io embed mode and zip, one touch layout, Shades and loot never stuck in terrain, quiet title background, enemies only where the player can walk, darker Core, touch flare recharge and its ring, softer Core cracks, lava and Wisp light with the same rooms per seed, in-app browser message, automatic quality, touch devices without full screen, first title and dark first room for new players, no duplicate relics, menus on phones …).
   `t37.py` plays on phone sizes with and without full screen, with full screen refused and inside iframes on another origin (port 8793).
   `t36.py` builds the itch zip into a temp folder and plays it inside an iframe on another origin (ports 8781 and 8782).
 - `fuzz32.py` – random-input stress test (no crashes, no JS errors).
 
 ## Notes
+- `hook.py` also gives every test page a save with one finished run (a new player gets a shorter title and a dark first room). `t44.py` sets `CC_NEW=1` to start without one.
 - The tests rely on internal names in `js/game.js` (update, draw, hurt, mk, kill, placeBomb, explode, lightAt, booms, glows, parts, hitStop, state, now, cur, …). If one is renamed, update the tests and `hook.py`.
 - `?unlock=all` and `?ads=test` work only on localhost / 127.0.0.1, which is where the tests run (`t33.py` uses `?unlock=all`).
 - New build → add a `tNN.py` for its features and add it to the list in `run_all.py`.

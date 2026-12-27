@@ -82,6 +82,7 @@ with sync_playwright() as p:
     # portrait is untouched: the page with the sticks under the game
     c=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1);pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(GAME);pg.wait_for_timeout(400)
+    pg.tap('#ov [data-a=start]');pg.wait_for_timeout(300)   # since build 44 the controls show only during play
     check('portrait keeps the page layout',not pg.evaluate("document.body.classList.contains('gv')") and pg.locator('#padR').is_visible() and pg.locator('#pz').is_visible())
     c.close()
     # desktop is untouched too

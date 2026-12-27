@@ -10,7 +10,7 @@ def patch(route):
     route.fulfill(body=body[:i]+C.HOOK+EXTRA+body[i:],content_type='application/javascript')
 PAD="""window.__pad={axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0})),connected:true,id:'Fake pad',index:0,mapping:'standard',
  vibrationActuator:{playEffect:()=>{window.__rumbles=(window.__rumbles||0)+1;return Promise.resolve('complete')}}};
-navigator.getGamepads=()=>[window.__pad];try{localStorage.clear()}catch(e){}"""
+navigator.getGamepads=()=>[window.__pad];try{__fresh()}catch(e){}"""
 ok=[];bad=[]
 def check(n,c,i=''):
     (ok if c else bad).append(n);print(('PASS ' if c else 'FAIL ')+n,i,flush=True)

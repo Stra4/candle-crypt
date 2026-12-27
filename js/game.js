@@ -19,7 +19,7 @@ function gvSync(){document.body.classList.toggle('gv',document.body.classList.co
 try{TOUCHLAND.addEventListener('change',gvSync)}catch(e){try{TOUCHLAND.addListener(gvSync)}catch(_){}}
 gvSync();
 /* the build number, read from the label in index.html, so it is written in one place only */
-/* players see only the version ("v1.0"); the build number lives in data-build, for the code and the itch zip name */
+/* players see only the version ("v1.1"); the build number lives in data-build, for the code and the itch zip name */
 const VEREL=document.getElementById('version'),BUILD=(VEREL&&VEREL.dataset.build)||'',VERSION=((VEREL||{}).textContent||'').trim();
 const W=720,H=432,T=48,CX=W/2,CY=H/2;
 /* Build 42: browsers built into other apps (Instagram, Messenger, Facebook, TikTok, any Android WebView) draw slowly.
@@ -125,9 +125,12 @@ const MAXHP=12;
 let spikeT=0,entry={x:CX,y:CY};const spikePer=()=>Math.max(1.6,3-0.15*floorN);
 // 0 = down, 1 = warning (tips showing), 2 = up and dangerous
 function spikeState(k){if(!k.timed)return 2;const per=spikePer(),u=(spikeT+k.ph)%per;return u>=per-0.9?2:u>=per-1.3?1:0} // hard cap: 6 hearts
-function nextItem(rare){const n=k=>taken.filter(t=>t===k).length;const rareOk=rare&&Math.random()<0.33;const pool=ITEMS.filter(i=>(rareOk||!i.rare)&&n(i.n)<(i.max||1)&&!(i.n==='Candle Stub'&&P&&P.maxHp>=MAXHP)&&!(i.n==='Wax Reservoir'&&P&&P.maxHp>=MAXHP)&&!(P&&P.melee&&(i.noMelee||i.n==='Owl Eye'||i.n==='Piercing Flame'))&&!(P&&P.homing&&i.n==='Owl Eye'));return pool.length?pick(pool):null}
+/* Build 44: how many of a relic (or curse) are in this run: taken, plus those lying on this floor in any room
+   (pedestals, "choose one", hidden "?", shop, Wax Altar, chest and boss drops). So nothing is offered beyond its max. */
+const copies=k=>{let n=taken.filter(t=>t===k).length;if(rooms)for(const r of rooms.values()){for(const o of r.items)if(o.it&&o.it.n===k)n++;for(const w of r.shop)if(w.it&&w.it.n===k)n++}return n};
+function nextItem(rare){const n=copies;const rareOk=rare&&Math.random()<0.33;const pool=ITEMS.filter(i=>(rareOk||!i.rare)&&n(i.n)<(i.max||1)&&!(i.n==='Candle Stub'&&P&&P.maxHp>=MAXHP)&&!(i.n==='Wax Reservoir'&&P&&P.maxHp>=MAXHP)&&!(P&&P.melee&&(i.noMelee||i.n==='Owl Eye'||i.n==='Piercing Flame'))&&!(P&&P.homing&&i.n==='Owl Eye'));return pool.length?pick(pool):null}
 // put an item on a pedestal, or ordinary loot once every item has been found
-function nextCurse(){const pool=CURSES.filter(i=>!taken.includes(i.n));return pool.length?pick(pool):null}
+function nextCurse(){const pool=CURSES.filter(i=>copies(i.n)<(i.max||1));return pool.length?pick(pool):null}
 // an Unknown relic: usually a normal item, sometimes a curse. You only find out by taking it.
 function placeMystery(r,x,y){let it=Math.random()<0.35?nextCurse():nextItem();if(!it)it=nextCurse()||nextItem();if(it)r.items.push({x,y,it,hidden:true});else addLoot(r)}
 const dmgNow=()=>{let d=P.dmg;if(P.tbT>0)d*=1.4;if(P.sun&&cur&&cur.sconces.length)d*=1+0.5*cur.sconces.filter(q=>q.lit).length/cur.sconces.length;return d};
@@ -283,8 +286,17 @@ function roomTips(r){if(r.en.some(e=>e.type==='ghost')&&tip('shade','Shade','It 
  if(r.items.some(o=>o.hidden))return tip('relic','Unknown relic','It may be a blessing or a curse');
  if(r.spikes.length)return tip('spikes','Spikes','Listen for the click before they rise');
  if(r.type==='shop')return tip('shop','Shop','Walk over something to buy it with embers')}
-function drawEngraving(){if(floorN!==1||cur.x!==4||cur.y!==4)return;const gp=Input.padOn,tch=!gp&&Input.touchy&&!Input.mouse.on,mo=!gp&&Input.mouse.on,st=gp||tch;
+/* Build 44: has this player ever finished a run? Worked out from what is saved anyway: floorMax is written when a run starts and
+   the run record goes when it ends, so "started one, and none in progress" means finished. bestFloor, wins and got cover older saves. */
+function isNew(){if(Ach.all||Save.getRun())return false;const a=Save.get('ach')||{};
+ return !(((a.stats||{}).floorMax||0)>=1||(Save.get('wins')||0)>0||(Save.get('bestFloor')||1)>1||Object.keys(a.got||{}).length)}
+const snuffStart=()=>{for(const q of cur.sconces)q.lit=false};
+// the first room of a run while its torches are still out: only a new player's run starts like that
+const firstDark=()=>floorN===1&&cur.x===4&&cur.y===4&&cur.sconces.some(q=>!q.lit);
+function drawEngraving(){if(floorN!==1||cur.x!==4||cur.y!==4)return;const dark=firstDark();if(dark&&!ov.hidden)return;const gp=Input.padOn,tch=!gp&&Input.touchy&&!Input.mouse.on,mo=!gp&&Input.mouse.on,st=gp||tch;
  const L=[[CX,T+92,'Hit the torches to light the room'],[CX-170,CY+18,st?'Left stick: move':'WASD: move'],[CX+170,CY+18,st?'Right stick: throw sparks':mo?'Hold click: throw sparks':'Arrows: throw sparks'],[CX,H-T-34,gp?'RT or RB: throw a flare':tch?'Flare button: throw a flare':mo?'Right click: throw a flare':'E or Space: throw a flare']];
+ if(!dark)L.shift(); // the torches burn already
+ if(dark){ctx.textAlign='center';ctx.font='600 17px system-ui,sans-serif';ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='rgba(8,4,12,.85)';ctx.fillStyle='#ffe3b3';for(const [x,y,t] of L){ctx.strokeText(t,x,y);ctx.fillText(t,x,y)}return}
  ctx.textAlign='center';ctx.font='15px system-ui,sans-serif';for(const [x,y,t] of L){ctx.globalAlpha=0.55+0.15*Math.sin(now*2+x);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,x+1,y+1);ctx.fillStyle='#e8c89a';ctx.fillText(t,x,y)}ctx.globalAlpha=1}
 function floorSub(){const lk=FL.gold&&FL.silver?'gold and silver locks':FL.gold?'a gold lock':'a silver lock';return CB.n+' · '+lk}
 function floorBanner(){if(floorN>=FINAL){banner={t:'The Heart of the World',d:'Floor '+FINAL+' · The Hollow Wick waits',l:3.4};return}
@@ -768,6 +780,7 @@ function drawDark(){if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.w
  for(const e of cur.en)if(e.type==='boss'&&!e.dead&&e.kind!=='devourer')hole(e.x,e.y,e.r+46,0.5);
  if(P.moths)for(let i=0;i<P.moths;i++){const a=(P.mothA||0)+i*Math.PI;hole(P.x+Math.cos(a)*34,P.y-6+Math.sin(a)*34,30,0.6)}
  for(const q of cur.sconces)if(q.lit)hole(q.x,q.y+12,200+Math.sin(now*7+q.x)*6,0.95);
+ if(firstDark())for(const q of cur.sconces)if(!q.lit)hole(q.x,q.y-4,52,0.85); // the smouldering wicks can just be seen, so they can be found
  let n=0;for(const b of tears){if(n++>30)break;hole(b.x,b.y,34,0.8)}
  for(const l of cur.lava)hole(l.x+T/2,l.y+T/2,55,0.65);
  for(const o of cur.items)hole(o.x,o.y-10,55,0.7);
@@ -886,13 +899,15 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
  drawDark();drawTele();
  ctx.restore();if(flashT>0){ctx.fillStyle=`rgba(255,246,225,${flashT/0.16*0.16})`;ctx.fillRect(MX,MY,MW,MH)}if(state!=='title')hud();if(cur.won>0){const k=1-cur.won/2.8;ctx.fillStyle=`rgba(255,${190+Math.round(k*50)},120,${Math.min(0.95,k*1.1)})`;ctx.fillRect(MX,MY,MW,MH)}if(fade>0){ctx.fillStyle=`rgba(5,2,8,${Math.min(1,fade)})`;ctx.fillRect(MX,MY,MW,MH)}
  drawAim();
- if(inGV()&&Input.touchy){const FS=Input.floating,FR=Input.FR;ctx.setTransform(dpr,0,0,dpr,0,0);
+ if(inGV()&&Input.touchy&&ov.hidden){const FS=Input.floating,FR=Input.FR;ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const k of['L','R']){const f=FS[k],ox=f?f.ox:(k==='L'?95:VW-95),oy=f?f.oy:VH-95;
    ctx.globalAlpha=f?0.32:0.12;circ(ox,oy,FR,'#e8d6f0');ctx.globalAlpha=f?0.75:0.25;circ(ox+(f?f.x:0)*FR*0.7,oy+(f?f.y:0)*FR*0.7,FR*0.42,k==='L'?'#b585e8':'#ffa940');ctx.globalAlpha=1}}}
 
 /* ---------- flow & input ---------- */
-function show(h){ov.classList.remove('hasinapp');ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
-function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
+function show(h){ov.classList.remove('hasinapp','newp');ov.classList.toggle('menu',state!=='title');ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
+/* Build 44: while a menu is open (title, pause, defeat, victory) the touch controls are hidden: body.menu, see css/style.css */
+const menuSync=()=>document.body.classList.toggle('menu',!ov.hidden);menuSync();new MutationObserver(menuSync).observe(ov,{attributes:true,attributeFilter:['hidden']});
+function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}const first=isNew();if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
    If you left mid-fight you come back at that room's door and its enemies return in full.
@@ -912,6 +927,9 @@ function loadRun(){const d=Save.getRun();if(!d)return false;
   ci=lim(d.ci|0,0,CHARS.length-1);floorN=d.floorN;runT=d.runT;RS=d.RS;if(!RS.ach)RS.ach={...newAR(),floorHurt:true};taken=d.taken;coinLeft=d.coinLeft;FL=d.FL;spikeT=d.spikeT||0;entry=d.entry||{x:CX,y:CY};
   rooms=new Map();for(const o of d.rooms){o.items=o.items.map(i=>({...i,it:find(i.it)})).filter(i=>i.it);o.shop=o.shop.map(w=>w.k==='item'?{...w,it:find(w.it)}:w).filter(w=>w.k!=='item'||w.it);o._d=o.doors;o.doors={};o.bombs=[];rooms.set(o.x+','+o.y,o)}
   for(const r of rooms.values()){for(const k in r._d){const nb=rooms.get(r._d[k]);if(nb)r.doors[k]=nb}delete r._d}
+  // a run saved before build 44 may hold a relic too many: swap it for one that is still allowed
+  for(const r of rooms.values()){const over=o=>o.it&&copies(o.it.n)>(o.it.max||1);
+   for(const l of [r.items,r.shop])for(const o of [...l])if(over(o)){const it=(o.it.curse&&nextCurse())||nextItem();if(it)o.it=it;else l.splice(l.indexOf(o),1)}}
   cur=rooms.get(d.cur);if(!cur)throw 0;quiet=false;P=Object.assign(newPlayer(CHARS[ci]),d.P);
   buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;hitStop=0;
   if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
@@ -998,7 +1016,7 @@ function scAction(a,b){if(a==='sc-export')scExport();else if(a==='sc-copy')scCop
  else if(a==='sc-no')scPaste(false,scText);else if(a==='sc-yes'){if(scRec&&Save.importData(scRec)){scRec=null;location.reload()}else scPaste(true,scText)}}
 function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>Floor ${floorN} · progress saved</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">Save &amp; quit</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
  else if(state==='pause'){state='play';ov.hidden=true}}
-ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('ia-')){inappAction(a,b);return}if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start')start();else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('ia-')){inappAction(a,b);return}if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start'){if(ov.classList.contains('newp')&&!NOFS&&matchMedia('(pointer:coarse)').matches)goFs();start()}else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
  else if(a==='howto')show(HOWTO());else if(a==='achs')show(ACHS(state==='title'?'title':'pauseback'));else if(a==='flame'){const fl=Ach.flames();const i=fl.findIndex(f=>f.id===flameId);flameId=fl[(i+1)%fl.length].id;Save.set('flame',flameId);renderPick()}else if(a==='credits')show(CREDITS(state==='title'?'title':'pauseback'));else if(a==='pauseback'){state='play';togglePause()}
  else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
@@ -1042,8 +1060,8 @@ Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;const f=document.activeElemen
 Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.querySelector('[data-a=pauseback],[data-a=title],[data-a=resume],[data-a=sc-home],[data-a=sc-pback],[data-a=sc-no]');if(b)b.click()});
 Input.on('bomb',()=>placeBomb());
 Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
-Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC())selChar(-1)});
-Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC())selChar(1)});
+Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(-1)});
+Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(1)});
 Input.on('blur',()=>{if(state==='play')togglePause()});
 {const v=document.getElementById('ver');if(v&&VERSION)v.textContent=VERSION}
 // on itch.io only: a way in for players who come from the test version
@@ -1056,9 +1074,11 @@ function renderPick(){const C=CHARS[ci],n=document.getElementById('cn');if(!n)re
 function selChar(d){ci=(ci+d+CHARS.length)%CHARS.length;Save.set('charIndex',ci);renderPick();snd(600,0.05,'triangle',0.03)}
 /* Build 38: behind the title there is always a quiet, empty first room, never what is left of the last run */
 let quiet=false;
-function quietRoom(){floorN=1;taken=[];RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};P=newPlayer(CHARS[ci]);genFloor();entry={x:CX,y:CY};
+function quietRoom(){floorN=1;taken=[];RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};P=newPlayer(CHARS[ci]);genFloor();if(isNew())snuffStart();entry={x:CX,y:CY};
  tears=[];eb=[];parts=[];booms=[];glows=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
-function showTitle(){state='title';if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();inappBox()}
+/* Build 44: the title of a player who has not finished a run yet: name, story, one big Play, three small links */
+function newTitle(){if(!isNew())return;ov.querySelectorAll('.pick,.keys,.tk,.padk,.itchl,.copy,[data-a=fsplay]').forEach(e=>e.remove());ov.classList.add('newp')}
+function showTitle(){state='title';if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();newTitle();inappBox()}
 /* Build 42: in an in-app browser the title (and only the title) suggests opening the game in the real browser.
    Android gets a real link, used only when the player taps it; iPhone has no such link, so it gets the instruction. */
 const GAMEURL='https://zengrovegames.itch.io/candle-crypt',
@@ -1083,7 +1103,7 @@ function drawPortrait(){const c=document.getElementById('pc');if(!c)return;const
  try{drawBody(CHARS[ci].id,x,y,0,1)}finally{ctx=old}
  if(!Ach.heroOpen(CHARS[ci].id)){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(12,6,16,.93)';g.fillRect(0,0,54,54);g.globalCompositeOperation='source-over'}}
 renderPick();
-quietRoom();addContinue();inappBox();
+quietRoom();addContinue();newTitle();inappBox();
 /* phones often close a tab without any warning: save whenever the page goes out of view */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 /* iOS can suspend audio after a call or app switch: wake it on the next tap or key */

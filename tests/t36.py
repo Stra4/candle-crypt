@@ -151,8 +151,8 @@ with sync_playwright() as p:
             check('pause button covers nothing '+nm,not hit,str(hit))
             F.click('#pz2');pg.wait_for_timeout(150)
             check('pause button pauses '+nm,F.evaluate("document.getElementById('ov').hidden")==False and F.locator('#ov h2').inner_text()=='Paused')
-            F.click('#pz2');pg.wait_for_timeout(150)
-            check('pause button resumes '+nm,F.evaluate("document.getElementById('ov').hidden")==True)
+            F.click('#ov [data-a=resume]');pg.wait_for_timeout(150)   # since build 44 the Pause button hides behind the menu
+            check('Resume resumes '+nm,F.evaluate("document.getElementById('ov').hidden")==True)
             if emb:check('embed mode on the phone '+nm,'embed' in F.evaluate("document.body.className"))
             else:
                 pg.evaluate("document.body.classList.add('fs')");pg.wait_for_timeout(80)

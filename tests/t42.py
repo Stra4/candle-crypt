@@ -152,7 +152,7 @@ with sync_playwright() as p:
     for u in (GAME,GAME+'&quality=full'):
         pg=page(CHROME,dpr=2,init=(CLOCK,SEED),url=u);pg.evaluate("__frame(16)");pg.evaluate(RUN);pg.evaluate("__frames(16,6000)");im.append(pg.evaluate("document.getElementById('cv').toDataURL()"));pg.context.close()
     check('fast device: the picture is identical, pixel for pixel',im[0]==im[1] and len(im[0])>20000)
-    pg=page(hook=False);bn=pg.get_attribute('#version','data-build');check('build number 42 or later, players still see v1.0',int(bn)>=42 and pg.inner_text('#version').strip()=='v1.0' or not pg.is_visible('#version') and int(bn)>=42 and pg.text_content('#version')=='v1.0',bn);pg.context.close()
+    pg=page(hook=False);bn=pg.get_attribute('#version','data-build');check('build number 42 or later, players see only the version',int(bn)>=42 and pg.inner_text('#version').strip().startswith('v1.') or not pg.is_visible('#version') and int(bn)>=42 and pg.text_content('#version').startswith('v1.'),bn);pg.context.close()
     check('no page errors',not errs,str(errs[:3]))
     b.close()
 srv.shutdown()
