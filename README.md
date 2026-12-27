@@ -66,6 +66,9 @@ On touch screens in landscape the game always uses the full-screen layout ("game
 full screen, in a frame or not: sticks at the bottom corners at the same height, the flare button just above the
 right stick, and small Pause (and, in full screen, Exit) buttons on the left wall under the wax bar.
 Portrait and desktop keep the page layout.
+Touch devices where a page cannot go full screen (iPhone; asked of the browser, `NOFS` in `js/game.js`, `body.nofs`) show no
+full screen buttons: "Play" fills the visible part of the browser, follows its bars and stays clear of the notch. Turned
+upright, the game waits behind the "Turn your phone sideways" screen.
 
 ## In-app browsers and automatic quality
 

@@ -206,3 +206,13 @@ body.embed .guide,body.embed .foot,body.embed .top>div:first-child{display:none}
  .iarow{flex-wrap:wrap;justify-content:center;gap:4px 10px}
  .ov .inapp .btn{min-height:44px;font-size:16px}
  .inapp .lnk{flex-basis:100%;min-height:36px;margin-bottom:-6px}}
+
+/* Build 43: touch devices that cannot put a page in full screen (iPhone): no button that promises it, and the game view fills
+   exactly the visible part of the browser (--vvh, see fitView() in js/game.js), inside the safe area (notch, home bar).
+   The sticks and the flare keep the places of build 37 within it. */
+body.nofs #fsb,body.nofs #fsx,body.nofs [data-a=fsplay],body.nofs .rot p:empty{display:none}
+body.nofs{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+body.nofs.gv{background:#07040a}
+body.nofs.gv .stage{top:var(--sat);left:var(--sal);right:var(--sar);bottom:auto;height:calc(var(--vvh,100vh) - var(--sat) - var(--sab))}
+body.nofs.gv .fsbar{left:calc(var(--sal) + max(4px,var(--hudx,8px)));top:calc(var(--sat) + max(4px,var(--hudy,8px)))}
+body.nofs.gv #bombF{right:calc(var(--sar) + 62px);top:max(calc(var(--sat) + var(--mapb,60px)),calc(var(--vvh,100vh) - var(--sab) - 283px))}

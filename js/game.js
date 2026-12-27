@@ -11,6 +11,9 @@ const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
    Touch screens in landscape ALWAYS use the game view, full screen or not, in a frame (itch) or not:
    one layout for the controls everywhere. */
 const TOUCHLAND=matchMedia('(pointer:coarse) and (orientation:landscape)');
+/* NOFS: a touch device where a page cannot go full screen (iPhone). Asked of the browser itself, never guessed from the device's name */
+const NOFS=(()=>{const e=document.documentElement,d=document;return matchMedia('(pointer:coarse)').matches&&!((e.requestFullscreen&&d.fullscreenEnabled)||(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled))})();
+if(NOFS)document.body.classList.add('nofs');
 const inGV=()=>document.body.classList.contains('gv');
 function gvSync(){document.body.classList.toggle('gv',document.body.classList.contains('fs')||TOUCHLAND.matches)}
 try{TOUCHLAND.addEventListener('change',gvSync)}catch(e){try{TOUCHLAND.addListener(gvSync)}catch(_){}}
@@ -889,7 +892,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
 
 /* ---------- flow & input ---------- */
 function show(h){ov.classList.remove('hasinapp');ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
-function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
+function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
    If you left mid-fight you come back at that room's door and its enemies return in full.
@@ -913,7 +916,7 @@ function loadRun(){const d=Save.getRun();if(!d)return false;
   buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;hitStop=0;
   if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
   return true}catch(e){Save.clearRun();return false}}
-function continueRun(){initAudio();if(Input.touchy&&!document.body.classList.contains('fs'))goFs();if(!loadRun()){showTitle();return}state='play';ov.hidden=true;fade=1;P.inv=1.5;
+function continueRun(){initAudio();if((Input.touchy||NOFS)&&!document.body.classList.contains('fs'))goFs();if(!loadRun()){showTitle();return}state='play';ov.hidden=true;fade=1;P.inv=1.5;
  banner={t:'Floor '+floorN,d:CB.n+' · Welcome back',l:2.4}}
 function addContinue(){const d=Save.getRun(),row=ov.querySelector('.row');if(!d||!row||ov.querySelector('[data-a=continue]'))return;
  const C=CHARS[lim(d.ci|0,0,CHARS.length-1)];const b=document.createElement('button');b.className='btn main cont';b.dataset.a='continue';b.textContent='Continue · '+C.n+' · Floor '+d.floorN;
@@ -1001,10 +1004,18 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
 document.getElementById('pz').addEventListener('click',togglePause);
 document.getElementById('pz2').addEventListener('click',togglePause);
 let fsNative=false;
-async function goFs(){document.body.classList.add('fs');gvSync();window.scrollTo(0,0);
+async function goFs(){document.body.classList.add('fs');gvSync();window.scrollTo(0,0);if(NOFS){fitView();return}
  const el=document.documentElement;
  try{if(el.requestFullscreen&&!document.fullscreenElement){await el.requestFullscreen({navigationUI:'hide'});fsNative=true}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();fsNative=true}}catch(e){if(!Input.touchy)toast('Full screen','Not available here · the game fills the window')}
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}}
+/* Build 43: a touch device that cannot put a page in full screen (iPhone). "Play" fills the visible part of the browser instead,
+   and follows it when the browser's bars come and go: --vvh is that height, used in css/style.css */
+const typing=()=>/^(TEXTAREA|INPUT)$/.test((document.activeElement||{}).tagName||'');
+function fitView(){if(!NOFS||typing())return;const v=window.visualViewport;if(v&&Math.abs(v.scale-1)>0.01)return; // zoomed in, or the keyboard is up
+ document.documentElement.style.setProperty('--vvh',(v?v.height:innerHeight)+'px');if(inGV()&&(window.scrollX||window.scrollY))window.scrollTo(0,0)}
+if(NOFS){fitView();addEventListener('resize',fitView);addEventListener('orientationchange',()=>{fitView();setTimeout(fitView,300)});document.addEventListener('focusout',()=>setTimeout(fitView,300));
+ if(window.visualViewport){visualViewport.addEventListener('resize',fitView);visualViewport.addEventListener('scroll',fitView)}
+ document.querySelector('.rot p').textContent=ANDROID?'':'Not turning? Unlock rotation in Control Center.';document.getElementById('fsx2').textContent='Back'}
 function exitFs(){document.body.classList.remove('fs');gvSync();Input.reset();
  try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}
  try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}fsNative=false}
@@ -1047,7 +1058,7 @@ function selChar(d){ci=(ci+d+CHARS.length)%CHARS.length;Save.set('charIndex',ci)
 let quiet=false;
 function quietRoom(){floorN=1;taken=[];RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};P=newPlayer(CHARS[ci]);genFloor();entry={x:CX,y:CY};
  tears=[];eb=[];parts=[];booms=[];glows=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
-function showTitle(){state='title';if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();inappBox()}
+function showTitle(){state='title';if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();inappBox()}
 /* Build 42: in an in-app browser the title (and only the title) suggests opening the game in the real browser.
    Android gets a real link, used only when the player taps it; iPhone has no such link, so it gets the instruction. */
 const GAMEURL='https://zengrovegames.itch.io/candle-crypt',
@@ -1080,6 +1091,9 @@ for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev
 let last=performance.now();
 /* while an ad plays: freeze the game, silence everything, then carry on */
 Ads.init({onPause(){adActive=true;Input.reset();Sound.pauseAll()},onResume(){adActive=false;Sound.resumeAll();last=performance.now()}});
+/* Build 43: without full screen the "turn your phone" screen can come up in the middle of a run (nothing locks the rotation):
+   the game waits behind it */
+const PORTRAIT=matchMedia('(orientation:portrait)'),turnWait=()=>NOFS&&PORTRAIT.matches&&document.body.classList.contains('fs');
 /* Automatic quality: if real frames stay under ~45 per second for 2 seconds of play, draw fewer pixels (2, 1.5, 1, 0.75).
    One step per 2 seconds at most and never back up until the page is reloaded. The first 2 seconds of every stretch of play
    (start, after a pause, after a hidden tab) are not counted. ?quality=full turns it off, only on localhost (video capture). */
@@ -1093,7 +1107,7 @@ function setQuality(q){dpr=q;resize();
  // the room background is kept and only scaled down: drawing it again would move its cracks and stones
  if(bg){const n=document.createElement('canvas');n.width=W*dpr;n.height=H*dpr;n.getContext('2d').drawImage(bg,0,0,n.width,n.height);bg=n}}
 document.addEventListener('visibilitychange',()=>{qWarm=qT=qN=0});
-function loop(t){quality(t-last);const dt=Math.min(0.033,Math.max(0,(t-last)/1000));last=t;now=t/1000;if(state==='play'&&!adActive)update(dt);
+function loop(t){quality(t-last);const dt=Math.min(0.033,Math.max(0,(t-last)/1000));last=t;now=t/1000;if(state==='play'&&!adActive&&!turnWait())update(dt);
  if(cur&&P){const d=P.hp<=2?1:Math.max(0,1-P.hp/P.maxHp)*0.8;Sound.music.set({on:state==='play'||state==='pause',biome:Math.max(0,BIOMES.indexOf(CB)),combat:cur.en.length>0,boss:cur.type==='boss'&&cur.en.length>0,danger:state==='pause'?0:d})}
  const playing=state==='play'&&!adActive;if(playing!==wasPlaying){wasPlaying=playing;if(playing)Ads.gameplayStart();else Ads.gameplayStop()}
  const aimOn=Input.mouse.on&&state==='play'&&!adActive;if(aimOn!==aimCls){aimCls=aimOn;document.body.classList.toggle('mouseaim',aimOn)}
