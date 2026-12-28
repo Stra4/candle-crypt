@@ -42,3 +42,15 @@ if not os.environ.get('CC_NEW'):
             r=orig(self,*a,**k);r.add_init_script(RETURNING);return r
         setattr(Browser,name,f)
     _wrap('new_context');_wrap('new_page')
+
+# Since build 45 a real mouse click hides the touch controls. On a page that emulates a phone, the tests' click() therefore taps.
+# CC_MOUSE[0]=True makes it a mouse click again (a laptop with a touch screen).
+from playwright.sync_api import Page as _Pg, Frame as _Fr
+CC_MOUSE=[False]
+def _tapping(cls):
+    click=cls.click
+    def f(self,sel,**k):
+        if not CC_MOUSE[0] and self.evaluate("matchMedia('(pointer:coarse)').matches"):return self.tap(sel,**k)
+        return click(self,sel,**k)
+    cls.click=f
+_tapping(_Pg);_tapping(_Fr)

@@ -18,6 +18,7 @@ js/achievements.js Ach     achievements, hero unlocks and flame colours (saved t
 js/game.js                 the game itself; uses only the objects above
 tests/                     automated Playwright tests, run with python3 tests/run_all.py (not part of the game)
 tools/make_itch_zip.py     builds dist/candle-crypt-itch-bNN.zip for itch.io (dist/ is not in git)
+tools/make_crazygames_zip.py  the same files for CrazyGames, with one mark in index.html (data-portal="crazygames")
 .gitignore                 keeps Python cache folders out of git
 ```
 
@@ -51,7 +52,8 @@ ignored online (GitHub Pages, itch.io): `?unlock=all` opens every hero and flame
 ## itch.io
 
 ```
-python3 tools/make_itch_zip.py   # -> dist/candle-crypt-itch-bNN.zip (index.html at the root, css/ js/ fonts/)
+python3 tools/make_itch_zip.py         # -> dist/candle-crypt-itch-bNN.zip (index.html at the root, css/ js/ fonts/)
+python3 tools/make_crazygames_zip.py   # -> dist/candle-crypt-crazygames-bNN.zip (no full screen button, no itch links, no save codes)
 ```
 
 Upload the zip as an HTML game ("This file will be played in the browser"). Settings:

@@ -23,8 +23,9 @@ def entries():
                 out.append(os.path.relpath(os.path.join(base, n), ROOT).replace(os.sep, '/'))
     return out
 
-def main():
-    out = os.path.join(ROOT, 'dist', f'candle-crypt-itch-b{build_number()}.zip')
+def make(name, change=lambda n, data: data):
+    """Write dist/<name>-bNN.zip. change(path, bytes) may alter a file on its way in (make_crazygames_zip.py uses it)."""
+    out = os.path.join(ROOT, 'dist', f'{name}-b{build_number()}.zip')
     if '--out' in sys.argv: out = os.path.abspath(sys.argv[sys.argv.index('--out') + 1])
     os.makedirs(os.path.dirname(out), exist_ok=True)
     names = entries()
@@ -32,8 +33,8 @@ def main():
         for n in names:
             info = zipfile.ZipInfo(n, date_time=(2026, 1, 1, 0, 0, 0))  # fixed date: same files, same zip
             info.compress_type = zipfile.ZIP_DEFLATED; info.external_attr = 0o644 << 16
-            z.writestr(info, open(os.path.join(ROOT, n), 'rb').read())
+            z.writestr(info, change(n, open(os.path.join(ROOT, n), 'rb').read()))
     print(f'{out}  ({len(names)} files, {os.path.getsize(out) // 1024} KB)')
 
 if __name__ == '__main__':
-    main()
+    make('candle-crypt-itch')

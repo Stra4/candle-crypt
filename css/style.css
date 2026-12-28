@@ -42,7 +42,7 @@ h1,h2,h3,.btn{font-family:"Alegreya SC",Georgia,serif}
 .ach b{color:#9d8c97;font-weight:600}.ach span{grid-column:1}.ach em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-size:11px;color:#8a7a86}
 .ach.got b{color:var(--ink)}.ach.got b::before{content:"\2713  ";color:var(--amber)}.ach.got em{color:var(--amber)}
 .toast{position:absolute;left:50%;top:8px;z-index:30;pointer-events:none;transform:translate(-50%,-150%);opacity:0;background:rgba(28,17,32,.94);border:1px solid var(--amber);border-radius:10px;padding:6px 14px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.5);max-width:min(80%,320px)}
-.toast small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.toast small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .toast b{display:block;font-family:"Alegreya SC",Georgia,serif;font-size:16px;color:var(--amber);font-weight:700}
 .toast.show{animation:toastin 3.2s ease forwards}
 @keyframes toastin{0%{transform:translate(-50%,-150%);opacity:0}10%,82%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
@@ -150,7 +150,7 @@ body:not(.fs) #fsx{display:none}
 @keyframes fdeny{0%{box-shadow:0 0 0 0 rgba(255,80,60,.95),inset 0 0 0 40px rgba(255,50,40,.6)}100%{box-shadow:0 0 0 14px rgba(255,80,60,0),inset 0 0 0 40px rgba(255,50,40,0)}}
 @keyframes deny{0%,100%{translate:0}20%{translate:-5px}40%{translate:5px}60%{translate:-4px}80%{translate:3px}}
 .btn.sm{font-size:13px;padding:0 14px;min-height:34px;opacity:.85}
-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ov .howto{text-align:left;max-width:560px;margin:4px auto 10px;padding-left:18px;font-size:14px;line-height:1.45}
 .ov .howto li{margin:3px 0}
 
@@ -239,3 +239,17 @@ body.menu #pz2,body.menu #bombF{visibility:hidden}
  .ov.menu{position:fixed;z-index:16;gap:14px;background:rgba(10,5,12,.96);padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
  .ov.menu h2{font-size:32px}.ov.menu .pit{display:flex}
 }
+
+/* Build 45: the candle above the name on the first title. Its size follows the room there is */
+#heroc{flex:none;height:112px;width:112px;margin-bottom:-10px;filter:drop-shadow(0 0 16px rgba(255,170,60,.75)) drop-shadow(0 0 40px rgba(255,140,40,.45))}
+@media (max-height:560px){#heroc{height:92px;width:92px}}
+@media (max-height:420px){#heroc{height:72px;width:72px;margin-bottom:-6px}}
+@media (max-width:560px){#heroc{height:32px;width:32px;margin-bottom:-4px;filter:drop-shadow(0 0 8px rgba(255,170,60,.8))}.ov.newp{gap:4px}.ov.newp h2{line-height:1}}
+@media (max-height:345px){#heroc{height:52px;width:52px}}
+@media (max-height:420px){.hasinapp #heroc{height:44px;width:44px}}
+/* a touch screen played with keyboard or mouse (laptops): no touch controls until the screen is touched again */
+body.kbm .pad,body.kbm .bw,body.kbm #bombF{visibility:hidden}
+/* the CrazyGames package (data-portal on <html>): the game and nothing else, in whatever frame the page gives it */
+[data-portal] body{overflow:hidden;background:#07040a}
+[data-portal] .top,[data-portal] .guide,[data-portal] .foot,[data-portal] .rot,[data-portal] #fsb,[data-portal] #fsx,[data-portal] [data-a=fsplay],[data-portal] [data-a=savecode],[data-portal] .links a{display:none!important}
+@media (max-width:560px) and (min-height:500px){[data-portal] #heroc{height:92px;width:92px}[data-portal] .ov.newp{gap:14px}}

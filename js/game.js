@@ -4,6 +4,10 @@
 {
 const STUDIO='Zengrove Games',YEAR=2026,CONTACT='zengrovegames@gmail.com';
 const cv=document.getElementById('cv'),ov=document.getElementById('ov');let ctx=cv.getContext('2d');
+/* Build 45: the CrazyGames package is this same code with data-portal="crazygames" on <html> (tools/make_crazygames_zip.py adds it).
+   There the page around the game owns full screen, the "turn your phone" screen and the ads: the game only fills its frame,
+   and shows nothing that leads to itch.io, nor the save codes. Without the mark nothing changes. */
+const PORTAL=document.documentElement.dataset.portal==='crazygames';
 /* embed mode: inside an iframe (itch.io and similar) the game fills the frame; css/style.css does the layout */
 const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(EMBED)document.body.classList.add('embed');
 /* game view (body.gv): the game fills the window, sticks float at the bottom corners, flare above the right stick.
@@ -12,10 +16,10 @@ const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
    one layout for the controls everywhere. */
 const TOUCHLAND=matchMedia('(pointer:coarse) and (orientation:landscape)');
 /* NOFS: a touch device where a page cannot go full screen (iPhone). Asked of the browser itself, never guessed from the device's name */
-const NOFS=(()=>{const e=document.documentElement,d=document;return matchMedia('(pointer:coarse)').matches&&!((e.requestFullscreen&&d.fullscreenEnabled)||(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled))})();
+const NOFS=!PORTAL&&(()=>{const e=document.documentElement,d=document;return matchMedia('(pointer:coarse)').matches&&!((e.requestFullscreen&&d.fullscreenEnabled)||(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled))})();
 if(NOFS)document.body.classList.add('nofs');
 const inGV=()=>document.body.classList.contains('gv');
-function gvSync(){document.body.classList.toggle('gv',document.body.classList.contains('fs')||TOUCHLAND.matches)}
+function gvSync(){document.body.classList.toggle('gv',PORTAL||document.body.classList.contains('fs')||TOUCHLAND.matches)}
 try{TOUCHLAND.addEventListener('change',gvSync)}catch(e){try{TOUCHLAND.addListener(gvSync)}catch(_){}}
 gvSync();
 /* the build number, read from the label in index.html, so it is written in one place only */
@@ -32,6 +36,8 @@ function resize(){const b=cv.getBoundingClientRect();VW=Math.max(1,b.width);VH=M
  // where the overlay buttons go: Pause/Exit on the left wall just under the wax bar; the flare no higher than under the map
  const st=document.documentElement.style;st.setProperty('--hudx',Math.round(OX+4*S)+'px');st.setProperty('--hudy',Math.round(OY+36*S)+'px');st.setProperty('--mapb',Math.round(OY+54*S)+'px')}
 try{new ResizeObserver(resize).observe(cv)}catch(e){addEventListener('resize',resize)}resize();
+/* Build 45: small canvas text never drops under 11 real pixels when the game is shown small (up to 20% bigger, no more) */
+const fpx=n=>n*S>=11?n:Math.min(11.01/S,n*1.2);
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const lim=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const DIRS={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]},OPP={n:'s',s:'n',e:'w',w:'e'};
@@ -296,7 +302,9 @@ const firstDark=()=>floorN===1&&cur.x===4&&cur.y===4&&cur.sconces.some(q=>!q.lit
 function drawEngraving(){if(floorN!==1||cur.x!==4||cur.y!==4)return;const dark=firstDark();if(dark&&!ov.hidden)return;const gp=Input.padOn,tch=!gp&&Input.touchy&&!Input.mouse.on,mo=!gp&&Input.mouse.on,st=gp||tch;
  const L=[[CX,T+92,'Hit the torches to light the room'],[CX-170,CY+18,st?'Left stick: move':'WASD: move'],[CX+170,CY+18,st?'Right stick: throw sparks':mo?'Hold click: throw sparks':'Arrows: throw sparks'],[CX,H-T-34,gp?'RT or RB: throw a flare':tch?'Flare button: throw a flare':mo?'Right click: throw a flare':'E or Space: throw a flare']];
  if(!dark)L.shift(); // the torches burn already
- if(dark){ctx.textAlign='center';ctx.font='600 17px system-ui,sans-serif';ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='rgba(8,4,12,.85)';ctx.fillStyle='#ffe3b3';for(const [x,y,t] of L){ctx.strokeText(t,x,y);ctx.fillText(t,x,y)}return}
+ if(dark){ctx.textAlign='center';ctx.font='600 17px system-ui,sans-serif';ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='rgba(8,4,12,.85)';ctx.fillStyle='#ffe3b3';for(const [x,y,t] of L){
+   // build 45: the torch line sits right under the "Floor 1" banner, so it waits until that has gone, then fades in
+   ctx.globalAlpha=y===T+92&&banner?lim(-banner.l*2.5,0,1):1;if(ctx.globalAlpha>0){ctx.strokeText(t,x,y);ctx.fillText(t,x,y)}}ctx.globalAlpha=1;return}
  ctx.textAlign='center';ctx.font='15px system-ui,sans-serif';for(const [x,y,t] of L){ctx.globalAlpha=0.55+0.15*Math.sin(now*2+x);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,x+1,y+1);ctx.fillStyle='#e8c89a';ctx.fillText(t,x,y)}ctx.globalAlpha=1}
 function floorSub(){const lk=FL.gold&&FL.silver?'gold and silver locks':FL.gold?'a gold lock':'a silver lock';return CB.n+' · '+lk}
 function floorBanner(){if(floorN>=FINAL){banner={t:'The Heart of the World',d:'Floor '+FINAL+' · The Hollow Wick waits',l:3.4};return}
@@ -366,6 +374,10 @@ function loot(c){const n=c.kind==='brown'?ri(2,3):ri(4,5);
  for(let i=0;i<n;i++)addLoot(cur)}
 
 /* ---------- update ---------- */
+/* Build 45: the same game at 60, 144 or 165 Hz. A quick repeating timer (sparks, boss volleys) can only fire on a frame, so faster
+   screens used to fire up to 10% more often. again() gives the next wait: as long as it is at 60 Hz, minus what was overshot. */
+const again=(left,t,dt)=>Math.ceil(t*60-1e-6)/60+Math.max(left,-dt);
+let frameK=1; // this frame's length in 60ths of a second, for effects made while drawing
 function snuff(q){if(P.capped){puff(q.x,q.y-20,'#9aa0aa',6);return false}q.lit=false;return true}
 function lightSc(q){if(q.lit)return;q.lit=true;Ach.add('torches');cur.litByMe=(cur.litByMe||0)+1;if(cur.type==='boss')RS.ach.bossLit=true;if(P.bearer){P.tbT=6;puff(P.x,P.y-16,'#ffcf5a',10)}puff(q.x,q.y,'#ffb12e',12);snd(880,0.2,'triangle',0.04);
  if(cur.sconces.every(o=>o.lit)&&!cur.allLit){cur.allLit=true;if(cur.litByMe>=cur.sconces.length)Ach.add('roomsLit');if((cur.type==='normal'||cur.type==='secret')&&canCoin())addPick(cur,'coin');hint('Room lit',P.pact?'Every torch is burning · your Dark Pact weakens':'Every torch is burning')}}
@@ -382,7 +394,7 @@ function devourer(e,dt,ux,uy){const f=e.hp/e.mhp,ph=e.relit?3:f>0.5?1:2,fury=e.r
  if(e.inv>0)return;
  const d=Math.hypot(P.x-e.x,P.y-e.y)||1,pull=(fury?55:32)*dt;P.x-=(P.x-e.x)/d*pull;P.y-=(P.y-e.y)/d*pull;
  const sp=ph===3?50:30;e.x+=ux*sp*dt;e.y+=uy*sp*dt;e.ac-=dt;e.sp+=dt*(ph===3?1.6:0.9);
- if(ph>=2){e.st-=dt;if(e.st<=0){e.st=fury?0.13:0.17;const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y-20,e.sp+i*Math.PI*2/arms,125,'#b8a8c8')}}
+ if(ph>=2){e.st-=dt;if(e.st<=0){e.st=again(e.st,fury?0.13:0.17,dt);const arms=ph===3?4:3;for(let i=0;i<arms;i++)shoot(e.x,e.y-20,e.sp+i*Math.PI*2/arms,125,'#b8a8c8')}}
  if(e.ac<=0){e.n++;e.ac=ph===1?1.8:ph===2?2.4:2.0;const lit=cur.sconces.filter(q=>q.lit);
   if(ph===1){if(e.n%2)ring(e,16);else{const a=Math.atan2(uy,ux);for(let i=-3;i<=3;i++)shoot(e.x,e.y,a+i*0.12,210,'#b8a8c8')}}
   else if(ph===2){if(lit.length&&e.n%2){const q=pick(lit);snuff(q);puff(q.x,q.y,'#5a3f98',16);snd(90,0.4,'sine',0.06)}else if(cur.en.filter(o=>o.type==='gloom').length<3){const g=mk('gloom',e.x+rnd(-60,60),e.y+50);g.wake=0.4;cur.en.push(g)}}
@@ -390,9 +402,9 @@ function devourer(e,dt,ux,uy){const f=e.hp/e.mhp,ph=e.relit?3:f>0.5?1:2,fury=e.r
 /* The Eclipse: shielded by its corona; the eye opens only while it attacks, and only then does it really take damage */
 function eclipseAI(e,dt,ux,uy,rage){e.ph-=dt;e.x+=ux*25*dt;e.y+=uy*25*dt;
  if(e.ph<=0){e.open=!e.open;e.ph=e.open?(rage?2.6:2.2):(rage?2:2.8);e.ac=e.open?0.4:0.3;if(e.open){snd(520,0.4,'sine',0.06);shake=0.15}}
- e.ac-=dt;if(e.ac>0)return;
+ e.ac-=dt;if(e.ac>0||(!e.open&&e.ph<0.02))return; // build 45: no volley in the very frame the eye opens (it came or not depending on the refresh rate)
  if(!e.open){e.ac=rage?0.85:1.15;const n=rage?22:18;for(let i=0;i<n;i++){const a=i*Math.PI*2/n+e.t*0.5;shoot(e.x+Math.cos(a)*50,e.y+Math.sin(a)*50,a,105+floorN*5,'#b48cff')}}
- else{e.ac=rage?0.1:0.14;e.sp+=0.28;const a=Math.atan2(uy,ux)+Math.sin(e.sp)*0.7;shoot(e.x,e.y,a,230,'#ff4d8a')}}
+ else{e.ac=again(e.ac,rage?0.1:0.14,dt);e.sp+=0.28;const a=Math.atan2(uy,ux)+Math.sin(e.sp)*0.7;shoot(e.x,e.y,a,230,'#ff4d8a')}}
 /* The Moth Queen: flutters, dives at you, sheds dust, calls smaller fliers when angry */
 function mothAI(e,dt,ux,uy,rage){
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.vx=ux*400;e.vy=uy*400;e.ch=0.65;snd(160,0.3,'sawtooth',0.05)}return}
@@ -413,14 +425,14 @@ function brood(e,dt,ux,uy,rage){
   else e.wind=floorN<=2?0.75:0.5}}
 function wraith(e,dt,ux,uy,rage){e.ph-=dt;
  if(!e.mode){e.x+=ux*40*dt;e.y+=uy*40*dt;e.ac-=dt;
-  if(e.ac<=0){e.ac=rage?0.09:0.13;e.sp+=0.37;for(const o of rage?[0,2.094,4.189]:[0,Math.PI])shoot(e.x,e.y,e.sp+o,125+floorN*8)}
+  if(e.ac<=0){e.ac=again(e.ac,rage?0.09:0.13,dt);e.sp+=0.37;for(const o of rage?[0,2.094,4.189]:[0,Math.PI])shoot(e.x,e.y,e.sp+o,125+floorN*8)}
   if(e.ph<=0){e.mode=1;e.ph=0.8;e.app=0.8;e.moved=false}}
  else{e.app=Math.max(0.001,e.ph);
   if(e.ph<=0.4&&!e.moved){const q=openNear(e,200);if(q){e.x=q.x;e.y=q.y}e.moved=true}
   if(e.ph<=0){e.app=0;e.mode=0;e.ph=rage?2.4:3;ring(e,rage?16:12);const a=Math.atan2(P.y-e.y,P.x-e.x);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*0.15,200);snd(480,0.3,'sine',0.05)}}}
 function molten(e,dt,ux,uy,rage){const sp=rage?1.45:1;e.x+=e.vx*sp*dt;e.y+=e.vy*sp*dt;
  if(e.x<=T+e.r)e.vx=Math.abs(e.vx);if(e.x>=W-T-e.r)e.vx=-Math.abs(e.vx);if(e.y<=T+e.r)e.vy=Math.abs(e.vy);if(e.y>=H-T-e.r)e.vy=-Math.abs(e.vy);
- e.ac-=dt;if(e.ac<=0){e.ac=rage?0.17:0.24;e.sp+=0.21;const arms=rage?6:4;for(let i=0;i<arms;i++)shoot(e.x,e.y,e.sp+i*Math.PI*2/arms,115+floorN*6,'#ff7a2e')}
+ e.ac-=dt;if(e.ac<=0){e.ac=again(e.ac,rage?0.17:0.24,dt);e.sp+=0.21;const arms=rage?6:4;for(let i=0;i<arms;i++)shoot(e.x,e.y,e.sp+i*Math.PI*2/arms,115+floorN*6,'#ff7a2e')}
  e.ph-=dt;if(e.ph<=0){e.ph=3.5;const a=Math.atan2(uy,ux);for(let i=-1;i<=1;i++)shoot(e.x,e.y,a+i*0.12,260,'#ffd36a');snd(200,0.2,'sawtooth',0.04)}}
 function warden(e,dt,ux,uy){
  if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.vx=ux*330;e.vy=uy*330;e.ch=0.9;snd(110,0.3,'square',0.05)}return}
@@ -457,7 +469,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
  // shooting
  P.cd-=dt;
  if(am>0.35){P.ax=ax/am;P.ay=ay/am;
-  if(P.cd<=0){P.cd=P.rate;const base=Math.atan2(P.ay,P.ax);if(P.melee)swing(base);else{const offs=P.multi>=5?[-0.4,-0.2,0,0.2,0.4]:P.multi===3?[-0.2,0,0.2]:P.multi===2?[-0.09,0.09]:[0];
+  if(P.cd<=0){P.cd=again(P.cd,P.rate,dt);const base=Math.atan2(P.ay,P.ax);if(P.melee)swing(base);else{const offs=P.multi>=5?[-0.4,-0.2,0,0.2,0.4]:P.multi===3?[-0.2,0,0.2]:P.multi===2?[-0.09,0.09]:[0];
    for(const o of offs){const a=base+o;tears.push({x:P.x+Math.cos(a)*10,y:P.y-6+Math.sin(a)*10,vx:Math.cos(a)*P.ts+mx*P.spd*0.25,vy:Math.sin(a)*P.ts+my*P.spd*0.25,life:P.range,r:P.tr,dmg:dmgNow(),hits:P.pierce?new Set():null})}
    snd(720,0.07,'triangle',0.035)}}}
  else if(ma){P.ax=ma.x;P.ay=ma.y}else if(mx||my){P.ax=mx;P.ay=my}
@@ -554,7 +566,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
  P.inv-=dt;hintCd-=dt;if(P.slash){P.slash.l-=dt;if(P.slash.l<=0)P.slash=null}shake=Math.max(0,shake-dt);fade=Math.max(0,fade-dt*2.5);if(banner)banner.l-=dt;
  for(const b of booms)b.l-=dt;booms=booms.filter(b=>b.l>0);flashT=Math.max(0,flashT-dt);
  for(const g of glows){g.t-=dt;if(Math.random()<dt*14)parts.push({x:g.x+rnd(-3,3),y:g.y-6,vx:rnd(-40,40),vy:rnd(-90,-30),l:0.35,ml:0.35,c:pick(['#fff2c0','#ffcf5a','#ff8a3e']),s:2})}glows=glows.filter(g=>g.t>0);
- for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.9;p.vy*=0.9;p.l-=dt}parts=parts.filter(p=>p.l>0);
+ const drag=Math.pow(0.9,dt*60);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=drag;p.vy*=drag;p.l-=dt}parts=parts.filter(p=>p.l>0);
 }
 
 /* ---------- drawing ---------- */
@@ -649,19 +661,19 @@ function waxPick(x,y,big,s=1){s*=big?1.15:0.8;const g=ctx.createRadialGradient(x
  ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.ellipse(x-2*s,y+1*s,1.5*s,3*s,0.3,0,7);ctx.fill();if(big){ctx.fillStyle='#d9c39c';ctx.beginPath();ctx.ellipse(x+2.5*s,y+6*s,2*s,1.2*s,0,0,7);ctx.fill()}}
 function drawFlare(b){const k=b.fly>0?1-b.fly/0.3:1,x=b.sx+(b.x-b.sx)*k,y=b.sy+(b.y-b.sy)*k-Math.sin(k*Math.PI)*30;shadow(b.x,b.y+8,6*k+2);
  ctx.save();ctx.translate(x,y);ctx.rotate(k*6);ctx.fillStyle='#b0302a';rr(-3,-8,6,14,2);ctx.fill();ctx.fillStyle='#e8d6c0';ctx.fillRect(-3,2,6,3);ctx.restore();
- const f=1+Math.random()*0.5;circ(x,y-9,4*f,'rgba(255,90,40,.85)');circ(x,y-9,2*f,'#fff2a8');if(b.fly<=0&&Math.random()<0.5)parts.push({x,y:y-9,vx:rnd(-30,30),vy:rnd(-60,-20),l:0.3,ml:0.3,c:'#ffb12e',s:2})}
+ const f=1+Math.random()*0.5;circ(x,y-9,4*f,'rgba(255,90,40,.85)');circ(x,y-9,2*f,'#fff2a8');if(b.fly<=0&&Math.random()<0.5*frameK)parts.push({x,y:y-9,vx:rnd(-30,30),vy:rnd(-60,-20),l:0.3,ml:0.3,c:'#ffb12e',s:2})}
 function drawGlow(g){const f=Math.min(1,g.t/0.6);ctx.globalAlpha=f;shadow(g.x,g.y+3,7);ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.PI/2+g.a);ctx.fillStyle='#8a2a24';rr(-3,-7,6,13,2);ctx.fill();ctx.fillStyle='#e8d6c0';ctx.fillRect(-3,3,6,2);ctx.restore();
  const fl=1+Math.random()*0.6,fx=g.x-Math.cos(g.a)*7,fy=g.y-Math.sin(g.a)*7-2;circ(fx,fy,6*fl,'rgba(255,120,60,.55)');circ(fx,fy,3.4*fl,'#fff6d8');ctx.globalAlpha=1}
 function drawFlareMeter(x,y){const k=1-P.flareCd/P.flareMax,ready=P.flareCd<=0,dn=now-flareNo<0.4;if(dn)x+=Math.sin((now-flareNo)*70)*3*(1-(now-flareNo)/0.4);ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke();
  ctx.strokeStyle=ready?'#ffb12e':'#a86a3a';ctx.beginPath();ctx.arc(x,y,9,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();
  ctx.globalAlpha=ready?1:0.45;ctx.fillStyle='#b0302a';rr(x-2,y-3,4,8,1.5);ctx.fill();circ(x,y-5,2.6+(ready?Math.sin(now*10):0)*0.6,'#ff8a3e');ctx.globalAlpha=1;
- ctx.font='13px system-ui,sans-serif';ctx.textAlign='left';if(ready){ctx.fillStyle='#ffcf8a';ctx.fillText('Flare',x+14,y+5)} // build 40: no seconds while it recharges, the ring says it
+ ctx.font=fpx(13)+'px system-ui,sans-serif';ctx.textAlign='left';if(ready){ctx.fillStyle='#ffcf8a';ctx.fillText('Flare',x+14,y+5)} // build 40: no seconds while it recharges, the ring says it
  const cool=!ready;if(cool!==flareCoolShown){const was=flareCoolShown;flareCoolShown=cool;for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b)b.classList.toggle('cool',cool)}
   const f=document.getElementById('bombF');if(f&&was===true&&!cool){f.classList.remove('ready','deny');void f.offsetWidth;f.classList.add('ready')}}
  const kk=ready?1:Math.round(k*100)/100;if(kk!==flareKShown){flareKShown=kk;const f=document.getElementById('bombF');if(f){f.style.setProperty('--k',kk);const a=f.querySelector('.ring .arc');if(a){a.style.strokeDasharray=kk*100+' 100';a.style.opacity=kk<0.01?0:1}}}}
 let flareCoolShown=null,flareKShown=-1;
 function waxSeal(x,y,kind,s=1){const big=kind==='gold',k=s*1.2*(big?1.12:1);ctx.fillStyle='#8a1a22';ctx.beginPath();for(let i=0;i<10;i++){const a=i*0.628,r=(i%2?10:12)*k;i?ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath();ctx.fill();
- circ(x,y,8.5*k,'#b8262e');ctx.font=`800 ${Math.round(14.5*s)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.2*s;ctx.strokeStyle='#3a0a0e';ctx.strokeText(SEAL[kind],x,y+5*s);ctx.fillStyle=big?'#ffe08a':'#ffffff';ctx.fillText(SEAL[kind],x,y+5*s)}
+ circ(x,y,8.5*k,'#b8262e');ctx.font=`800 ${fpx(Math.round(14.5*s))}px system-ui,sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.2*s;ctx.strokeStyle='#3a0a0e';ctx.strokeText(SEAL[kind],x,y+5*s);ctx.fillStyle=big?'#ffe08a':'#ffffff';ctx.fillText(SEAL[kind],x,y+5*s)}
 function drawChest(c){const x=c.x,y=c.y,col=c.kind==='brown'?'#8a5a2b':c.kind==='gold'?'#6a4a3a':'#5e4a44',dark=c.kind==='brown'?'#5a3818':'#3a2620';shadow(x,y+12,18);
  ctx.fillStyle=dark;rr(x-17,y-6,34,18,3);ctx.fill();ctx.fillStyle=col;rr(x-15,y-4,30,14,2);ctx.fill();
  if(c.open){ctx.fillStyle='#1a0f0a';ctx.fillRect(x-15,y-8,30,5);ctx.fillStyle=dark;rr(x-17,y-20,34,10,3);ctx.fill()}
@@ -670,10 +682,10 @@ function drawItem(o,label=true){const it=o.hidden?{c:'#9a8aa8'}:o.it;ctx.fillSty
  const y=o.y-14+Math.sin(now*3)*3,g=ctx.createRadialGradient(o.x,y,2,o.x,y,30);g.addColorStop(0,it.c+'99');g.addColorStop(1,it.c+'00');ctx.fillStyle=g;ctx.fillRect(o.x-30,y-30,60,60);
  ctx.fillStyle=it.c;ctx.beginPath();ctx.moveTo(o.x,y-11);ctx.lineTo(o.x+8,y);ctx.lineTo(o.x,y+11);ctx.lineTo(o.x-8,y);ctx.closePath();ctx.fill();
  ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.moveTo(o.x-1,y-7);ctx.lineTo(o.x+3,y-1);ctx.lineTo(o.x-1,y);ctx.closePath();ctx.fill();
- if(o.hidden){ctx.fillStyle='#1a1020';ctx.font='700 13px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('?',o.x,y+5)}
+ if(o.hidden){ctx.fillStyle='#1a1020';ctx.font=`700 ${fpx(13)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillText('?',o.x,y+5)}
  if(label&&dist(o,P)<110){const nm=o.hidden?'Unknown relic':o.it.n,ds=o.hidden?'A blessing or a curse':o.it.d;ctx.textAlign='center';
   ctx.font='700 15px "Alegreya SC",Georgia,serif';ctx.fillStyle='#f3e6cc';ctx.fillText(nm,o.x,o.y-50);
-  ctx.font='12px system-ui,sans-serif';ctx.fillStyle=!o.hidden&&o.it.t?'#ffcf8a':'#d8c8bd';ctx.fillText(ds,o.x,o.y-35)}}
+  ctx.font=fpx(12)+'px system-ui,sans-serif';ctx.fillStyle=!o.hidden&&o.it.t?'#ffcf8a':'#d8c8bd';ctx.fillText(ds,o.x,o.y-35)}}
 function drawMoths(){if(!P.moths)return;for(let i=0;i<P.moths;i++){const a=(P.mothA||0)+i*Math.PI,x=P.x+Math.cos(a)*34,y=P.y-6+Math.sin(a)*34,f=Math.abs(Math.sin(now*28+i));
  ctx.fillStyle='rgba(240,228,200,.9)';ctx.beginPath();ctx.ellipse(x-4,y,5,2+3*f,0.4,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+4,y,5,2+3*f,-0.4,0,7);ctx.fill();
  ctx.fillStyle='#8a7a5a';ctx.beginPath();ctx.ellipse(x,y,2,4.5,0,0,7);ctx.fill();circ(x-1,y-3,0.9,'#1a1020');circ(x+1,y-3,0.9,'#1a1020')}}
@@ -765,7 +777,7 @@ function drawSconce(q){const x=q.x,y=q.y;
  ctx.save();ctx.translate(x,y+6);ctx.rotate(0.12);ctx.fillStyle='#6b4423';rr(-3,-14,6,22,2);ctx.fill();ctx.fillStyle='#8a5a30';ctx.fillRect(-3,-14,2,22);
  ctx.fillStyle='#2a1a12';rr(-5,-18,10,6,2);ctx.fill();ctx.restore();
  if(q.lit){const fl=Math.sin(now*20+x)*1.6,fx=x+1.5;ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.ellipse(fx,y-20,7,12+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffb12e';ctx.beginPath();ctx.ellipse(fx,y-18,4.5,8+fl*0.6,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(fx,y-16,2.2,4.5,0,0,7);ctx.fill();
-  if(Math.random()<0.08)parts.push({x:fx+rnd(-3,3),y:y-26,vx:rnd(-10,10),vy:rnd(-50,-25),l:0.6,ml:0.6,c:'#ffb12e',s:1.6})}
+  if(Math.random()<0.08*frameK)parts.push({x:fx+rnd(-3,3),y:y-26,vx:rnd(-10,10),vy:rnd(-50,-25),l:0.6,ml:0.6,c:'#ffb12e',s:1.6})}
  else{circ(x+1.5,y-13,2.2,`rgba(255,120,40,${0.35+0.25*Math.sin(now*3+x)})`)}}
 function drawGloom(e){const x=e.x,y=e.y,t=e.t;for(let i=0;i<6;i++){const a=t*1.5+i*1.05;circ(x+Math.cos(a)*7,y+Math.sin(a)*5,11,'rgba(8,4,14,.85)')}circ(x,y,13,'#07030c');circ(x-4.5,y-2,2.6,'#fff');circ(x+4.5,y-2,2.6,'#fff')}
 const lc=document.createElement('canvas'),lx=lc.getContext('2d');
@@ -831,14 +843,14 @@ function drawBoss(e){if(e.stun>0)for(let i=0;i<5;i++){const a=now*3+i*1.2566;glo
   ctx.fillStyle='#1a1030';ctx.beginPath();ctx.ellipse(x,yy-8,R*0.62,R*0.5,0,0,7);ctx.fill();
   ctx.fillStyle='#ff5ad1';ctx.beginPath();ctx.ellipse(x-R*0.28,yy-10,R*0.12,R*0.19,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+R*0.28,yy-10,R*0.12,R*0.19,0,0,7);ctx.fill()}
  else if(e.kind==='devourer'){const ph=e.phase||1,p=0.5+0.5*Math.sin(t*2.2);
-  if(Math.random()<0.5)parts.push({x:x+rnd(-6,10),y:y-66,vx:rnd(-12,12),vy:rnd(-50,-25),l:rnd(0.9,1.5),ml:1.5,c:'rgba(20,14,22,.8)',s:rnd(8,14)});
+  if(Math.random()<0.5*frameK)parts.push({x:x+rnd(-6,10),y:y-66,vx:rnd(-12,12),vy:rnd(-50,-25),l:rnd(0.9,1.5),ml:1.5,c:'rgba(20,14,22,.8)',s:rnd(8,14)});
   for(const sd of[-1,1]){ctx.strokeStyle='rgba(30,22,34,.9)';ctx.lineWidth=10;ctx.lineCap='round';const wv=Math.sin(t*(2+ph)+sd)*16;ctx.beginPath();ctx.moveTo(x+sd*28,y-24);ctx.quadraticCurveTo(x+sd*66,y-36+wv,x+sd*92,y-6-wv);ctx.stroke()}
   shadow(x,y+40,40);ctx.fillStyle='#120c12';ctx.fillRect(x-30,y-52,60,92);ctx.beginPath();ctx.ellipse(x,y-52,30,9,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x,y+40,30,8,0,0,7);ctx.fill();
   ctx.fillStyle='#070407';for(const [dx,len] of [[-20,24],[-5,38],[12,18],[23,30]]){ctx.beginPath();ctx.ellipse(x+dx,y-46+len/2,4.5,len/2,0,0,7);ctx.fill()}
   ctx.strokeStyle='#3a2a20';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-58);ctx.lineTo(x+3,y-72);ctx.stroke();circ(x+3,y-73,2.4,ph===3?'#ff3b3b':'#ff6a1a');
   const ec=ph===3?'255,70,90':'180,140,255';circ(x-12,y-24,7,`rgba(${ec},${0.35+0.55*p})`);circ(x+12,y-24,7,`rgba(${ec},${0.35+0.55*p})`);circ(x-12,y-24,2.5,'#fff');circ(x+12,y-24,2.5,'#fff');
   ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(x,y+2,11,6+p*7,0,0,7);ctx.fill()}
- else if(e.kind==='eclipse'){const R=e.r;e.eo=(e.eo||0)+((e.open?1:0)-(e.eo||0))*0.15;
+ else if(e.kind==='eclipse'){const R=e.r;e.eo=(e.eo||0)+((e.open?1:0)-(e.eo||0))*(1-Math.pow(0.85,frameK));
   for(let i=0;i<18;i++){const a=t*0.5+i*0.349,L=R+14+Math.sin(t*4+i*1.7)*9+(e.open?0:6);ctx.fillStyle=i%2?'#7a4fd0':'#b48cff';ctx.beginPath();ctx.moveTo(x+Math.cos(a-0.12)*R,y+Math.sin(a-0.12)*R);ctx.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L);ctx.lineTo(x+Math.cos(a+0.12)*R,y+Math.sin(a+0.12)*R);ctx.fill()}
   circ(x,y,R,'#05020a');ctx.strokeStyle='#efe6ff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,R,t*0.8,t*0.8+4.2);ctx.stroke();
   const o=e.eo;ctx.fillStyle=o>0.5?'#ff4d8a':'#5a3f98';ctx.beginPath();ctx.ellipse(x,y,20,1.5+o*13,0,0,7);ctx.fill();if(o>0.2){circ(x,y,3+o*4,'#fff')}}
@@ -851,7 +863,7 @@ function drawBoss(e){if(e.stun>0)for(let i=0;i<5;i++){const a=now*3+i*1.2566;glo
   ctx.fillStyle='#16101a';ctx.beginPath();ctx.ellipse(0,6,9,30,0,0,7);ctx.fill();circ(0,-22,10,'#1d1622');
   ctx.strokeStyle='#3a2e3a';ctx.lineWidth=2;for(const sd of[-1,1]){ctx.beginPath();ctx.moveTo(sd*4,-30);ctx.quadraticCurveTo(sd*20,-58,sd*34,-56);ctx.stroke()}
   const ec=e.hp<e.mhp/2?'#ff4d6d':'#ffcf5a';circ(-4,-24,2.4,ec);circ(4,-24,2.4,ec);ctx.restore();
-  if(Math.random()<0.4)parts.push({x:x+rnd(-60,60),y:y+rnd(-20,30),vx:rnd(-8,8),vy:rnd(15,35),l:1,ml:1,c:'rgba(230,215,180,.6)',s:2})}
+  if(Math.random()<0.4*frameK)parts.push({x:x+rnd(-60,60),y:y+rnd(-20,30),vx:rnd(-8,8),vy:rnd(15,35),l:1,ml:1,c:'rgba(230,215,180,.6)',s:2})}
  else{const R=e.r*(1+Math.sin(t*5)*0.04),g=ctx.createRadialGradient(x,y,R*0.3,x,y,R*2);g.addColorStop(0,'rgba(255,140,40,.45)');g.addColorStop(1,'rgba(255,80,0,0)');ctx.fillStyle=g;ctx.fillRect(x-R*2,y-R*2,R*4,R*4);
   const c=ctx.createRadialGradient(x-R*0.3,y-R*0.3,2,x,y,R);c.addColorStop(0,'#fff2a8');c.addColorStop(0.45,'#ff9a2e');c.addColorStop(1,'#a8240c');ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();
   ctx.fillStyle='#2a0e08';for(let i=0;i<6;i++){const a=t*0.6+i*1.047;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*R*0.55,y+Math.sin(a)*R*0.55);ctx.lineTo(x+Math.cos(a+0.35)*R,y+Math.sin(a+0.35)*R);ctx.lineTo(x+Math.cos(a-0.25)*R*1.02,y+Math.sin(a-0.25)*R*1.02);ctx.closePath();ctx.fill()}}}
@@ -870,7 +882,7 @@ function hud(){drawWaxBar();
  minimap();
  const bs=cur.en.filter(e=>e.type==='boss'),b=bs.length?{hp:bs.reduce((a,e)=>a+Math.max(0,e.hp),0),mhp:cur.bossMax||1}:null;
  if(b){const w=260;ctx.fillStyle='rgba(0,0,0,.6)';rr(CX-w/2+30,H-29,w+6,16,5);ctx.fill();ctx.fillStyle='#c2283c';ctx.fillRect(CX-w/2+33,H-26,w*Math.max(0,b.hp/b.mhp),10);
-  ctx.font='700 13px "Alegreya SC",Georgia,serif';ctx.textAlign='center';ctx.fillStyle='#f3e6cc';ctx.fillText(cur.bossName||'',CX+33,H-34)}
+  ctx.font=`700 ${fpx(13)}px "Alegreya SC",Georgia,serif`;ctx.textAlign='center';ctx.fillStyle='#f3e6cc';ctx.fillText(cur.bossName||'',CX+33,H-34)}
  if(banner&&banner.l>0){ctx.globalAlpha=Math.min(1,banner.l*2);ctx.fillStyle='rgba(10,5,12,.8)';rr(CX-190,T+14,380,58,10);ctx.fill();ctx.textAlign='center';
   ctx.fillStyle='#ffb12e';ctx.font='800 24px "Alegreya SC",Georgia,serif';ctx.fillText(banner.t,CX,T+42);ctx.fillStyle='#e8d6c0';ctx.font='14px system-ui,sans-serif';ctx.fillText(banner.d,CX,T+62);ctx.globalAlpha=1}}
 // mouse aiming: the cursor in game coordinates and the direction from the candle to it
@@ -888,9 +900,9 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
  const locked=cur.en.length>0;for(const d in cur.doors)drawDoor(d,cur.doors[d],locked);for(const q of cur.sconces)drawSconce(q);
  for(const l of cur.lava)drawLava(l);for(const k of cur.spikes)drawSpike(k);for(const k of cur.rocks)drawRock(k);if(cur.trap)drawTrap();if(cur.type==='shop')drawShop();if(cur.type==='altar')drawAltar();
  for(const c of cur.chests)drawChest(c);for(const h of cur.pick)drawPick(h);{let nb=null,nd=110;for(const o of cur.items){const d=dist(o,P);if(d<nd){nd=d;nb=o}}for(const o of cur.items)drawItem(o,o===nb);
-  if(cur.items.some(o=>o.g)){const g=cur.items.find(o=>o.g);ctx.font='12px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffcf8a';ctx.fillText('Choose one',CX,g.y+38)}}
+  if(cur.items.some(o=>o.g)){const g=cur.items.find(o=>o.g);ctx.font=fpx(12)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffcf8a';ctx.fillText('Choose one',CX,g.y+38)}}
  for(const b of cur.bombs)drawFlare(b);for(const g of glows)drawGlow(g);
- const ents=[...cur.en.map(e=>({y:e.y,f:()=>drawEnemy(e)})),{y:P.y,f:drawPlayer}].sort((a,b)=>a.y-b.y);for(const o of ents)o.f();
+ const ents=[...cur.en.map(e=>({y:e.y,f:()=>drawEnemy(e)})),...(state==='title'&&ov.classList.contains('newp')?[]:[{y:P.y,f:drawPlayer}])].sort((a,b)=>a.y-b.y);for(const o of ents)o.f();
  drawSlash();drawMoths();
  for(const b of tears)glowDot(b.x,b.y,b.r,P.homing?'#b8ffd2':'#ffcf5a','rgba(255,160,40,.3)');
  for(const b of booms){const k=1-b.l/0.35,R=b.R||90,g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,30+k*R);const wm=b.warm;g.addColorStop(0,wm?`rgba(255,236,170,${0.95*(1-k)})`:`rgba(255,255,255,${0.95*(1-k)})`);g.addColorStop(0.35,wm?`rgba(255,160,50,${0.6*(1-k)})`:`rgba(255,240,200,${0.6*(1-k)})`);g.addColorStop(1,wm?'rgba(255,110,20,0)':'rgba(255,220,150,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,30+k*R,0,7);ctx.fill();
@@ -1022,7 +1034,7 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
 document.getElementById('pz').addEventListener('click',togglePause);
 document.getElementById('pz2').addEventListener('click',togglePause);
 let fsNative=false;
-async function goFs(){document.body.classList.add('fs');gvSync();window.scrollTo(0,0);if(NOFS){fitView();return}
+async function goFs(){if(PORTAL)return;document.body.classList.add('fs');gvSync();window.scrollTo(0,0);if(NOFS){fitView();return}
  const el=document.documentElement;
  try{if(el.requestFullscreen&&!document.fullscreenElement){await el.requestFullscreen({navigationUI:'hide'});fsNative=true}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();fsNative=true}}catch(e){if(!Input.touchy)toast('Full screen','Not available here · the game fills the window')}
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}}
@@ -1065,7 +1077,9 @@ Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.con
 Input.on('blur',()=>{if(state==='play')togglePause()});
 {const v=document.getElementById('ver');if(v&&VERSION)v.textContent=VERSION}
 // on itch.io only: a way in for players who come from the test version
-if(ITCH){const r=ov.querySelector('.row');if(r){const p=document.createElement('p');p.className='itchl';p.innerHTML='<button class="lnk" data-a="sc-itch">Played the test version? Paste your save code</button>';r.after(p)}}
+if(PORTAL)ov.querySelectorAll('[data-a=fsplay],.links').forEach(e=>{if(!e.matches('.links')){e.remove();return}
+ const c=e.querySelector('.copy');e.replaceChildren(e.querySelector('[data-a=achs]'),c)});
+if(ITCH&&!PORTAL){const r=ov.querySelector('.row');if(r){const p=document.createElement('p');p.className='itchl';p.innerHTML='<button class="lnk" data-a="sc-itch">Played the test version? Paste your save code</button>';r.after(p)}}
 const TITLE_HTML=ov.innerHTML;
 function renderPick(){const C=CHARS[ci],n=document.getElementById('cn');if(!n)return;const open=Ach.heroOpen(C.id);n.textContent=C.n;const cdE=document.getElementById('cd');cdE.textContent=open?C.d:'Locked · '+Ach.heroLock(C.id);cdE.classList.toggle('lockt',!open);
  const card=ov.querySelector('.card');if(card)card.classList.toggle('locked',!open);for(const k of ['start','fsplay']){const b=ov.querySelector(`[data-a=${k}]`);if(b)b.disabled=!open}
@@ -1077,7 +1091,8 @@ let quiet=false;
 function quietRoom(){floorN=1;taken=[];RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};P=newPlayer(CHARS[ci]);genFloor();if(isNew())snuffStart();entry={x:CX,y:CY};
  tears=[];eb=[];parts=[];booms=[];glows=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
 /* Build 44: the title of a player who has not finished a run yet: name, story, one big Play, three small links */
-function newTitle(){if(!isNew())return;ov.querySelectorAll('.pick,.keys,.tk,.padk,.itchl,.copy,[data-a=fsplay]').forEach(e=>e.remove());ov.classList.add('newp')}
+function newTitle(){if(!isNew())return;ov.querySelectorAll('.pick,.keys,.tk,.padk,.itchl,.copy,[data-a=fsplay]').forEach(e=>e.remove());ov.classList.add('newp');
+ const c=document.createElement('canvas');c.id='heroc';c.setAttribute('aria-hidden','true');ov.prepend(c)} // build 45: the candle, bright, above the name
 function showTitle(){state='title';if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();newTitle();inappBox()}
 /* Build 42: in an in-app browser the title (and only the title) suggests opening the game in the real browser.
    Android gets a real link, used only when the player taps it; iPhone has no such link, so it gets the instruction. */
@@ -1085,7 +1100,7 @@ const GAMEURL='https://zengrovegames.itch.io/candle-crypt',
  INTENT='intent://zengrovegames.itch.io/candle-crypt#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end',
  INAPP_HOW='Tap ••• and choose Open in browser';
 let inappOff=false,inappHint=false,inappT=0;
-function inappBox(){if(!INAPP||inappOff||state!=='title'||ov.querySelector('.inapp'))return;const d=document.createElement('div');d.className='inapp';
+function inappBox(){if(PORTAL||!INAPP||inappOff||state!=='title'||ov.querySelector('.inapp'))return;const d=document.createElement('div');d.className='inapp';
  d.innerHTML=`<p>For smooth play, open this game in your browser.<span class="iahow" role="status"${ANDROID&&!inappHint?' hidden':''}>${INAPP_HOW}</span></p><div class="iarow">${ANDROID?`<a class="btn main" data-a="ia-open" target="_top" href="${INTENT}">Open in browser</a>`:''}<button class="btn" data-a="ia-copy">Copy link</button><button class="lnk" data-a="ia-off">Play here anyway</button></div>`;
  ov.prepend(d);ov.classList.add('hasinapp')}
 function inappAction(a,b){if(a==='ia-off'){inappOff=true;clearTimeout(inappT);const d=ov.querySelector('.inapp');if(d)d.remove();ov.classList.remove('hasinapp');const p=ov.querySelector('[data-a=continue],[data-a=start]');if(p)p.focus({preventScroll:true})}
@@ -1097,6 +1112,10 @@ async function inappCopy(b){let ok=false;try{if(navigator.clipboard&&window.isSe
  if(!ok){const t=document.createElement('textarea');t.value=GAMEURL;t.readOnly=true;t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(t);
   try{t.focus({preventScroll:true});t.setSelectionRange(0,GAMEURL.length);ok=document.execCommand('copy')}catch(e){}t.remove()}
  if(ok)b.textContent='Copied ✓';else{const h=ov.querySelector('.iahow');if(h){h.textContent='zengrovegames.itch.io/candle-crypt';h.hidden=false}}}
+function drawHeroCandle(){const c=document.getElementById('heroc');if(!c)return;const h=c.clientHeight||80,w=c.clientWidth||80,q=Math.max(1,dpr),cw=Math.round(w*q),ch=Math.round(h*q);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
+ const g=c.getContext('2d'),old=ctx,k=ch/HEROH;ctx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(k,0,0,k,cw/2,0);
+ try{drawBody('candle',0,HEROY,0,1)}finally{ctx=old}}
+const HEROH=52,HEROY=35; // the candle's height with its flame, and where its body sits in it
 function drawPortrait(){const c=document.getElementById('pc');if(!c)return;const want=Math.round(72*dpr);if(c.width!==want){c.width=want;c.height=want}
  const g=c.getContext('2d'),old=ctx;ctx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,want,want);g.setTransform(dpr*1.35,0,0,dpr*1.35,0,0);
  const x=26.7,y=37,gl=g.createRadialGradient(x,y-12,1,x,y-12,22);gl.addColorStop(0,'rgba(255,190,80,.5)');gl.addColorStop(1,'rgba(255,190,80,0)');g.fillStyle=gl;g.fillRect(0,0,54,54);
@@ -1127,11 +1146,11 @@ function setQuality(q){dpr=q;resize();
  // the room background is kept and only scaled down: drawing it again would move its cracks and stones
  if(bg){const n=document.createElement('canvas');n.width=W*dpr;n.height=H*dpr;n.getContext('2d').drawImage(bg,0,0,n.width,n.height);bg=n}}
 document.addEventListener('visibilitychange',()=>{qWarm=qT=qN=0});
-function loop(t){quality(t-last);const dt=Math.min(0.033,Math.max(0,(t-last)/1000));last=t;now=t/1000;if(state==='play'&&!adActive&&!turnWait())update(dt);
+function loop(t){quality(t-last);const dt=Math.min(0.033,Math.max(0,(t-last)/1000));last=t;now=t/1000;frameK=dt*60;if(state==='play'&&!adActive&&!turnWait())update(dt);
  if(cur&&P){const d=P.hp<=2?1:Math.max(0,1-P.hp/P.maxHp)*0.8;Sound.music.set({on:state==='play'||state==='pause',biome:Math.max(0,BIOMES.indexOf(CB)),combat:cur.en.length>0,boss:cur.type==='boss'&&cur.en.length>0,danger:state==='pause'?0:d})}
  const playing=state==='play'&&!adActive;if(playing!==wasPlaying){wasPlaying=playing;if(playing)Ads.gameplayStart();else Ads.gameplayStop()}
  const aimOn=Input.mouse.on&&state==='play'&&!adActive;if(aimOn!==aimCls){aimCls=aimOn;document.body.classList.toggle('mouseaim',aimOn)}
  if(Input.padSeen&&!padCls){padCls=true;document.body.classList.add('haspad')}
- draw();if(state==='title')drawPortrait();requestAnimationFrame(loop)}
+ draw();if(state==='title'){drawPortrait();drawHeroCandle()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }

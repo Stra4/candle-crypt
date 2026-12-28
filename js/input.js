@@ -29,6 +29,10 @@
   var handlers = {};
   var mouse = { on: false, x: 0, y: 0, down: false, travel: 0, lx: null, ly: null };
   var lastTouch = 0; // touch screens fake mouse events right after a tap: ignore mouse input for a moment
+  /* Build 45: who is playing, fingers or keyboard/mouse? On a laptop with a touch screen both can be: the touch controls show only
+     while touch was the last thing used. body.kbm hides the ones made of HTML (css/style.css), "touchy" the sticks drawn by the game. */
+  var coarse = touchy;
+  function setTouchy(on) { touchy = on; document.body.classList.toggle('kbm', coarse && !on); }
   function mouseOff() { mouse.on = false; mouse.down = false; mouse.travel = 0; mouse.lx = null; }
   var pad = { on: false, seen: false, gp: null, prev: [], own: { L: false, R: false }, held: '', next: 0 };
   var ACTIONS = {
@@ -47,7 +51,7 @@
   addEventListener('keydown', function (e) {
     if (typing(e)) return;
     if (NO_SCROLL.indexOf(e.code) >= 0) e.preventDefault();
-    keys[e.code] = true;
+    keys[e.code] = true; setTouchy(false);
     if (e.code.indexOf('Arrow') === 0) mouseOff();
     pad.on = false;
     if (e.repeat) return;
@@ -56,8 +60,11 @@
   addEventListener('keyup', function (e) { keys[e.code] = false; });
   addEventListener('blur', function () { reset(); emit('blur'); });
   addEventListener('pointerdown', function (e) {
-    if (e.pointerType && e.pointerType !== 'mouse') { lastTouch = Date.now(); mouseOff(); pad.on = false; }
+    if (e.pointerType && e.pointerType !== 'mouse') { lastTouch = Date.now(); mouseOff(); pad.on = false; if (coarse) setTouchy(true); }
+    else if (e.pointerType) setTouchy(false); // a real mouse button
   }, true);
+  // a long press can fake mouse events when the finger lifts
+  ['pointerup', 'pointercancel'].forEach(function (n) { addEventListener(n, function (e) { if (e.pointerType && e.pointerType !== 'mouse') lastTouch = Date.now(); }, true); });
 
   function move() {
     var x = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + sticks.L.x;
@@ -94,7 +101,7 @@
   function attachFloating(canvas, isActive) {
     canvas.addEventListener('pointerdown', function (e) {
       if (!isActive() || e.pointerType === 'mouse') return;
-      touchy = true; e.preventDefault();
+      setTouchy(true); e.preventDefault();
       var b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, k = x < b.width / 2 ? 'L' : 'R';
       if (floating[k]) return;
       floating[k] = { id: e.pointerId, ox: x, oy: y, x: 0, y: 0 };
@@ -126,7 +133,7 @@
       at(e);
       if (!mouse.on && isPlaying()) {
         if (mouse.lx !== null) mouse.travel += Math.abs(e.clientX - mouse.lx) + Math.abs(e.clientY - mouse.ly);
-        if (mouse.travel > 24) { mouse.on = true; pad.on = false; } // a real move, not a bump of the desk
+        if (mouse.travel > 24) { mouse.on = true; pad.on = false; setTouchy(false); } // a real move, not a bump of the desk
       }
       mouse.lx = e.clientX; mouse.ly = e.clientY;
     });
@@ -135,7 +142,7 @@
       at(e);
       if (!isPlaying()) return;
       e.preventDefault();
-      mouse.on = true; pad.on = false;
+      mouse.on = true; pad.on = false; setTouchy(false);
       if (e.button === 0) mouse.down = true;
       else if (e.button === 2) emit('bomb');
     });
