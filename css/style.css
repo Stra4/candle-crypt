@@ -253,3 +253,36 @@ body.kbm .pad,body.kbm .bw,body.kbm #bombF{visibility:hidden}
 [data-portal] body{overflow:hidden;background:#07040a}
 [data-portal] .top,[data-portal] .guide,[data-portal] .foot,[data-portal] .rot,[data-portal] #fsb,[data-portal] #fsx,[data-portal] [data-a=fsplay],[data-portal] [data-a=savecode],[data-portal] .links a{display:none!important}
 @media (max-width:560px) and (min-height:500px){[data-portal] #heroc{height:92px;width:92px}[data-portal] .ov.newp{gap:14px}}
+
+/* Build 46: the Daily Flame */
+.ov .btn.dly{position:relative;border-color:var(--amber);color:var(--amber)}
+.dly em{position:absolute;right:-8px;top:-10px;padding:1px 8px;border-radius:999px;background:var(--amber);color:#2a1606;font:700 12px/1.45 system-ui,sans-serif;pointer-events:none}
+.ov.dl h2{font-size:42px}.ov.dl p{max-width:none}
+.wicks{display:flex;gap:4px;justify-content:center}
+.wicks span{display:grid;justify-items:center;width:52px;font-size:12px;line-height:1.3;color:var(--dim)}
+.wicks svg{width:40px;height:52px;overflow:visible}
+.wicks .bd{fill:#3b2c40}.wicks .ey{fill:#1b111d}.wicks .wk{stroke:#4a3a44;stroke-width:2;fill:none}.wicks .gl,.wicks .fl{display:none}
+.wicks .lit .bd{fill:#f3e6cc}.wicks .lit .ey{fill:#2a1520}.wicks .lit .gl,.wicks .lit .fl{display:inline}
+.wicks .gl{fill:rgba(255,150,40,.26)}.wicks .fl{fill:#ff8a1e}.wicks .fi{fill:#ffe38a}
+.wicks .td{color:var(--amber);font-weight:700}.wicks .td:not(.lit) .bd{stroke:var(--amber);stroke-width:1.6;stroke-dasharray:3.4 2.4}
+.wicks .now .fl{transform-origin:20px 24px;animation:lightup .7s .35s cubic-bezier(.2,1.6,.5,1) backwards}.wicks .now .gl{animation:glowup .9s .35s ease-out backwards}.wicks .now .bd{animation:waxup .7s .35s backwards}
+@keyframes lightup{0%{transform:scale(0)}}@keyframes glowup{0%{opacity:0}45%{opacity:1;fill:rgba(255,190,90,.75)}}@keyframes waxup{0%{fill:#3b2c40}}
+.ov .dcard{flex:none;width:auto;min-width:min(100%,330px);gap:14px;padding:8px 22px 8px 12px}
+.ov .dcard p{display:block;font-size:15px;margin:4px 0 0}
+#dpc{width:72px;height:72px;flex:none}
+.ov .dfoot{font-size:13px;color:var(--dim)}
+.ov .dbest b{font:700 20px "Alegreya SC",Georgia,serif;color:var(--amber)}
+.dbig{font:700 60px/1 "Alegreya SC",Georgia,serif;color:#fff2d8;text-shadow:0 0 26px rgba(255,150,40,.55)}
+.ov .dtop{font:700 17px/1.2 "Alegreya SC",Georgia,serif;margin-top:-4px}
+.dpts span{white-space:nowrap}
+@media (max-height:470px){.ov.dl{gap:7px;padding:8px 16px}.ov.dl h2{font-size:34px}.dbig{font-size:46px}.wicks svg{width:34px;height:44px}}
+@media (max-height:350px){.ov.dl{gap:4px;padding:4px 16px}.ov.dl h2{font-size:27px}.ov.dl p{font-size:14px}.ov .dfoot{font-size:12px}.dbig{font-size:36px}.wicks svg{width:28px;height:36px}.wicks span{font-size:11px}#dpc{width:56px;height:56px}.ov .dcard{padding:2px 18px 2px 8px}.ov.dl .btn{min-height:40px}}
+@media (max-width:420px){.wicks{gap:0}.wicks span{width:46px}}
+.ov #dsh{max-height:none;height:7em}
+@media (max-width:560px){.ov.dl h2{font-size:32px}}
+/* the title has one more button: it still fits, with and without Continue */
+@media (max-height:530px) and (min-height:421px) and (min-width:561px){.ov:has(.pick){gap:8px;padding:8px 16px}.ov:has(.pick) .story{max-width:none;margin:0;font-size:14px}.ov:has(.pick):has(.cont){gap:7px}.ov:has(.pick):has(.cont) h2{font-size:32px;line-height:1}.ov:has(.pick):has(.cont) .keys{display:none!important}}
+@media (max-height:345px) and (min-width:561px){.ov:has(.pick){gap:4px;padding:4px 16px}.ov:has(.pick) .story{max-width:none;font-size:13px}.ov:has(.pick) .tk{display:none!important}.ov:has(.pick) h2{font-size:28px}}
+@media (pointer:coarse) and (orientation:portrait){body.embed .ov:has(.pick){position:fixed;top:64px;z-index:12;gap:14px;background:rgba(10,5,12,.96)}body.embed .ov:has(.pick) h2{font-size:34px}}
+@media (max-width:400px){.ov:has(.pick) .row{gap:6px;flex-wrap:nowrap}.ov:has(.pick) .row .btn{padding:0 9px;font-size:15px;white-space:nowrap}}
+@media (pointer:coarse) and (orientation:portrait){body.embed .ov.hasinapp:has(.pick){justify-content:flex-start;gap:8px;padding-top:10px}}

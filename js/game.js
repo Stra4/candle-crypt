@@ -38,7 +38,17 @@ function resize(){const b=cv.getBoundingClientRect();VW=Math.max(1,b.width);VH=M
 try{new ResizeObserver(resize).observe(cv)}catch(e){addEventListener('resize',resize)}resize();
 /* Build 45: small canvas text never drops under 11 real pixels when the game is shown small (up to 20% bigger, no more) */
 const fpx=n=>n*S>=11?n:Math.min(11.01/S,n*1.2);
-const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
+/* Build 46, the Daily Flame (js/daily.js): `daily` is null in a normal run, or {day}. While a floor or a room of the daily crypt is
+   being made, `SEED` holds a stream of random numbers worked out from the date, the floor and the room, so what is in a room does
+   not depend on the order the doors are opened. In a normal run, and in the fighting itself, rand() is plain Math.random(). */
+let daily=null,SEED=null,genning=false,planning=false;
+const rand=()=>SEED?SEED():Math.random();
+function inDay(key,fn){if(!daily)return fn();const old=SEED;SEED=Daily.stream(daily.day+'|'+floorN+'|'+key);try{return fn()}finally{SEED=old}}
+// a part of its own: takes one number from the stream around it, however many it uses itself
+function iso(fn){if(!SEED)return fn();const old=SEED,own=Daily.stream(Math.floor(old()*4294967296));SEED=own;try{return fn()}finally{SEED=old}}
+const roomKey=r=>r.x+','+r.y,roll=(r,k)=>inDay(k+roomKey(r),rand);
+const sift=a=>SEED?Daily.shuffle(a,SEED):a.sort(()=>Math.random()-0.5);
+const rnd=(a,b)=>a+rand()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(rand()*a.length)];
 const lim=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const DIRS={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]},OPP={n:'s',s:'n',e:'w',w:'e'};
 const DOORC={n:{x:CX,y:T/2},s:{x:CX,y:H-T/2},w:{x:T/2,y:CY},e:{x:W-T/2,y:CY}};
@@ -109,8 +119,10 @@ const CURSES=[
 const ALLITEMS=ITEMS.concat(CURSES);
 // RS.ach: what this run has done towards achievements (saved with the run)
 const newAR=()=>({cleared:0,floorHurt:false,barely:false,bossHurt:true,bossLit:true,eclipseBad:true,mothDive:true,got:[]});
+// RS.d: points of the Daily Flame, see Daily.score
+const newRS=()=>({kills:0,rooms:1,embers:0,bosses:0,ach:newAR(),...(daily?{d:{f:0,b:0,k:0,w:0}}:{})});
 let hitSrc=null;
-let RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()},adActive=false,wasPlaying=false,runT=0,coinLeft=10,FL={gold:true,silver:true},state='title',floorN=1,rooms,cur,P,tears=[],eb=[],parts=[],booms=[],glows=[],flashT=0,hitStop=0,banner=null,shake=0,fade=0,taken=[],best=1,now=0,hintCd=0,bombCd=0;
+let RS=newRS(),adActive=false,wasPlaying=false,runT=0,coinLeft=10,FL={gold:true,silver:true},state='title',floorN=1,rooms,cur,P,tears=[],eb=[],parts=[],booms=[],glows=[],flashT=0,hitStop=0,banner=null,shake=0,fade=0,taken=[],best=1,now=0,hintCd=0,bombCd=0;
 Save.load();best=Save.get('bestFloor')||1;
 
 /* ---------- audio ---------- */
@@ -133,41 +145,67 @@ let spikeT=0,entry={x:CX,y:CY};const spikePer=()=>Math.max(1.6,3-0.15*floorN);
 function spikeState(k){if(!k.timed)return 2;const per=spikePer(),u=(spikeT+k.ph)%per;return u>=per-0.9?2:u>=per-1.3?1:0} // hard cap: 6 hearts
 /* Build 44: how many of a relic (or curse) are in this run: taken, plus those lying on this floor in any room
    (pedestals, "choose one", hidden "?", shop, Wax Altar, chest and boss drops). So nothing is offered beyond its max. */
-const copies=k=>{let n=taken.filter(t=>t===k).length;if(rooms)for(const r of rooms.values()){for(const o of r.items)if(o.it&&o.it.n===k)n++;for(const w of r.shop)if(w.it&&w.it.n===k)n++}return n};
-function nextItem(rare){const n=copies;const rareOk=rare&&Math.random()<0.33;const pool=ITEMS.filter(i=>(rareOk||!i.rare)&&n(i.n)<(i.max||1)&&!(i.n==='Candle Stub'&&P&&P.maxHp>=MAXHP)&&!(i.n==='Wax Reservoir'&&P&&P.maxHp>=MAXHP)&&!(P&&P.melee&&(i.noMelee||i.n==='Owl Eye'||i.n==='Piercing Flame'))&&!(P&&P.homing&&i.n==='Owl Eye'));return pool.length?pick(pool):null}
+const copies=k=>{let n=taken.filter(t=>t===k).length;if(rooms)for(const r of rooms.values()){for(const o of r.items)if(o.it&&o.it.n===k)n++;for(const w of r.shop)if(w.it&&w.it.n===k)n++;if(r.plan)for(const p in r.plan)for(const o of r.plan[p])if(o.it.n===k)n++}return n};
+// the daily order: a whole shuffled list, and the first relic of it that is still allowed
+const firstOf=(all,pool)=>iso(()=>sift([...all]).find(i=>pool.includes(i))||null);
+function nextItem(rare){const n=copies;const rareOk=rare&&rand()<0.33;const pool=ITEMS.filter(i=>(rareOk||!i.rare)&&n(i.n)<(i.max||1)&&!(i.n==='Candle Stub'&&P&&P.maxHp>=MAXHP)&&!(i.n==='Wax Reservoir'&&P&&P.maxHp>=MAXHP)&&!(P&&P.melee&&(i.noMelee||i.n==='Owl Eye'||i.n==='Piercing Flame'))&&!(P&&P.homing&&i.n==='Owl Eye'));if(SEED)return firstOf(ITEMS,pool);return pool.length?pick(pool):null}
 // put an item on a pedestal, or ordinary loot once every item has been found
-function nextCurse(){const pool=CURSES.filter(i=>copies(i.n)<(i.max||1));return pool.length?pick(pool):null}
+function nextCurse(){const pool=CURSES.filter(i=>copies(i.n)<(i.max||1));if(SEED)return firstOf(CURSES,pool);return pool.length?pick(pool):null}
 // an Unknown relic: usually a normal item, sometimes a curse. You only find out by taking it.
-function placeMystery(r,x,y){let it=Math.random()<0.35?nextCurse():nextItem();if(!it)it=nextCurse()||nextItem();if(it)r.items.push({x,y,it,hidden:true});else addLoot(r)}
+function placeMystery(r,x,y){if(SEED)iso(()=>mystery0(r,x,y));else mystery0(r,x,y)}
+function mystery0(r,x,y){let it=rand()<0.35?nextCurse():nextItem();if(!it)it=nextCurse()||nextItem();if(it)r.items.push({x,y,it,hidden:true});else addLoot(r)}
 const dmgNow=()=>{let d=P.dmg;if(P.tbT>0)d*=1.4;if(P.sun&&cur&&cur.sconces.length)d*=1+0.5*cur.sconces.filter(q=>q.lit).length/cur.sconces.length;return d};
-function placeItem(r,x,y,canChoose){if(canChoose&&Math.random()<1/7){const its=[];for(let i=0;i<3;i++){let it=null;for(let t=0;t<8&&!it;t++){const c=nextItem();if(c&&!its.includes(c))it=c}if(it)its.push(it)}
-  if(its.length>=2){const g=Math.random();const xs=its.length===3?[x-90,x,x+90]:[x-50,x+50];its.forEach((it,i)=>r.items.push({x:xs[i],y,it,g}));return}}
+function placeItem(r,x,y,canChoose){if(SEED)iso(()=>item0(r,x,y,canChoose));else item0(r,x,y,canChoose)}
+function item0(r,x,y,canChoose){if(canChoose&&rand()<1/7){const its=[];for(let i=0;i<3;i++){let it=null;for(let t=0;t<8&&!it;t++){const c=nextItem();if(c&&!its.includes(c))it=c}if(it)its.push(it)}
+  if(its.length>=2){const g=rand();const xs=its.length===3?[x-90,x,x+90]:[x-50,x+50];its.forEach((it,i)=>r.items.push({x:xs[i],y,it,g}));return}}
  const it=nextItem(true);if(it)r.items.push({x,y,it});else{addLoot(r);addLoot(r)}}
 /* Cave-shaped rooms: some floor tiles become solid wall. Row 3 and column 6 (the paths
    between the doors) always stay open, and any pocket the player could not reach is filled in. */
 function makeShape(r){const B=new Set(),add=(c,w)=>{if(c===6||w===3||c<0||c>12||w<0||w>6)return;B.add(c+','+w)};
  const kind=pick(['cross','L','pillars','cave','cave','hall','diamond']);
  if(kind==='cross')for(const [c0,w0] of [[0,0],[10,0],[0,5],[10,5]])for(let c=c0;c<c0+3;c++)for(let w=w0;w<w0+2;w++)add(c,w);
- if(kind==='L'){const cs=Math.random()<0.5?[8,9,10,11,12]:[0,1,2,3,4],ws=Math.random()<0.5?[0,1,2]:[4,5,6];for(const c of cs)for(const w of ws)add(c,w)}
+ if(kind==='L'){const cs=rand()<0.5?[8,9,10,11,12]:[0,1,2,3,4],ws=rand()<0.5?[0,1,2]:[4,5,6];for(const c of cs)for(const w of ws)add(c,w)}
  if(kind==='pillars')for(const [c,w] of [[2,1],[3,1],[9,1],[10,1],[2,5],[3,5],[9,5],[10,5]])add(c,w);
  if(kind==='hall'){for(let c=0;c<13;c++){add(c,0);add(c,6)}for(const c of [0,1,11,12]){add(c,1);add(c,5)}}
  if(kind==='diamond')for(let c=0;c<13;c++)for(let w=0;w<7;w++)if(Math.abs(c-6)/6+Math.abs(w-3)/3>1.35)add(c,w);
- if(kind==='cave')for(let c=0;c<13;c++)for(let w=0;w<7;w++){const e=Math.min(c,12-c,w,6-w);if((e===0&&Math.random()<0.55)||(e===1&&Math.random()<0.18))add(c,w)}
+ if(kind==='cave')for(let c=0;c<13;c++)for(let w=0;w<7;w++){const e=Math.min(c,12-c,w,6-w);if((e===0&&rand()<0.55)||(e===1&&rand()<0.18))add(c,w)}
  const seen=new Set(['6,3']),q=[[6,3]];
  while(q.length){const [c,w]=q.pop();for(const [dc,dw] of [[1,0],[-1,0],[0,1],[0,-1]]){const nc=c+dc,nw=w+dw,k=nc+','+nw;if(nc<0||nc>12||nw<0||nw>6||seen.has(k)||B.has(k))continue;seen.add(k);q.push([nc,nw])}}
  for(let c=0;c<13;c++)for(let w=0;w<7;w++){const k=c+','+w;if(!seen.has(k))B.add(k)}
  for(const k of B){const [c,w]=k.split(',').map(Number);r.rocks.push({x:T+c*T,y:T+w*T,v:0,wall:true})}r.shape=kind}
-function makeRocks(r){const n=ri(0,6);for(let i=0;i<n;i++){const c=ri(1,11),w=ri(1,5);if(c===6||w===3)continue;const x=T+c*T,y=T+w*T;if(r.rocks.some(k=>k.x===x&&k.y===y))continue;r.rocks.push({x,y,v:rnd(-6,6),m:Math.random()<0.12})}
+function makeRocks(r){const n=ri(0,6);for(let i=0;i<n;i++){const c=ri(1,11),w=ri(1,5);if(c===6||w===3)continue;const x=T+c*T,y=T+w*T;if(r.rocks.some(k=>k.x===x&&k.y===y))continue;r.rocks.push({x,y,v:rnd(-6,6),m:rand()<0.12})}
  if(CB.deco==='lava'||CB.deco==='core'){const m=ri(1,CB.deco==='core'?4:3);for(let i=0;i<m;i++){const c=ri(1,11),w=ri(1,5);if(c===6||w===3)continue;const x=T+c*T,y=T+w*T;if(r.rocks.some(k=>k.x===x&&k.y===y)||r.lava.some(k=>k.x===x&&k.y===y))continue;r.lava.push({x,y,p:rnd(0,10)})}}
  // spike traps from floor 2: some always out, some popping in and out; more and faster deeper down
  if(floorN>=2){const m=Math.min(5,ri(1,2)+Math.floor(floorN/3));for(let i=0;i<m*3&&r.spikes.length<m;i++){const c=ri(1,11),w=ri(1,5);if(c===6||w===3)continue;const x=T+c*T,y=T+w*T;
-  if(r.rocks.some(k=>k.x===x&&k.y===y)||r.lava.some(k=>k.x===x&&k.y===y)||r.spikes.some(k=>k.x===x&&k.y===y))continue;r.spikes.push({x,y,timed:Math.random()<0.6,ph:rnd(0,3)})}}}
-const canCoin=()=>coinLeft>0?(coinLeft--,true):false;
-function addLoot(r){let k=pick(['coin','coin','coin','coin','coin','half','half']);if(k==='coin'&&!canCoin()){if(Math.random()<0.7)return;k='half'}addPick(r,k)}
+  if(r.rocks.some(k=>k.x===x&&k.y===y)||r.lava.some(k=>k.x===x&&k.y===y)||r.spikes.some(k=>k.x===x&&k.y===y))continue;r.spikes.push({x,y,timed:rand()<0.6,ph:rnd(0,3)})}}}
+// embers: a budget per floor; in the daily each room gets its own share of it (dealt in planFloor)
+const canCoin=()=>daily&&!genning?(cur.coins>0?(cur.coins--,true):false):coinLeft>0?(coinLeft--,true):false;
+function addLoot(r){if(planning)return;let k=pick(['coin','coin','coin','coin','coin','half','half']);if(k==='coin'&&!canCoin()){if(rand()<0.7)return;k='half'}addPick(r,k)}
 const SLOTS=[-60,60,-180,180,-240,240,-90,90,-150,150,-210,210];
 function addPick(r,k){const i=r.slot++;r.pick.push({x:CX+SLOTS[i%12],y:CY+(i>=12?(i%2?-T:T):0),k})}
 function addChest(r,kind){const used=r.chests.map(c=>c.x);const x=[CX,CX-120,CX+120].find(v=>!used.includes(v))??CX;r.chests.push({x,y:CY,kind,open:false})}
-function genFloor(){
+function genFloor(){if(!daily){makeFloor();return}genning=true;try{inDay('floor',makeFloor)}finally{genning=false}planFloor()}
+/* The daily crypt: the relics that chests, veined rocks, cleared rooms and the boss of this floor will drop are chosen now, room by
+   room, and kept in r.plan. Chosen when they drop, the same relic could turn up in another room for a player who took another way. */
+function planFloor(){planning=true;
+ const keep=(r,key,put)=>{const n=r.items.length;inDay('it'+key+roomKey(r),()=>put(r));r.plan[key]=r.items.splice(n)};
+ for(const r of rooms.values())r.plan={};
+ for(const r of rooms.values()){
+  r.chests.forEach((c,i)=>{c.id='c'+i;if(chestItem(r,c))keep(r,c.id,()=>placeItem(r,c.x,c.y))});
+  for(const k of r.rocks)if(k.m&&roll(r,rockKey(k))>=0.95)keep(r,rockKey(k),()=>placeMystery(r,k.x+T/2,k.y+T/2));
+  if(clearMystery(r))keep(r,'clear',()=>placeMystery(r,CX,CY-96));
+  if(r.type==='boss'&&floorN<FINAL&&bossItem(r))keep(r,'boss',()=>placeItem(r,CX,CY-92,true))}
+ planning=false;
+ const fights=inDay('embers',()=>sift([...rooms.values()].filter(r=>r.type==='normal'||r.type==='boss')));for(const r of rooms.values())r.coins=0;
+ for(const r of rooms.values()){const n=Math.min(coinLeft,3*r.chests.length);r.coins+=n;coinLeft-=n}
+ for(let i=0;coinLeft>0&&fights.length;i++,coinLeft--)fights[i%fights.length].coins++}
+// chances asked twice in the daily: when the floor is planned and when the thing happens
+const rockKey=k=>'rock'+k.x+','+k.y,chestItem=(r,c)=>c.kind==='gold'||(c.kind==='silver'&&roll(r,'seal'+(c.id||''))<0.25);
+const clearMystery=r=>r.type==='normal'&&floorN>=2&&roll(r,'clearq')<0.04,bossItem=r=>roll(r,'bossq')<0.5;
+// something drops a relic: the planned one in the daily crypt, a new one in a normal run
+function drop(r,key,live,x,y){if(!daily||!r.plan||!(key in r.plan)){live();return}const l=r.plan[key];delete r.plan[key];if(!l.length){addLoot(r);addLoot(r);return}
+ if(x!==undefined&&l.length===1){l[0].x=x;l[0].y=y}r.items.push(...l)}
+function makeFloor(){
  buildBg();spikeT=0;coinLeft=ri(10,20);
  rooms=new Map();const key=(x,y)=>x+','+y;
  const add=(x,y,type)=>{const r={x,y,type,doors:{},lk:{},hid:{},rocks:[],lava:[],spikes:[],sconces:[],en:[],pick:[],items:[],chests:[],shop:[],bombs:[],reward:[],trap:null,slot:0,spawned:false,visited:false,cleared:false};rooms.set(key(x,y),r);return r};
@@ -181,37 +219,37 @@ function genFloor(){
  while(q.length){const r=q.shift();for(const d in r.doors){const nb=r.doors[d];if(!dd.has(nb)){dd.set(nb,dd.get(r)+1);q.push(nb)}}}
  const others=[...rooms.values()].filter(r=>r!==start).sort((a,b)=>dd.get(b)-dd.get(a));
  const ends=others.filter(r=>Object.keys(r.doors).length===1);
- const boss=ends[0]||others[0];boss.type='boss';boss.boss=bossFor(floorN);if(boss.boss==='duo'){const k=['warden','brood','wraith'].sort(()=>Math.random()-0.5);boss.duo=[k[0],k[1]]}
+ const boss=ends[0]||others[0];boss.type='boss';boss.boss=bossFor(floorN);if(boss.boss==='duo'){const k=sift(['warden','brood','wraith']);boss.duo=[k[0],k[1]]}
  const attach=type=>{const c=[];for(const r of rooms.values())if(r.type==='normal'||r.type==='start')for(const d in DIRS){const nx=r.x+DIRS[d][0],ny=r.y+DIRS[d][1];if(free(nx,ny)&&nCount(nx,ny)===1)c.push([r,d,nx,ny])}
   if(!c.length)return null;const [r,d,nx,ny]=pick(c);const n=add(nx,ny,type);link(r,d,n);return n};
  const spare=ends.filter(r=>r!==boss);
  let item=spare.shift();if(item)item.type='item';else item=attach('item');
  let shop=spare.shift();if(shop)shop.type='shop';else shop=attach('shop');
- if(floorN>=2&&Math.random()<0.35){let al=spare.shift();if(al)al.type='altar';else al=attach('altar');const ai=al&&nextItem();if(al&&ai)al.shop=[{k:'item',it:ai,price:3,wax:true,x:CX,y:CY+4}];else if(al)al.type='normal'}
- if(item){if(floorN>=3&&Math.random()<0.25)placeMystery(item,CX,CY);else placeItem(item,CX,CY,true)}
- for(const r of rooms.values())if(r.type==='normal'){if(Math.random()<0.7)makeShape(r);makeRocks(r)}
+ if(floorN>=2&&rand()<0.35){let al=spare.shift();if(al)al.type='altar';else al=attach('altar');const ai=al&&nextItem();if(al&&ai)al.shop=[{k:'item',it:ai,price:3,wax:true,x:CX,y:CY+4}];else if(al)al.type='normal'}
+ if(item){if(floorN>=3&&rand()<0.25)placeMystery(item,CX,CY);else placeItem(item,CX,CY,true)}
+ for(const r of rooms.values())if(r.type==='normal'){if(rand()<0.7)makeShape(r);makeRocks(r)}
  // secret rooms: each one hides behind a single cracked wall, so every crack leads somewhere new
  const makeSecret=()=>{const cand=[];for(let x=0;x<=8;x++)for(let y=0;y<=8;y++){if(!free(x,y))continue;const nbs=[];let bad=false;for(const d in DIRS){const nb=rooms.get(key(x+DIRS[d][0],y+DIRS[d][1]));if(nb){if(nb.type==='boss')bad=true;else if(nb.type!=='secret')nbs.push(d)}}if(nbs.length&&!bad)cand.push([x,y,nbs])}
   if(!cand.length)return;const [sx,sy,nbs]=pick(cand);const s=add(sx,sy,'secret');const d=pick(nbs);const nb=rooms.get(key(sx+DIRS[d][0],sy+DIRS[d][1]));
   link(s,d,nb);s.hid[d]=true;nb.hid[OPP[d]]=true;
-  const n=ri(3,5);for(let i=0;i<n;i++)addLoot(s);if(Math.random()<0.35)placeMystery(s,CX,CY)};
- makeSecret();if(floorN>=3&&Math.random()<0.5)makeSecret();
+  const n=ri(3,5);for(let i=0;i<n;i++)addLoot(s);if(rand()<0.35)placeMystery(s,CX,CY)};
+ makeSecret();if(floorN>=3&&rand()<0.5)makeSecret();
  // gold & silver locks
  const norm=[...rooms.values()].filter(r=>r.type==='normal');const host=()=>norm.length?pick(norm):start;
  const lockDoor=(room,c)=>{const d=Object.keys(room.doors).find(k=>!room.hid[k]);if(!d)return false;room.lk[d]=c;room.doors[d].lk[OPP[d]]=c;return true};
  const mode=pick(['both','gold','silver','both','gold','silver']);FL={gold:mode!=='silver',silver:mode!=='gold'};
- if(FL.gold&&!(Math.random()<0.5&&item&&lockDoor(item,'gold')))addChest(host(),'gold');
- if(FL.silver&&!(Math.random()<0.5&&shop&&lockDoor(shop,'silver')))addChest(host(),'silver');
- const kh=[...norm].sort(()=>Math.random()-0.5);
+ if(FL.gold&&!(rand()<0.5&&item&&lockDoor(item,'gold')))addChest(host(),'gold');
+ if(FL.silver&&!(rand()<0.5&&shop&&lockDoor(shop,'silver')))addChest(host(),'silver');
+ const kh=sift([...norm]);
  if(FL.gold)(kh[0]||start).reward.push('coin','coin','coin');if(FL.silver)(kh[1]||kh[0]||start).reward.push('coin','coin');
  if(shop){const pool=[{k:'heart',price:4},{k:'half',price:2},{k:'heart',price:4}];
-  const wares=[];const wi=Math.random()<0.3?nextItem():null;if(wi)wares.push({k:'item',it:wi,price:15});
-  const want=wares.length?3:2;for(const w of pool.sort(()=>Math.random()-0.5)){if(wares.length>=want)break;if(!wares.some(v=>v.k===w.k))wares.push(w)}
+  const wares=[];const wi=rand()<0.3?nextItem():null;if(wi)wares.push({k:'item',it:wi,price:15});
+  const want=wares.length?3:2;for(const w of sift(pool)){if(wares.length>=want)break;if(!wares.some(v=>v.k===w.k))wares.push(w)}
   const xs=wares.length===3?[CX-120,CX,CX+120]:wares.length===2?[CX-70,CX+70]:[CX-150,CX-50,CX+50,CX+150];shop.shop=wares.map((w,i)=>({...w,x:xs[i],y:CY+20}))}
  const SC=[[CX-180,T-8],[CX+180,T-8],[T-8,CY+96],[W-T+8,CY+96]];
  for(const r of rooms.values()){const all=r.type==='boss'||r.type==='shop'||r.type==='altar',lit=r.type==='start'||r.type==='item'||r.type==='shop'||r.type==='altar';
   const okS=SC.filter(([x,y])=>{const px=lim(x,T+10,W-T-10),py=lim(y,T+10,H-T-10);return !r.rocks.some(k=>k.wall&&px>=k.x&&px<k.x+T&&py>=k.y&&py<k.y+T)});
-  const ps=all?okS:[...okS].sort(()=>Math.random()-0.5).slice(0,2);r.sconces=ps.map(([x,y],i)=>({x,y,lit:lit||(r.type==='boss'&&floorN===1&&i<2)}))}
+  const ps=all?okS:sift([...okS]).slice(0,2);r.sconces=ps.map(([x,y],i)=>({x,y,lit:lit||(r.type==='boss'&&floorN===1&&i<2)}))}
  cur=start;start.visited=true;start.spawned=true;
 }
 
@@ -247,13 +285,16 @@ function unstick(e){if(e.type==='boss'||['bat','ghost','wisp'].includes(e.type))
  if(reachable(cur).has(k)||cur.rocks.some(r=>tileOf(r.x+T/2,r.y+T/2)===k))return;
  let best=null,bd=1e9;for(const t of reachable(cur)){const [c,w]=t.split(',').map(Number),x=T+c*T+T/2,y=T+w*T+T/2,d=Math.hypot(x-e.x,y-e.y)+(openAt(cur,x,y,e.r)?0:500);if(d<bd){bd=d;best={x,y}}}
  if(best){e.x=best.x;e.y=best.y}}
-function spawnRoom(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime','spider','bat','slime','skull'];
+function spawnRoom(r){inDay('en'+roomKey(r),()=>fill(r))}
+function fill(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime','spider','bat','slime','skull'];
  if(floorN>=2)types.push('skull','ghost','spider');if(floorN>=3)types.push('charger','charger','gloom');if(floorN>=4)types.push('eye','eye');if(floorN>=5)types.push('wisp');
  const champ=floorN>=3?Math.min(0.35,0.07*(floorN-2)):0;
- for(let i=0;i<n;i++){let x=CX,y=CY,ok=false,tr=0;
+ const part=k=>{if(SEED)SEED=Daily.stream(daily.day+'|'+floorN+'|'+roomKey(r)+k)};
+ for(let i=0;i<n;i++){let x=CX,y=CY,ok=false,tr=0;part('p'+i);
   while(!ok&&tr++<80){x=rnd(T+30,W-T-30);y=rnd(T+30,H-T-30);ok=Math.hypot(x-P.x,y-P.y)>180&&openAt(r,x,y,22)&&reachAt(r,x,y)}
   if(!ok){let bd=-1;for(let c=0;c<13;c++)for(let w=0;w<7;w++){const tx=T+c*T+T/2,ty=T+w*T+T/2,dd=Math.hypot(tx-P.x,ty-P.y);if(dd>bd&&openAt(r,tx,ty,14)&&reachAt(r,tx,ty)){bd=dd;x=tx;y=ty}}}
-  let ty=i===0&&floorN>=3&&r.sconces.length&&Math.random()<0.45?'snuffer':pick(types);if(ty==='wisp'&&r.en.filter(o=>o.type==='wisp').length>=2)ty=pick(types.filter(t=>t!=='wisp'));const e=mk(ty,x,y);if(e.type!=='snuffer'&&Math.random()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}r.en.push(e)}}
+  part('t'+i); // where it stands depends on your door (never next to you); what it is does not
+  let ty=i===0&&floorN>=3&&r.sconces.length&&rand()<0.45?'snuffer':pick(types);if(ty==='wisp'&&r.en.filter(o=>o.type==='wisp').length>=2)ty=pick(types.filter(t=>t!=='wisp'));const e=mk(ty,x,y);if(e.type!=='snuffer'&&rand()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}if(SEED){e.no=i;e.luck=rand()}r.en.push(e)}}
 function go(d){const nb=cur.doors[d];cur=nb;if(cur.type==='secret')Ach.unlock('crack_in_wall');tears=[];eb=[];booms=[];glows=[];
  if(d==='w'){P.x=W-T-P.r-6;P.y=CY}else if(d==='e'){P.x=T+P.r+6;P.y=CY}else if(d==='n'){P.y=H-T-P.r-6;P.x=CX}else{P.y=T+P.r+6;P.x=CX}
  fade=0.55;entry={x:P.x,y:P.y};
@@ -277,7 +318,8 @@ const MIDT=(()=>{try{const v=parseFloat(new URLSearchParams(location.search).get
 function bossTime(k){if(k==='devourer')return 22.5; // per life; it has two
  if(floorN<=1)return 11;if(k==='moth')return MIDT*1.55;if(k==='eclipse')return MIDT*1.4*0.56; // the closed eye shrugs off most hits, so it needs less health
  return MIDT}
-function spawnBoss(r){const k=r.boss;let list;Object.assign(RS.ach,{bossHurt:false,bossLit:false,eclipseBad:false,mothDive:false});
+function spawnBoss(r){inDay('boss'+roomKey(r),()=>boss0(r))}
+function boss0(r){const k=r.boss;let list;Object.assign(RS.ach,{bossHurt:false,bossLit:false,eclipseBad:false,mothDive:false});
  if(k==='twin')list=[mkBoss('warden',CX-110,CY-20,0.6),mkBoss('warden',CX+110,CY-20,0.6)];
  else if(k==='duo')list=[mkBoss(r.duo[0],CX-110,CY-20,0.6),mkBoss(r.duo[1],CX+110,CY-20,0.6)];
  else list=[mkBoss(k,CX,k==='devourer'?CY-40:CY-20)];
@@ -307,7 +349,7 @@ function drawEngraving(){if(floorN!==1||cur.x!==4||cur.y!==4)return;const dark=f
    ctx.globalAlpha=y===T+92&&banner?lim(-banner.l*2.5,0,1):1;if(ctx.globalAlpha>0){ctx.strokeText(t,x,y);ctx.fillText(t,x,y)}}ctx.globalAlpha=1;return}
  ctx.textAlign='center';ctx.font='15px system-ui,sans-serif';for(const [x,y,t] of L){ctx.globalAlpha=0.55+0.15*Math.sin(now*2+x);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t,x+1,y+1);ctx.fillStyle='#e8c89a';ctx.fillText(t,x,y)}ctx.globalAlpha=1}
 function floorSub(){const lk=FL.gold&&FL.silver?'gold and silver locks':FL.gold?'a gold lock':'a silver lock';return CB.n+' · '+lk}
-function floorBanner(){if(floorN>=FINAL){banner={t:'The Heart of the World',d:'Floor '+FINAL+' · The Hollow Wick waits',l:3.4};return}
+function floorBanner(){if(daily&&floorN===1){banner={t:'Daily Flame',d:`You are ${CHARS[ci].n} · You start with ${taken[0]}`,l:3.4};return}if(floorN>=FINAL){banner={t:'The Heart of the World',d:'Floor '+FINAL+' · The Hollow Wick waits',l:3.4};return}
  if(floorN===1){banner={t:'Floor 1',d:'Descend to the core and rekindle it',l:3.4};return}
  const fresh=floorN===CB.from;banner=fresh?{t:CB.n,d:'Floor '+floorN,l:3.2}:{t:'Floor '+floorN,d:CB.n,l:2.6}}
 function floorStart(){const A=RS.ach;A.floorHurt=false;A.barely=floorN>=2&&P.hp===1;Ach.max('floorMax',floorN);
@@ -317,7 +359,7 @@ function floorDone(){const A=RS.ach;if(floorN===1)Ach.unlock('first_flicker');if
  if(A.barely&&floorN>=2&&P.hp<=1&&[...rooms.values()].every(r=>!(r.type==='normal'||r.type==='boss')||r.cleared))Ach.unlock('barely_burning')}
 function bossBeaten(){const A=RS.ach,k=cur.boss;if(k==='warden'||k==='twin'||(k==='duo'&&cur.duo&&cur.duo.includes('warden')))Ach.add('wardenWins');
  if(!A.bossHurt)Ach.unlock('waxproof');if(!A.bossLit)Ach.unlock('night_owl');if(k==='eclipse'&&!A.eclipseBad)Ach.unlock('total_eclipse');if(k==='moth'&&!A.mothDive)Ach.unlock('moth_to_flame')}
-function nextFloor(){floorDone();floorN++;Save.set('tutorial',1);if(floorN>best){best=floorN;Save.set('bestFloor',best);}
+function nextFloor(){floorDone();if(daily)RS.d.f++;floorN++;Save.set('tutorial',1);if(!daily&&floorN>best){best=floorN;Save.set('bestFloor',best);}
  genFloor();P.x=CX;P.y=CY;entry={x:CX,y:CY};tears=[];eb=[];booms=[];glows=[];fade=1;floorBanner();floorStart();snd(300,0.6,'triangle',0.06);saveRun()}
 function pushOut(o,k){const i=k.wall?0:4,x0=k.x+i,y0=k.y+i,x1=k.x+T-i,y1=k.y+T-i,cx=lim(o.x,x0,x1),cy=lim(o.y,y0,y1),dx=o.x-cx,dy=o.y-cy,d=Math.hypot(dx,dy);
  if(d>=o.r)return;
@@ -346,11 +388,12 @@ function settleLoot(){const all=[...cur.pick,...cur.items,...cur.chests].filter(
   if(best){o.x=best.x;o.y=best.y}}}
 function kill(e){if(e.dead)return;
  if(e.kind==='devourer'&&!e.relit){e.relit=1;e.hp=e.mhp;e.inv=3;e.flash=0;eb=[];for(const q of cur.sconces)if(q.lit&&snuff(q))puff(q.x,q.y,'#5a3f98',14)
-  cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');cur.pick.push({x:Math.min(W-T-40,Math.max(T+40,2*CX-e.x)),y:Math.min(H-T-40,Math.max(T+40,2*CY-e.y+60)),k:'half'});banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;if(e.type==='snuffer'){Ach.add('snuffers');/* the light it stole bursts out of it */booms.push({x:e.x,y:e.y-8,l:0.35,R:80,warm:1});sparkBurst(e.x,e.y-8,30,['#ffe38a','#ffb12e','#ff8a3e','#fff2c0']);puff(e.x,e.y-4,'#ffb12e',12);shake=Math.max(shake,0.3);hitStop=0.1;Sound.hiss(0.35,0.1,2200);snd(880,0.35,'triangle',0.05);Input.rumble(90,0.35)}P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
+  cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');cur.pick.push({x:Math.min(W-T-40,Math.max(T+40,2*CX-e.x)),y:Math.min(H-T-40,Math.max(T+40,2*CY-e.y+60)),k:'half'});banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;if(daily&&e.no!==undefined&&!(cur.ks||(cur.ks=[])).includes(e.no)){cur.ks.push(e.no);RS.d.k++} // points once each, also after Continue
+ if(e.type==='snuffer'){Ach.add('snuffers');/* the light it stole bursts out of it */booms.push({x:e.x,y:e.y-8,l:0.35,R:80,warm:1});sparkBurst(e.x,e.y-8,30,['#ffe38a','#ffb12e','#ff8a3e','#fff2c0']);puff(e.x,e.y-4,'#ffb12e',12);shake=Math.max(shake,0.3);hitStop=0.1;Sound.hiss(0.35,0.1,2200);snd(880,0.35,'triangle',0.05);Input.rumble(90,0.35)}P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
  if(P.leech){P.kills++;if(P.kills%12===0&&P.hp<P.maxHp){P.hp++;puff(P.x,P.y,'#ff4d6d',10);snd(880,0.15,'sine',0.05)}}puff(e.x,e.y,ECOL[e.type],e.type==='boss'?50:18);snd(160,0.25,'sawtooth',0.05);
  if(e.type==='boss'){shake=0.6;for(let i=0;i<3;i++)if(canCoin())cur.pick.push({x:e.x+rnd(-30,30),y:e.y+rnd(-20,20),k:'coin'})}
- else if((e.champ||Math.random()<0.3)&&canCoin())cur.pick.push({x:e.x,y:e.y,k:'coin'});
- if(e.type==='snuffer')cur.pick.push({x:e.x,y:e.y,k:'coin'});if(e.type==='slime'&&!e.small)for(const s of[-1,1])cur.en.push(mk('slime',e.x+s*12,e.y,true))}
+ else if((e.champ||(daily?e.luck:Math.random())<0.3)&&canCoin())cur.pick.push({x:e.x,y:e.y,k:'coin'});
+ if(e.type==='snuffer')cur.pick.push({x:e.x,y:e.y,k:'coin'});if(e.type==='slime'&&!e.small)for(const s of[-1,1]){const m=mk('slime',e.x+s*12,e.y,true);if(daily)m.luck=(e.luck*7+0.3*s+1)%1;cur.en.push(m)}}
 /* is this spot lit? your own flame, a burning torch, a flare, or a fully lit room */
 const roomLit=()=>cur.sconces.length>0&&cur.sconces.every(q=>q.lit);
 function lightAt(x,y){if(cur.sconces.length&&cur.sconces.every(q=>q.lit))return true;if(Math.hypot(x-P.x,y-P.y+12)<lightR()*0.62)return true;
@@ -363,14 +406,15 @@ let flareNo=-9;function placeBomb(){if(state!=='play'||adActive)return;if(P.flar
 function explode(b){const R=P.blast?125:90;booms.push({x:b.x,y:b.y,l:0.35,R});glows.push({x:b.x,y:b.y,t:2.2,a:rnd(-0.7,0.7)});flashT=0.16;sparkBurst(b.x,b.y,40);shake=0.16;Sound.hiss(0.45,0.13,1600);snd(1500,0.3,'sine',0.045);snd(330,0.35,'triangle',0.05);Input.rumble(140,0.45);
  let fk=0;for(const e of cur.en)if(Math.hypot(e.x-b.x,e.y-b.y)<R+e.r&&!(e.app>0)){const was=e.dead;damage(e,P.blast?20:12);if(!was&&e.dead){fk++;if(e.type==='ghost')Ach.unlock('shadow_boxer')}}if(fk>=5)Ach.unlock('pyromaniac');
  cur.rocks=cur.rocks.filter(k=>{if(k.wall)return true;if(Math.hypot(k.x+T/2-b.x,k.y+T/2-b.y)<R+16){puff(k.x+T/2,k.y+T/2,'#6d6070',14);const kx=k.x+T/2,ky=k.y+T/2;
-  if(k.m){puff(kx,ky,'#ffcc33',18);snd(1100,0.25,'triangle',0.05);const q=Math.random();
+  if(k.m){puff(kx,ky,'#ffcc33',18);snd(1100,0.25,'triangle',0.05);inDay(rockKey(k)+roomKey(cur),()=>{const q=rand();
    if(q<0.4){for(let i=0;i<ri(2,3);i++)if(canCoin())cur.pick.push({x:kx+rnd(-12,12),y:ky+rnd(-10,10),k:'coin'})}
-   else if(q<0.65)cur.pick.push({x:kx,y:ky,k:'half'});else if(q<0.8)cur.pick.push({x:kx,y:ky,k:'half'});else if(q<0.95)cur.chests.push({x:kx,y:ky,kind:'brown',open:false});else placeMystery(cur,kx,ky)}
-  else if(Math.random()<0.2&&canCoin())cur.pick.push({x:kx,y:ky,k:'coin'});return false}return true});
+   else if(q<0.65)cur.pick.push({x:kx,y:ky,k:'half'});else if(q<0.8)cur.pick.push({x:kx,y:ky,k:'half'});else if(q<0.95)cur.chests.push({x:kx,y:ky,kind:'brown',open:false});else drop(cur,rockKey(k),()=>placeMystery(cur,kx,ky))})}
+  else if((daily?roll(cur,rockKey(k)):Math.random())<0.2&&canCoin())cur.pick.push({x:kx,y:ky,k:'coin'});return false}return true});
  for(const q of cur.sconces)if(Math.hypot(q.x-b.x,q.y-b.y)<R+20)lightSc(q);
  for(const d in cur.hid){if(dist(b,DOORC[d])<R+40){const nb=cur.doors[d];delete cur.hid[d];delete nb.hid[OPP[d]];puff(DOORC[d].x,DOORC[d].y,'#8a7a84',24);banner={t:'Secret door!',d:'Something was hidden behind the wall',l:2.2};setTimeout(()=>snd(660,0.5,'triangle',0.06),150)}}}
-function loot(c){const n=c.kind==='brown'?ri(2,3):ri(4,5);
- if(c.kind==='gold'||(c.kind==='silver'&&Math.random()<0.25)){c.gone=true;placeItem(cur,c.x,c.y);if(c.kind==='silver')for(let i=0;i<2;i++)addLoot(cur);return}
+function loot(c){inDay('loot'+(c.id||c.x+','+c.y)+roomKey(cur),()=>loot0(c))}
+function loot0(c){const n=c.kind==='brown'?ri(2,3):ri(4,5);
+ if(chestItem(cur,c)){c.gone=true;drop(cur,c.id,()=>placeItem(cur,c.x,c.y),c.x,c.y);if(c.kind==='silver')for(let i=0;i<2;i++)addLoot(cur);return}
  for(let i=0;i<n;i++)addLoot(cur)}
 
 /* ---------- update ---------- */
@@ -529,12 +573,12 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
  eb=eb.filter(b=>!b.dead);
  if(state!=='play')return;
  // room cleared
- if(cur.spawned&&!cur.cleared&&cur.en.length===0){cur.cleared=true;if(cur.type==='normal'||cur.type==='boss')RS.ach.cleared++;if(cur.type==='boss')bossBeaten();
+ if(cur.spawned&&!cur.cleared&&cur.en.length===0){cur.cleared=true;if(cur.type==='normal'||cur.type==='boss')RS.ach.cleared++;if(cur.type==='boss'){bossBeaten();if(daily)RS.d.b++}
   for(const k of cur.reward)addPick(cur,k);cur.reward=[];
-  if(cur.type==='normal'){snd(520,0.3,'triangle',0.05);const q=Math.random();
-   if(q<0.25){const n=ri(1,3);for(let i=0;i<n;i++)if(canCoin())addPick(cur,'coin')}else if(q<0.33)addPick(cur,'half');else if(q<0.35)addPick(cur,'heart');else if(q<0.43){if(canCoin())addPick(cur,'coin')}else if(q<0.52)addChest(cur,'brown');if(floorN>=2&&Math.random()<0.04)placeMystery(cur,CX,CY-96)}
+  if(cur.type==='normal'){snd(520,0.3,'triangle',0.05);inDay('clear'+roomKey(cur),()=>{const q=rand();
+   if(q<0.25){const n=ri(1,3);for(let i=0;i<n;i++)if(canCoin())addPick(cur,'coin')}else if(q<0.33)addPick(cur,'half');else if(q<0.35)addPick(cur,'heart');else if(q<0.43){if(canCoin())addPick(cur,'coin')}else if(q<0.52)addChest(cur,'brown');if(clearMystery(cur))drop(cur,'clear',()=>placeMystery(cur,CX,CY-96))})}
   if(cur.type==='boss'&&floorN>=FINAL){cur.won=2.8;eb=[];for(const q of cur.sconces)q.lit=true;banner={t:'The Hollow Wick falls',d:'The heart of the world begins to burn...',l:2.8};shake=0.8;snd(300,1.2,'triangle',0.08)}
-  else if(cur.type==='boss'){cur.trap={t:1.2,armed:false};addPick(cur,'heart');if(Math.random()<0.5)placeItem(cur,CX,CY-92,true);else{addLoot(cur);addLoot(cur)}eb=[];banner={t:'Victory!',d:'The trapdoor in the middle leads deeper',l:2.6};snd(520,0.6,'triangle',0.06)}
+  else if(cur.type==='boss'){cur.trap={t:1.2,armed:false};addPick(cur,'heart');if(bossItem(cur))drop(cur,'boss',()=>placeItem(cur,CX,CY-92,true));else inDay('bossloot',()=>{addLoot(cur);addLoot(cur)});eb=[];banner={t:'Victory!',d:'The trapdoor in the middle leads deeper',l:2.6};snd(520,0.6,'triangle',0.06)}
   saveRun()}
  settleLoot();
  // pickups
@@ -916,28 +960,30 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
    ctx.globalAlpha=f?0.32:0.12;circ(ox,oy,FR,'#e8d6f0');ctx.globalAlpha=f?0.75:0.25;circ(ox+(f?f.x:0)*FR*0.7,oy+(f?f.y:0)*FR*0.7,FR*0.42,k==='L'?'#b585e8':'#ffa940');ctx.globalAlpha=1}}}
 
 /* ---------- flow & input ---------- */
-function show(h){ov.classList.remove('hasinapp','newp');ov.classList.toggle('menu',state!=='title');ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
+function show(h){ov.classList.remove('hasinapp','newp','dl');ov.classList.toggle('menu',state!=='title');ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
 /* Build 44: while a menu is open (title, pause, defeat, victory) the touch controls are hidden: body.menu, see css/style.css */
 const menuSync=()=>document.body.classList.toggle('menu',!ov.hidden);menuSync();new MutationObserver(menuSync).observe(ov,{attributes:true,attributeFilter:['hidden']});
-function start(){if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}const first=isNew();if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};taken=[];P=newPlayer(CHARS[ci]);genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
+function start(){leaveDaily();if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}begin(isNew())}
+function begin(first,relic){if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS=newRS();taken=[];P=newPlayer(CHARS[ci]);if(relic){relic.f(P);taken.push(relic.n);Ach.addTo('relics',relic.n)}genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
    If you left mid-fight you come back at that room's door and its enemies return in full.
    Dying or winning deletes it, so one run can only be played once. */
-const ROOMKEYS=['x','y','type','lk','hid','rocks','lava','spikes','sconces','en','pick','items','chests','shop','reward','trap','slot','spawned','visited','cleared','boss','duo','allLit','shape','bossMax','bossName'];
+const ROOMKEYS=['x','y','type','lk','hid','rocks','lava','spikes','sconces','en','pick','items','chests','shop','reward','trap','slot','spawned','visited','cleared','boss','duo','allLit','shape','bossMax','bossName','coins','ks']; // the last two, and plan: daily only
 function saveRun(){if(!P||!rooms||!cur||cur.won>0||(state!=='play'&&state!=='pause'))return;
  const fight=cur.en.length>0,rs=[];
  for(const r of rooms.values()){const o={};for(const k of ROOMKEYS)if(r[k]!==undefined)o[k]=r[k];
   o.doors={};for(const d in r.doors)o.doors[d]=r.doors[d].x+','+r.doors[d].y;
   o.items=r.items.map(i=>({...i,it:i.it.n}));o.shop=r.shop.map(w=>w.it?{...w,it:w.it.n}:w);
+  if(r.plan){o.plan={};for(const k in r.plan)o.plan[k]=r.plan[k].map(i=>({...i,it:i.it.n}))}
   if(r===cur&&fight){o.en=[];o.spawned=false;o.cleared=false}else o.en=[];
   rs.push(o)}
  const p={...P,slash:null,inv:0};if(fight){p.x=entry.x;p.y=entry.y}
- try{Save.setRun({ci,floorN,runT,RS,taken,coinLeft,FL,spikeT,cur:cur.x+','+cur.y,entry,P:p,rooms:JSON.parse(JSON.stringify(rs))})}catch(e){}}
-function loadRun(){const d=Save.getRun();if(!d)return false;
+ try{(daily?Save.setDailyRun:Save.setRun)({...(daily?{day:daily.day}:{}),ci,floorN,runT,RS,taken,coinLeft,FL,spikeT,cur:cur.x+','+cur.y,entry,P:p,rooms:JSON.parse(JSON.stringify(rs))})}catch(e){}}
+function loadRun(){const d=daily?Save.getDailyRun():Save.getRun();if(!d)return false;
  try{const find=n=>ALLITEMS.find(i=>i.n===n);
   ci=lim(d.ci|0,0,CHARS.length-1);floorN=d.floorN;runT=d.runT;RS=d.RS;if(!RS.ach)RS.ach={...newAR(),floorHurt:true};taken=d.taken;coinLeft=d.coinLeft;FL=d.FL;spikeT=d.spikeT||0;entry=d.entry||{x:CX,y:CY};
-  rooms=new Map();for(const o of d.rooms){o.items=o.items.map(i=>({...i,it:find(i.it)})).filter(i=>i.it);o.shop=o.shop.map(w=>w.k==='item'?{...w,it:find(w.it)}:w).filter(w=>w.k!=='item'||w.it);o._d=o.doors;o.doors={};o.bombs=[];rooms.set(o.x+','+o.y,o)}
+  rooms=new Map();for(const o of d.rooms){o.items=o.items.map(i=>({...i,it:find(i.it)})).filter(i=>i.it);o.shop=o.shop.map(w=>w.k==='item'?{...w,it:find(w.it)}:w).filter(w=>w.k!=='item'||w.it);if(o.plan)for(const k in o.plan)o.plan[k]=o.plan[k].map(i=>({...i,it:find(i.it)})).filter(i=>i.it);o._d=o.doors;o.doors={};o.bombs=[];rooms.set(o.x+','+o.y,o)}
   for(const r of rooms.values()){for(const k in r._d){const nb=rooms.get(r._d[k]);if(nb)r.doors[k]=nb}delete r._d}
   // a run saved before build 44 may hold a relic too many: swap it for one that is still allowed
   for(const r of rooms.values()){const over=o=>o.it&&copies(o.it.n)>(o.it.max||1);
@@ -945,8 +991,9 @@ function loadRun(){const d=Save.getRun();if(!d)return false;
   cur=rooms.get(d.cur);if(!cur)throw 0;quiet=false;P=Object.assign(newPlayer(CHARS[ci]),d.P);
   buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;hitStop=0;
   if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
-  return true}catch(e){Save.clearRun();return false}}
-function continueRun(){initAudio();if((Input.touchy||NOFS)&&!document.body.classList.contains('fs'))goFs();if(!loadRun()){showTitle();return}state='play';ov.hidden=true;fade=1;P.inv=1.5;
+  return true}catch(e){if(daily)Save.clearDailyRun();else Save.clearRun();return false}}
+function continueRun(){leaveDaily();resume()}
+function resume(){initAudio();if((Input.touchy||NOFS)&&!document.body.classList.contains('fs'))goFs();if(!loadRun()){if(daily)showDaily();else showTitle();return}state='play';ov.hidden=true;fade=1;P.inv=1.5;
  banner={t:'Floor '+floorN,d:CB.n+' · Welcome back',l:2.4}}
 function addContinue(){const d=Save.getRun(),row=ov.querySelector('.row');if(!d||!row||ov.querySelector('[data-a=continue]'))return;
  const C=CHARS[lim(d.ci|0,0,CHARS.length-1)];const b=document.createElement('button');b.className='btn main cont';b.dataset.a='continue';b.textContent='Continue · '+C.n+' · Floor '+d.floorN;
@@ -958,13 +1005,15 @@ function runSummary(){const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).p
  const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}">${n}</span>`}).join('');
  return `<div class="sum"><span><b>${floorN}/${FINAL}</b>Floor</span><span><b>${f(runT)}</b>Time</span><span><b>${RS.kills}</b>Enemies</span><span><b>${RS.rooms}</b>Rooms</span><span><b>${RS.bosses}</b>Bosses</span><span><b>${RS.embers}</b>Embers</span></div>${items?`<div class="pit">${items}</div>`:''}`}
 function win(){floorDone();Ach.add('wins');Ach.addTo('winsBy',CHARS[ci].id);Ach.unlock('last_light');if(runT<900)Ach.unlock('speed_burn');if(CHARS[ci].id==='match')Ach.unlock('struck_match');if(P.revived)Ach.unlock('second_wind');
+ if(daily){RS.d.f++;RS.d.w=1;dailyOver();return}
  state='won';Save.clearRun();const wins=(Save.get('wins')||0)+1;Save.set('wins',wins);let bt=Save.get('bestTime')||0;if(!bt||runT<bt){bt=runT;Save.set('bestTime',bt)}Ads.happytime();
  const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
- show(`<h2>The core burns again</h2><p>${CHARS[ci].n} rekindled the heart of the world. The sun will rise once more.</p>${runSummary()}${endNotes()}<p class="keys" style="display:block">Wins: ${wins} · Best time: ${f(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button><button class="btn" data-a="title">Change character</button></div>`)}
+ show(`<h2>The core burns again</h2><p>${CHARS[ci].n} rekindled the heart of the world. The sun will rise once more.</p>${runSummary()}${endNotes()}<p class="keys" style="display:block">Wins: ${wins} · Best time: ${f(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button>${dailyBtn()}<button class="btn" data-a="title">Change character</button></div>`)}
 function over(note){if(RS.ach.cleared<3)Ach.unlock('burnt_out');if(floorN>=FINAL&&cur.type==='boss'&&cur.en.some(e=>e.kind==='devourer'&&!e.dead))Ach.unlock('so_close');
+ if(daily){dailyOver();return}
  state='over';Save.clearRun();if(floorN>best){best=floorN;Save.set('bestFloor',best)}
  const free=!Ads.hasAds(),canRevive=!P.revived&&(free||Ads.rewardedAvailable());
- show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${endNotes()}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?`<button class="btn main" data-a="revive">${free?'Rekindle (once per run)':'Watch an ad to continue'}</button>`:''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button><button class="btn" data-a="title-ad">Change character</button></div>${canRevive?'<p class="keys" style="display:block">You can continue once per run.</p>':''}`)}
+ show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${endNotes()}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?`<button class="btn main" data-a="revive">${free?'Rekindle (once per run)':'Watch an ad to continue'}</button>`:''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button>${dailyBtn()}<button class="btn" data-a="title-ad">Change character</button></div>${canRevive?'<p class="keys" style="display:block">You can continue once per run.</p>':''}`)}
 /* rewarded: continue the same run once, on the same floor and room */
 /* Rekindle: half your wax, 2.5 s untouchable, shots cleared, bosses thrown back.
    The Hollow Wick (4 s) and the Molten Heart (2 s) are blinded by your new flame: no attacks, but you can hit them. */
@@ -975,7 +1024,7 @@ function rekindle(){P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2
   banner={t:'Rekindled',d:'Your flame burns again',l:2.2};saveRun();puff(P.x,P.y,'#ffb12e',30);snd(660,0.5,'triangle',0.06)}
 function revive(){if(!Ads.hasAds()){rekindle();return}Ads.showRewardedAd(rekindle,()=>over('No ad was available right now. Try again in a moment.'))}
 /* interstitial: a break between runs, after a game over */
-function retry(){Ads.showInterstitial(()=>start())}
+function retry(){Ads.showInterstitial(()=>daily?startDaily():start())}
 function titleAfterAd(){Ads.showInterstitial(()=>showTitle())}
 function statsHTML(){const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}">${n}</span>`}).join('');
  return `<div class="pst"><span>Damage <b>${dmgNow().toFixed(1)}</b></span><span>Fire rate <b>${(1/P.rate).toFixed(1)}/s${P.multi>1?' ×'+P.multi:''}</b></span><span>Range <b>${Math.round(P.melee?40+28*P.range:P.range*P.ts)}</b></span><span>Speed <b>${Math.round(P.spd)}</b></span></div>${items?`<div class="pit">${items}</div>`:''}`}
@@ -1005,7 +1054,7 @@ const CREDITS=back=>`<h2>Credits</h2><p><b>Candle Crypt</b> by <b>${STUDIO}</b><
 /* ---------- save codes: the screens. The code itself is made and checked in js/storage.js (Save) ---------- */
 const ITCH=/(^|\.)itch\.(io|zone)$/i.test(location.hostname);
 let scFrom='home',scRec=null,scText='';
-const inSC=()=>!ov.hidden&&!!ov.querySelector('[data-sc]');
+const inSC=()=>!ov.hidden&&!!ov.querySelector('[data-sc],[data-dl]'); // screens with their own keys: Enter, A and D there never start a run or change hero
 const scSum=r=>{const s=Ach.summary(r);return `<div class="sum sc4"><span><b>${s.bestFloor}</b>Best floor</span><span><b>${s.wins}</b>Wins</span><span><b>${s.heroes}/${s.heroTotal}</b>Heroes</span><span><b>${s.achs}/${s.achTotal}</b>Achievements</span></div>`};
 const SC_HOME=()=>`<h2 data-sc>Save code</h2><p>Your progress lives in this browser. To take it to another device or to the new home of the game, copy your save code here and paste it there.</p><div class="row"><button class="btn main" data-a="sc-export">Copy my save code</button><button class="btn" data-a="sc-paste">Paste a save code</button><button class="btn" data-a="title">Back</button></div>`;
 function scFocus(b){ov.querySelectorAll('.padfocus').forEach(x=>x.classList.remove('padfocus'));if(!b)return;b.focus({preventScroll:true});if(Input.padOn&&b.tagName==='BUTTON')b.classList.add('padfocus')}
@@ -1026,9 +1075,9 @@ function scLoad(){const t=document.getElementById('scp');if(!t)return;const v=t.
 function scAction(a,b){if(a==='sc-export')scExport();else if(a==='sc-copy')scCopy(b);else if(a==='sc-home')show(SC_HOME());else if(a==='sc-paste')scPaste();
  else if(a==='sc-itch'){scFrom='title';scPaste()}else if(a==='sc-pback'){if(scFrom==='title')showTitle();else show(SC_HOME())}else if(a==='sc-load')scLoad();
  else if(a==='sc-no')scPaste(false,scText);else if(a==='sc-yes'){if(scRec&&Save.importData(scRec)){scRec=null;location.reload()}else scPaste(true,scText)}}
-function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>Floor ${floorN} · progress saved</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">Save &amp; quit</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
+function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>${daily?`Daily Flame · floor ${floorN} · ${pts(Daily.score(RS.d))} points${dayOver()?'<br>A new day has begun: this run ends if you leave it':' · progress saved'}`:`Floor ${floorN} · progress saved`}</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">${daily&&dayOver()?'End run':'Save &amp; quit'}</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
  else if(state==='pause'){state='play';ov.hidden=true}}
-ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('ia-')){inappAction(a,b);return}if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start'){if(ov.classList.contains('newp')&&!NOFS&&matchMedia('(pointer:coarse)').matches)goFs();start()}else if(a==='continue')continueRun();else if(a==='quit'){saveRun();showTitle()}else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('ia-')){inappAction(a,b);return}if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start'){if(ov.classList.contains('newp')&&!NOFS&&matchMedia('(pointer:coarse)').matches)goFs();start()}else if(a==='continue')continueRun();else if(a==='quit'){saveRun();if(daily)showDaily();else showTitle()}else if(a==='daily'){showDaily()}else if(a==='daily-go'){dailyFs();startDaily()}else if(a==='daily-cont'){dailyFs();continueDaily()}else if(a==='daily-share')dailyShare(b);else if(a==='daily-end')dailyEnd();else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
  else if(a==='howto')show(HOWTO());else if(a==='achs')show(ACHS(state==='title'?'title':'pauseback'));else if(a==='flame'){const fl=Ach.flames();const i=fl.findIndex(f=>f.id===flameId);flameId=fl[(i+1)%fl.length].id;Save.set('flame',flameId);renderPick()}else if(a==='credits')show(CREDITS(state==='title'?'title':'pauseback'));else if(a==='pauseback'){state='play';togglePause()}
  else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
@@ -1071,7 +1120,8 @@ Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;const f=document.activeElemen
  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry();else if(state==='pause')togglePause()});
 Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.querySelector('[data-a=pauseback],[data-a=title],[data-a=resume],[data-a=sc-home],[data-a=sc-pback],[data-a=sc-no]');if(b)b.click()});
 Input.on('bomb',()=>placeBomb());
-Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
+Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;if(/^daily/.test(((document.activeElement||{}).dataset||{}).a||''))return; // Enter presses that button itself
+ if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
 Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(-1)});
 Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(1)});
 Input.on('blur',()=>{if(state==='play')togglePause()});
@@ -1088,12 +1138,53 @@ function renderPick(){const C=CHARS[ci],n=document.getElementById('cn');if(!n)re
 function selChar(d){ci=(ci+d+CHARS.length)%CHARS.length;Save.set('charIndex',ci);renderPick();snd(600,0.05,'triangle',0.03)}
 /* Build 38: behind the title there is always a quiet, empty first room, never what is left of the last run */
 let quiet=false;
-function quietRoom(){floorN=1;taken=[];RS={kills:0,rooms:1,embers:0,bosses:0,ach:newAR()};P=newPlayer(CHARS[ci]);genFloor();if(isNew())snuffStart();entry={x:CX,y:CY};
+function quietRoom(){floorN=1;taken=[];RS=newRS();P=newPlayer(CHARS[ci]);genFloor();if(isNew())snuffStart();entry={x:CX,y:CY};
  tears=[];eb=[];parts=[];booms=[];glows=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
 /* Build 44: the title of a player who has not finished a run yet: name, story, one big Play, three small links */
-function newTitle(){if(!isNew())return;ov.querySelectorAll('.pick,.keys,.tk,.padk,.itchl,.copy,[data-a=fsplay]').forEach(e=>e.remove());ov.classList.add('newp');
+function newTitle(){if(!isNew())return;ov.querySelectorAll('.pick,.keys,.tk,.padk,.itchl,.copy,[data-a=fsplay],[data-a=daily]').forEach(e=>e.remove());ov.classList.add('newp');
  const c=document.createElement('canvas');c.id='heroc';c.setAttribute('aria-hidden','true');ov.prepend(c)} // build 45: the candle, bright, above the name
-function showTitle(){state='title';if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();newTitle();inappBox()}
+function showTitle(){state='title';leaveDaily();bankDaily();if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();dailyTag();newTitle();inappBox()}
+/* ---------- Build 46: the Daily Flame, screens and flow. Days, points and random numbers: js/daily.js ---------- */
+let homeCi=null; // the hero you had picked, given back when you leave the daily crypt
+const pts=n=>String(n).replace(/\B(?=(\d{3})+$)/g,','),many=(n,w)=>pts(n)+' '+w+(n===1?'':w==='boss'?'es':w==='enemy'?'':'s');
+const dayOver=()=>!!daily&&daily.day!==Daily.today();
+function leaveDaily(){if(homeCi!==null){ci=homeCi;homeCi=null}daily=null}
+function enterDaily(day){if(homeCi===null)homeCi=ci;daily={day}}
+// a run left unfinished on an earlier day cannot go on: what it had scored counts for that day
+function bankDaily(){const r=Save.getDailyRun();if(!r||r.day===Daily.today())return;const n=Daily.score((r.RS||{}).d);if(n>0)Daily.record(r.day,n);Save.clearDailyRun()}
+const dailyRun=()=>{const r=Save.getDailyRun();return r&&r.day===Daily.today()?r:null},dailyPlayed=()=>Daily.best(Daily.today())!==null||!!dailyRun();
+const dailyBtn=()=>dailyPlayed()?'':'<button class="btn dly" data-a="daily">Today\'s crypt is waiting</button>';
+function dailyTag(){const b=ov.querySelector('[data-a=daily]');if(b&&!dailyPlayed())b.insertAdjacentHTML('beforeend','<em>New</em>')}
+function dailyFs(){if(!NOFS&&matchMedia('(pointer:coarse)').matches&&!document.body.classList.contains('fs'))goFs()}
+function startDaily(){const r=Save.getDailyRun();if(r){const n=Daily.score((r.RS||{}).d);if(n>0)Daily.record(r.day,n);Save.clearDailyRun()} // a run given up still counts
+ enterDaily(Daily.today());const s=Daily.spec(daily.day);ci=CHARS.findIndex(c=>c.id===s.hero);begin(false,ITEMS.find(i=>i.n===s.relic))}
+function continueDaily(){const r=dailyRun();if(!r){showDaily();return}enterDaily(r.day);resume()}
+const wickRow=now=>`<div class="wicks" role="img" aria-label="Days played this week: ${Daily.last7().filter(d=>d.lit).length} of 7">`+Daily.last7().map(d=>`<span class="${d.lit?'lit':''}${d.today?' td':''}${d.lit&&d.day===now?' now':''}"><svg viewBox="0 0 40 52" aria-hidden="true"><circle class="gl" cx="20" cy="16" r="15"/><path class="wk" d="M20 28v-7"/><rect class="bd" x="10" y="27" width="20" height="21" rx="5"/><circle class="ey" cx="16.5" cy="37" r="2"/><circle class="ey" cx="23.5" cy="37" r="2"/><g class="fl"><ellipse cx="20" cy="15" rx="5" ry="9"/><ellipse class="fi" cx="20" cy="17" rx="2.5" ry="5"/></g></svg>${d.name}</span>`).join('')+'</div>';
+const burning=n=>n===1?'1 day burning':pts(n)+' days burning';
+const nextCrypt=()=>{const m=Math.max(1,Math.ceil(Daily.left()/60000));return `New crypt in ${Math.floor(m/60)}h ${m%60}m`};
+const dailyFoot=()=>{const n=Daily.streak();return (n?burning(n)+' · ':'')+nextCrypt()};
+let dlDay='';
+function showDaily(){state='title';if(NOFS){document.body.classList.remove('fs');gvSync()}leaveDaily();bankDaily();if(!quiet)quietRoom();dlDay=Daily.today();
+ const s=Daily.spec(dlDay),r=dailyRun(),sc=Daily.best(dlDay);
+ show(`<h2 data-dl>Daily Flame</h2><p>One crypt, the same for everyone, for one day.</p>${wickRow()}<div class="card dcard"><canvas id="dpc" width="72" height="72"></canvas><div><b>Today you are ${heroName(s.hero)}</b><p>You start with ${s.relic}</p></div></div>${sc===null?'':`<p class="dbest">Your best today: <b>${pts(sc)}</b></p>`}<div class="row">${r?`<button class="btn main" data-a="daily-cont">Continue · Floor ${r.floorN}</button><button class="btn" data-a="daily-go">Start over</button>`:'<button class="btn main" data-a="daily-go">Light today\'s flame</button>'}<button class="btn" data-a="title">Back</button></div><p class="dfoot" id="dcd">${dailyFoot()}</p>`);
+ ov.classList.add('menu','dl');const m=ov.querySelector('.btn.main');if(m)scFocus(m)}
+// while the Daily Flame screen is open: today's hero, the clock, and the new crypt when the day turns
+function dailyTick(){const c=document.getElementById('dpc');if(!c)return;if(dlDay!==Daily.today()){showDaily();return}drawHero(c,Daily.spec(dlDay).hero,false);const e=document.getElementById('dcd'),t=dailyFoot();if(e&&e.textContent!==t)e.textContent=t}
+let dEnd=null;
+function dailyOver(){state='over';Save.clearDailyRun();const n=Daily.score(RS.d),old=Daily.best(daily.day);dEnd={day:daily.day,n,d:RS.d,top:Daily.record(daily.day,n),lit:old===null};dailyEnd();dEnd.lit=false}
+function dailyEnd(){const e=dEnd,d=e.d,p=Daily.PTS,late=e.day!==Daily.today(),b=Daily.best(e.day);
+ show(`<h2>${d.w?'The core burns again':'Your flame went out'}</h2><div class="dbig">${pts(e.n)}</div><p class="dtop">${e.top?`Your best ${late?'that day':'today'}`:`Your best ${late?'that day':'today'}: ${pts(b)}`}</p><p class="dpts">${[many(d.f,'floor')+' cleared '+pts(d.f*p.floor),many(d.b,'boss')+' '+pts(d.b*p.boss),(d.k===1?'1 enemy':pts(d.k)+' enemies')+' '+pts(d.k*p.enemy),...(d.w?['victory '+pts(p.win)]:[])].map(x=>`<span>${x}</span>`).join(' · ')}</p>${wickRow(e.lit?e.day:'')}<p class="dfoot">${Daily.streak()?burning(Daily.streak())+'. ':''}${late?'A new crypt is open.':'A new crypt opens tomorrow.'}</p><div class="row"><button class="btn main" data-a="retry">${late?"Today's crypt":'Try again'}</button><button class="btn" data-a="daily-share">Share score</button><button class="btn" data-a="daily">Back</button></div>`);
+ ov.classList.add('dl')}
+// the text to share: date, the day's best score, seven candles; the link only where links are allowed
+function shareText(){const [y,m,d]=dEnd.day.split('-').map(Number),mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1];
+ return `Candle Crypt · Daily Flame\n${d} ${mo} ${y} · ${pts(Daily.best(dEnd.day)||0)} points\n${Daily.last7().map(x=>x.lit?'🕯️':'▫️').join('')}${PORTAL?'':'\n'+GAMEURL}`}
+async function dailyShare(b){const t=shareText();let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);ok=true}}catch(e){}
+ if(!ok)ok=copyOld(t);if(ok){b.textContent='Copied ✓';return}
+ show(`<h2>Share score</h2><p>Select the text and copy it.</p><textarea class="sccode" id="dsh" rows="4" readonly spellcheck="false" aria-label="Your score">${t}</textarea><div class="row"><button class="btn main" data-a="daily-end">Back</button></div>`);
+ ov.classList.add('dl');const a=document.getElementById('dsh');a.focus({preventScroll:true});a.setSelectionRange(0,t.length)}
+// the old way to copy, for pages where the clipboard is closed (some frames and in-app browsers)
+function copyOld(text){const t=document.createElement('textarea');let ok=false;t.value=text;t.readOnly=true;t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(t);
+ try{t.focus({preventScroll:true});t.setSelectionRange(0,text.length);ok=document.execCommand('copy')}catch(e){}t.remove();return ok}
 /* Build 42: in an in-app browser the title (and only the title) suggests opening the game in the real browser.
    Android gets a real link, used only when the player taps it; iPhone has no such link, so it gets the instruction. */
 const GAMEURL='https://zengrovegames.itch.io/candle-crypt',
@@ -1109,20 +1200,20 @@ function inappAction(a,b){if(a==='ia-off'){inappOff=true;clearTimeout(inappT);co
   let left=false;const gone=()=>{if(document.hidden)left=true};document.addEventListener('visibilitychange',gone);clearTimeout(inappT);
   inappT=setTimeout(()=>{document.removeEventListener('visibilitychange',gone);if(left||document.hidden)return;inappHint=true;const h=ov.querySelector('.iahow');if(h)h.hidden=false},1500)}}
 async function inappCopy(b){let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(GAMEURL);ok=true}}catch(e){}
- if(!ok){const t=document.createElement('textarea');t.value=GAMEURL;t.readOnly=true;t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(t);
-  try{t.focus({preventScroll:true});t.setSelectionRange(0,GAMEURL.length);ok=document.execCommand('copy')}catch(e){}t.remove()}
+ if(!ok)ok=copyOld(GAMEURL);
  if(ok)b.textContent='Copied ✓';else{const h=ov.querySelector('.iahow');if(h){h.textContent='zengrovegames.itch.io/candle-crypt';h.hidden=false}}}
 function drawHeroCandle(){const c=document.getElementById('heroc');if(!c)return;const h=c.clientHeight||80,w=c.clientWidth||80,q=Math.max(1,dpr),cw=Math.round(w*q),ch=Math.round(h*q);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
  const g=c.getContext('2d'),old=ctx,k=ch/HEROH;ctx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(k,0,0,k,cw/2,0);
  try{drawBody('candle',0,HEROY,0,1)}finally{ctx=old}}
 const HEROH=52,HEROY=35; // the candle's height with its flame, and where its body sits in it
-function drawPortrait(){const c=document.getElementById('pc');if(!c)return;const want=Math.round(72*dpr);if(c.width!==want){c.width=want;c.height=want}
+function drawPortrait(){drawHero(document.getElementById('pc'),CHARS[ci].id,!Ach.heroOpen(CHARS[ci].id))}
+function drawHero(c,id,dark){if(!c)return;const want=Math.round(72*dpr);if(c.width!==want){c.width=want;c.height=want}
  const g=c.getContext('2d'),old=ctx;ctx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,want,want);g.setTransform(dpr*1.35,0,0,dpr*1.35,0,0);
  const x=26.7,y=37,gl=g.createRadialGradient(x,y-12,1,x,y-12,22);gl.addColorStop(0,'rgba(255,190,80,.5)');gl.addColorStop(1,'rgba(255,190,80,0)');g.fillStyle=gl;g.fillRect(0,0,54,54);
- try{drawBody(CHARS[ci].id,x,y,0,1)}finally{ctx=old}
- if(!Ach.heroOpen(CHARS[ci].id)){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(12,6,16,.93)';g.fillRect(0,0,54,54);g.globalCompositeOperation='source-over'}}
+ try{drawBody(id,x,y,0,1)}finally{ctx=old}
+ if(dark){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(12,6,16,.93)';g.fillRect(0,0,54,54);g.globalCompositeOperation='source-over'}}
 renderPick();
-quietRoom();addContinue();newTitle();inappBox();
+bankDaily();quietRoom();addContinue();dailyTag();newTitle();inappBox();
 /* phones often close a tab without any warning: save whenever the page goes out of view */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 /* iOS can suspend audio after a call or app switch: wake it on the next tap or key */
@@ -1151,6 +1242,6 @@ function loop(t){quality(t-last);const dt=Math.min(0.033,Math.max(0,(t-last)/100
  const playing=state==='play'&&!adActive;if(playing!==wasPlaying){wasPlaying=playing;if(playing)Ads.gameplayStart();else Ads.gameplayStop()}
  const aimOn=Input.mouse.on&&state==='play'&&!adActive;if(aimOn!==aimCls){aimCls=aimOn;document.body.classList.toggle('mouseaim',aimOn)}
  if(Input.padSeen&&!padCls){padCls=true;document.body.classList.add('haspad')}
- draw();if(state==='title'){drawPortrait();drawHeroCandle()}requestAnimationFrame(loop)}
+ draw();if(state==='title'){drawPortrait();drawHeroCandle();dailyTick()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }

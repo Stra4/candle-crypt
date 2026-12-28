@@ -14,6 +14,7 @@ js/storage.js   Save       progress + settings in ONE localStorage record: "cand
 js/audio.js     Sound      synthesized sound effects; player mute + forced silence during ads
 js/ads.js       Ads        the only file that talks to an ad platform
 js/input.js     Input      keyboard + mouse + gamepad + touch (two virtual joysticks), as move()/aim() + actions
+js/daily.js     Daily      the Daily Flame: the day (UTC), its hero and first relic, seeded random numbers, points, days played
 js/achievements.js Ach     achievements, hero unlocks and flame colours (saved through Save)
 js/game.js                 the game itself; uses only the objects above
 tests/                     automated Playwright tests, run with python3 tests/run_all.py (not part of the game)
@@ -24,6 +25,13 @@ tools/make_crazygames_zip.py  the same files for CrazyGames, with one mark in in
 
 Everything in the game (graphics, sounds, names, story) is original: graphics are drawn in code,
 sounds are generated in code, and the only third-party asset is the OFL-licensed font.
+
+## Daily Flame
+One crypt a day, the same for everyone, worked out from the date with no server. In a daily run, making a floor or a room uses
+random numbers seeded from date, floor and room (`inDay()` in `js/game.js`), so the order of the doors does not matter; relics
+that will drop later are chosen when the floor is made (`planFloor()`). Normal runs still use `Math.random()`. Scores live in the
+`daily` field of the save, the daily run in progress under its own key `candlecrypt.dailyrun.v1`. On localhost
+`?day=2026-12-28` plays another day. A change to how floors are made also changes the crypt of the day.
 
 ## Controls
 

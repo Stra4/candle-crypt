@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  var KEY = 'candlecrypt.save.v1', RUN = 'candlecrypt.run.v1', RUNV = 1;
+  var KEY = 'candlecrypt.save.v1', RUN = 'candlecrypt.run.v1', DRUN = 'candlecrypt.dailyrun.v1', RUNV = 1;
   var DEFAULTS = { bestFloor: 1, wins: 0, bestTime: 0, charIndex: 0, settings: { muted: false } };
 
   var localBackend = {
@@ -76,6 +76,7 @@
     if ('settings' in o && !isObj(o.settings)) return false;
     if ('flame' in o && typeof o.flame !== 'string') return false;
     if ('tips' in o && !Array.isArray(o.tips)) return false;
+    if ('daily' in o && !(isObj(o.daily) && isObj(o.daily.days))) return false; // build 46
     if ('ach' in o) {
       var a = o.ach;
       if (!isObj(a)) return false;
@@ -113,10 +114,14 @@
   function importData(o) {
     if (!validSave(o)) return false;
     Save.backend.setItem(KEY, JSON.stringify(o));
-    Save.clearRun();
+    Save.clearRun(); Save.clearDailyRun();
     data = null; load();
     return true;
   }
+
+  function readRun(k) { var raw = Save.backend.getItem(k); if (!raw) return null; try { var r = JSON.parse(raw); return r && r.v === RUNV ? r : null; } catch (e) { return null; } }
+  function writeRun(k, r) { r.v = RUNV; Save.backend.setItem(k, JSON.stringify(r)); }
+  function dropRun(k) { if (Save.backend.removeItem) Save.backend.removeItem(k); else Save.backend.setItem(k, ''); }
 
   var Save = {
     backend: localBackend,
@@ -127,9 +132,13 @@
     setSetting: function (k, v) { if (!data) load(); data.settings[k] = v; persist(); },
     reset: function () { data = copy(DEFAULTS); persist(); },
     // The run in progress is kept apart from records, so a broken or old run can never touch them.
-    getRun: function () { var raw = Save.backend.getItem(RUN); if (!raw) return null; try { var r = JSON.parse(raw); return r && r.v === RUNV ? r : null; } catch (e) { return null; } },
-    setRun: function (r) { r.v = RUNV; Save.backend.setItem(RUN, JSON.stringify(r)); },
-    clearRun: function () { if (Save.backend.removeItem) Save.backend.removeItem(RUN); else Save.backend.setItem(RUN, ''); },
+    getRun: function () { return readRun(RUN); },
+    setRun: function (r) { writeRun(RUN, r); },
+    clearRun: function () { dropRun(RUN); },
+    // the Daily Flame keeps its run in progress under its own key: it can never touch the normal one
+    getDailyRun: function () { return readRun(DRUN); },
+    setDailyRun: function (r) { writeRun(DRUN, r); },
+    clearDailyRun: function () { dropRun(DRUN); },
     // save codes (see above)
     exportCode: exportCode,
     parseCode: parseCode,
