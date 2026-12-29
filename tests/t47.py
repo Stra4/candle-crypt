@@ -35,6 +35,12 @@ class H(http.server.SimpleHTTPRequestHandler):
             s.send_response(200);s.send_header('Content-Type','text/html');s.end_headers();s.wfile.write(b)
         else:super().do_GET()
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',PORT),functools.partial(H,directory=D));threading.Thread(target=srv.serve_forever,daemon=True).start()
+wall=[]
+class Wall(http.server.BaseHTTPRequestHandler):
+    def log_message(s,*a):pass
+    def do_GET(s):wall.append(s.path);s.send_error(502)
+    do_CONNECT=do_POST=do_GET
+threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1',PORT+1),Wall).serve_forever,daemon=True).start()
 def patch(r):
     v=re.search(r'/(itch|cg|y8)/js',r.request.url)[1];s=T(v)['js/game.js'];i=s.rstrip().rfind('}')
     r.fulfill(body=s[:i]+C.HOOK+"window.__ev=s=>eval(s);"+s[i:],content_type='application/javascript')
@@ -57,10 +63,12 @@ window.y8={sdk:()=>sdk};setTimeout(()=>dispatchEvent(new Event('y8sdk.ready')),0
 AUD="""(()=>{const A=window.AudioContext;window.AudioContext=window.webkitAudioContext=class extends A{constructor(){super();window.__ac=this}}})()"""
 OLD={'bestFloor':4,'wins':0,'bestTime':0,'charIndex':0,'settings':{'muted':False},'tips':['x'],'tutorial':1,'ach':{'got':{'burnt_out':1},'stats':{'floorMax':4},'sets':{},'seen':[]}}
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']);errs=[];tag=[''];out=[]
+    # js/y8.js holds the real IDs. Y8 forbids visits and ad views made by scripts, so this browser cannot reach the internet at all:
+    # whatever is not for this computer ends at the wall below, which passes nothing on. The routes answer in Y8's place.
+    b=p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'],proxy={'server':f'http://127.0.0.1:{PORT+1}','bypass':'localhost,127.0.0.1'});errs=[];tag=[''];out=[]
     def open_(v,w=900,h=600,touch=False,save=OLD,mode=None,sdk='ok',frame=False,q='',ids=True):
         c=b.new_context(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch);c.route('**/js/game.js',patch);c.add_init_script(AUD)
-        c.route('**/js/y8.js',lambda r:r.fulfill(body=re.sub(r"var IDS = .*","var IDS = { app: 'app1', game: '77' };",T('y8')['js/y8.js']) if ids else T('y8')['js/y8.js'],content_type='application/javascript'))
+        c.route('**/js/y8.js',lambda r:r.fulfill(body=T('y8')['js/y8.js'] if ids else re.sub(r"var IDS = .*","var IDS = { app: '', game: '' };",T('y8')['js/y8.js']),content_type='application/javascript'))
         def cdn(r):
             out.append(r.request.url)
             if sdk=='ok':r.fulfill(body=SDK,content_type='application/javascript')
@@ -155,8 +163,10 @@ with sync_playwright() as p:
     tag[0]='share';g,F,ev=open_('y8');ev("startDaily();RS.d.k=3;over()");check('Share score without a link',not re.search(r'http|itch|\.io',ev('shareText()')) and 'Daily Flame' in ev('shareText()'));check('no Rekindle in the Daily',F.locator('[data-a=revive]').count()==0);g.context.close()
 
     # ---------- 9, 10: the SDK ----------
-    tag[0]='ids';n0=len(out);g,F,ev=open_('y8',ids=False);check('without IDs the SDK is not loaded',len(out)==n0 or bool(ids[1]));g.context.close()
-    tag[0]='init';g,F,ev=open_('y8');i=LOG(F,'init');check('init once, as a guest, with our IDs',len(i)==1 and i[0][0]=={'appId':'app1','autoLogin':False} and i[0][1]['gameId']=='77' and not LOG(F,'login'),i);check('only cdn.y8.com is called',set(out)=={'https://cdn.y8.com/minimal-sdk/2-0/y8.min.js'},set(out));g.context.close()
+    check('the IDs look like Y8 IDs',re.fullmatch(r'[0-9a-f]{24}',ids[1]) and re.fullmatch(r'\d+',ids[2]))
+    tag[0]='offline';c=b.new_context();g=c.new_page();g.goto(f'http://localhost:{PORT}/itch/index.html');g.evaluate("Promise.all(['https://a.invalid/','http://b.invalid/'].map(u=>fetch(u,{mode:'no-cors'}).catch(()=>0)))");check('no request leaves this computer: all end at the wall',{'a.invalid:443','http://b.invalid/'}<=set(wall),wall);c.close()
+    tag[0]='ids';n0=len(out);g,F,ev=open_('y8',ids=False);check('without IDs the SDK is not loaded',len(out)==n0);g.context.close()
+    tag[0]='init';g,F,ev=open_('y8');i=LOG(F,'init');check('init once, as a guest, with our IDs',len(i)==1 and i[0][0]=={'appId':ids[1],'autoLogin':False} and i[0][1]['gameId']==ids[2] and not LOG(F,'login'),i);check('only cdn.y8.com is called',set(out)=={'https://cdn.y8.com/minimal-sdk/2-0/y8.min.js'},set(out));g.context.close()
     for how in('blocked','hang'):
         tag[0]='sdk '+how;g,F,ev=open_('y8',sdk=how);F.locator('[data-a=start]').click();a=ev('state')
         for i in range(3):

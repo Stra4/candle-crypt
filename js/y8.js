@@ -7,7 +7,7 @@
   'use strict';
   /* From the "SDK Initialization" tab of the Y8 developer portal. The ONLY place for them.
      While one is empty the SDK is not loaded at all, and the zip gets "-test" in its name. */
-  var IDS = { app: '', game: '' };
+  var IDS = { app: '6b33e9cc6adadc93e8294ce7', game: '316449' };
   var SRC = 'https://cdn.y8.com/minimal-sdk/2-0/y8.min.js';
 
   var sdk = null, live = false, adsReady = false, queue = [], wanted = false, tries = 0;

@@ -20,4 +20,5 @@ python3 tests/run_all.py
 - `hook.py` also gives every test page a save with one finished run (a new player gets a shorter title and a dark first room). `t44.py` to `t47.py` set `CC_NEW=1` to start without one. On pages that emulate a phone it also turns `click()` into a tap.
 - The tests rely on internal names in `js/game.js` (update, draw, hurt, mk, kill, placeBomb, explode, lightAt, booms, glows, parts, hitStop, state, now, cur, …). If one is renamed, update the tests and `hook.py`.
 - `?unlock=all` and `?ads=test` work only on localhost / 127.0.0.1, which is where the tests run (`t33.py` uses `?unlock=all`).
+- `t47.py` plays the Y8 package, which holds the real IDs. Y8 forbids visits and ad views made by scripts: every browser that opens that package must be launched like there, behind a local proxy that passes nothing on. Never run a test on the live Y8 page.
 - New build → add a `tNN.py` for its features and add it to the list in `run_all.py`.
