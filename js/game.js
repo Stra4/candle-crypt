@@ -4,11 +4,11 @@
 {
 const STUDIO='Zengrove Games',YEAR=2026,CONTACT='zengrovegames@gmail.com';
 const cv=document.getElementById('cv'),ov=document.getElementById('ov');let ctx=cv.getContext('2d');
-/* Build 45: the CrazyGames package is this same code with data-portal="crazygames" on <html> (tools/make_crazygames_zip.py adds it).
-   There the page around the game owns full screen, the "turn your phone" screen and the ads: the game only fills its frame,
-   and shows nothing that leads to itch.io, nor the save codes. Without the mark nothing changes. */
-const PORTAL=document.documentElement.dataset.portal==='crazygames';
-/* embed mode: inside an iframe (itch.io and similar) the game fills the frame; css/style.css does the layout */
+/* Build 45: the package for a game portal is this same code with data-portal="..." on <html> (the tools/make_*_zip.py add it).
+   PORTAL: the game only fills its frame, and shows nothing that leads to itch, nor the save codes.
+   PAGEFS (CrazyGames): the page around the game also owns full screen and the "turn your phone" screen. Without the mark nothing changes. */
+const PORTAL=!!document.documentElement.dataset.portal,PAGEFS=document.documentElement.dataset.portal==='crazygames';
+/* embed mode: inside an iframe (itch and similar) the game fills the frame; css/style.css does the layout */
 const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(EMBED)document.body.classList.add('embed');
 /* game view (body.gv): the game fills the window, sticks float at the bottom corners, flare above the right stick.
    body.fs = full screen was asked for (it may have been refused: then the game just fills the window).
@@ -16,7 +16,7 @@ const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
    one layout for the controls everywhere. */
 const TOUCHLAND=matchMedia('(pointer:coarse) and (orientation:landscape)');
 /* NOFS: a touch device where a page cannot go full screen (iPhone). Asked of the browser itself, never guessed from the device's name */
-const NOFS=!PORTAL&&(()=>{const e=document.documentElement,d=document;return matchMedia('(pointer:coarse)').matches&&!((e.requestFullscreen&&d.fullscreenEnabled)||(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled))})();
+const NOFS=!PAGEFS&&(()=>{const e=document.documentElement,d=document;return matchMedia('(pointer:coarse)').matches&&!((e.requestFullscreen&&d.fullscreenEnabled)||(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled))})();
 if(NOFS)document.body.classList.add('nofs');
 const inGV=()=>document.body.classList.contains('gv');
 function gvSync(){document.body.classList.toggle('gv',PORTAL||document.body.classList.contains('fs')||TOUCHLAND.matches)}
@@ -27,7 +27,7 @@ gvSync();
 const VEREL=document.getElementById('version'),BUILD=(VEREL&&VEREL.dataset.build)||'',VERSION=((VEREL||{}).textContent||'').trim();
 const W=720,H=432,T=48,CX=W/2,CY=H/2;
 /* Build 42: browsers built into other apps (Instagram, Messenger, Facebook, TikTok, any Android WebView) draw slowly.
-   The user agent is the same inside an iframe, so this works on itch.io too. */
+   The user agent is the same inside an iframe, so this works on itch too. */
 const UA=navigator.userAgent||'',INAPP=/Instagram|FBAN|FBAV|FB_IAB|Messenger|Orca-Android|musical_ly|BytedanceWebview|trill|;\s?wv\)/i.test(UA),ANDROID=/Android/i.test(UA);
 /* canvas pixels per CSS pixel. It only ever goes down, see quality(). Only sharpness depends on it: the game itself works in W x H units. */
 let dpr=Math.min(INAPP?1:2,window.devicePixelRatio||1);
@@ -295,7 +295,7 @@ function fill(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime','spid
   if(!ok){let bd=-1;for(let c=0;c<13;c++)for(let w=0;w<7;w++){const tx=T+c*T+T/2,ty=T+w*T+T/2,dd=Math.hypot(tx-P.x,ty-P.y);if(dd>bd&&openAt(r,tx,ty,14)&&reachAt(r,tx,ty)){bd=dd;x=tx;y=ty}}}
   part('t'+i); // where it stands depends on your door (never next to you); what it is does not
   let ty=i===0&&floorN>=3&&r.sconces.length&&rand()<0.45?'snuffer':pick(types);if(ty==='wisp'&&r.en.filter(o=>o.type==='wisp').length>=2)ty=pick(types.filter(t=>t!=='wisp'));const e=mk(ty,x,y);if(e.type!=='snuffer'&&rand()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}if(SEED){e.no=i;e.luck=rand()}r.en.push(e)}}
-function go(d){const nb=cur.doors[d];cur=nb;if(cur.type==='secret')Ach.unlock('crack_in_wall');tears=[];eb=[];booms=[];glows=[];
+function go(d){const nb=cur.doors[d];cur=nb;if(firstRoom){firstRoom=false;Ads.track('first_room_done')}if(cur.type==='secret')Ach.unlock('crack_in_wall');tears=[];eb=[];booms=[];glows=[];
  if(d==='w'){P.x=W-T-P.r-6;P.y=CY}else if(d==='e'){P.x=T+P.r+6;P.y=CY}else if(d==='n'){P.y=H-T-P.r-6;P.x=CX}else{P.y=T+P.r+6;P.x=CX}
  fade=0.55;entry={x:P.x,y:P.y};
  if(!nb.visited){nb.visited=true;RS.rooms++;if(nb.type==='secret')banner={t:'Secret room',d:'Grab whatever you find',l:2};if(nb.type==='shop')banner={t:'Shop',d:'Walk over something to buy it',l:2.4};if(nb.type==='altar')banner={t:'Wax Altar',d:'Trade your own wax for power',l:2.6}}
@@ -360,7 +360,7 @@ function floorDone(){const A=RS.ach;if(floorN===1)Ach.unlock('first_flicker');if
 function bossBeaten(){const A=RS.ach,k=cur.boss;if(k==='warden'||k==='twin'||(k==='duo'&&cur.duo&&cur.duo.includes('warden')))Ach.add('wardenWins');
  if(!A.bossHurt)Ach.unlock('waxproof');if(!A.bossLit)Ach.unlock('night_owl');if(k==='eclipse'&&!A.eclipseBad)Ach.unlock('total_eclipse');if(k==='moth'&&!A.mothDive)Ach.unlock('moth_to_flame')}
 function nextFloor(){floorDone();if(daily)RS.d.f++;floorN++;Save.set('tutorial',1);if(!daily&&floorN>best){best=floorN;Save.set('bestFloor',best);}
- genFloor();P.x=CX;P.y=CY;entry={x:CX,y:CY};tears=[];eb=[];booms=[];glows=[];fade=1;floorBanner();floorStart();snd(300,0.6,'triangle',0.06);saveRun()}
+ genFloor();P.x=CX;P.y=CY;entry={x:CX,y:CY};tears=[];eb=[];booms=[];glows=[];fade=1;floorBanner();floorStart();snd(300,0.6,'triangle',0.06);saveRun();if(!daily){Ads.track('floor_reached',floorN);if(!P.revived)Ads.prepareRewarded()}}
 function pushOut(o,k){const i=k.wall?0:4,x0=k.x+i,y0=k.y+i,x1=k.x+T-i,y1=k.y+T-i,cx=lim(o.x,x0,x1),cy=lim(o.y,y0,y1),dx=o.x-cx,dy=o.y-cy,d=Math.hypot(dx,dy);
  if(d>=o.r)return;
  if(d===0){const l=o.x-x0,r=x1-o.x,u=o.y-y0,b=y1-o.y,m=Math.min(l,r,u,b);if(m===l)o.x=x0-o.r;else if(m===r)o.x=x1+o.r;else if(m===u)o.y=y0-o.r;else o.y=y1+o.r}
@@ -964,7 +964,8 @@ function show(h){ov.classList.remove('hasinapp','newp','dl');ov.classList.toggle
 /* Build 44: while a menu is open (title, pause, defeat, victory) the touch controls are hidden: body.menu, see css/style.css */
 const menuSync=()=>document.body.classList.toggle('menu',!ov.hidden);menuSync();new MutationObserver(menuSync).observe(ov,{attributes:true,attributeFilter:['hidden']});
 function start(){leaveDaily();if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}begin(isNew())}
-function begin(first,relic){if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS=newRS();taken=[];P=newPlayer(CHARS[ci]);if(relic){relic.f(P);taken.push(relic.n);Ach.addTo('relics',relic.n)}genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun()}
+let firstRoom=false;
+function begin(first,relic){sendEnd();firstRoom=!!first&&!daily;if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS=newRS();taken=[];P=newPlayer(CHARS[ci]);if(relic){relic.f(P);taken.push(relic.n);Ach.addTo('relics',relic.n)}genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun();if(!daily){Ads.track('run_start');Ads.prepareRewarded()}}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
    If you left mid-fight you come back at that room's door and its enemies return in full.
@@ -992,8 +993,12 @@ function loadRun(){const d=daily?Save.getDailyRun():Save.getRun();if(!d)return f
   buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;hitStop=0;
   if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
   return true}catch(e){if(daily)Save.clearDailyRun();else Save.clearRun();return false}}
+/* numbers for a portal's statistics (Ads.track: goes nowhere on itch, GitHub and CrazyGames).
+   The minutes of a run are sent once: a run that can still be rekindled has not ended until the player leaves the defeat screen */
+let endMin=null;function sendEnd(){if(endMin===null)return;const m=endMin;endMin=null;Ads.track('run_minutes',m)}
+const runMin=()=>Math.round(runT/6)/10;
 function continueRun(){leaveDaily();resume()}
-function resume(){initAudio();if((Input.touchy||NOFS)&&!document.body.classList.contains('fs'))goFs();if(!loadRun()){if(daily)showDaily();else showTitle();return}state='play';ov.hidden=true;fade=1;P.inv=1.5;
+function resume(){initAudio();if((Input.touchy||NOFS)&&!document.body.classList.contains('fs'))goFs();if(!loadRun()){if(daily)showDaily();else showTitle();return}state='play';ov.hidden=true;fade=1;P.inv=1.5;if(!daily&&!P.revived)Ads.prepareRewarded();
  banner={t:'Floor '+floorN,d:CB.n+' · Welcome back',l:2.4}}
 function addContinue(){const d=Save.getRun(),row=ov.querySelector('.row');if(!d||!row||ov.querySelector('[data-a=continue]'))return;
  const C=CHARS[lim(d.ci|0,0,CHARS.length-1)];const b=document.createElement('button');b.className='btn main cont';b.dataset.a='continue';b.textContent='Continue · '+C.n+' · Floor '+d.floorN;
@@ -1006,26 +1011,29 @@ function runSummary(){const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).p
  return `<div class="sum"><span><b>${floorN}/${FINAL}</b>Floor</span><span><b>${f(runT)}</b>Time</span><span><b>${RS.kills}</b>Enemies</span><span><b>${RS.rooms}</b>Rooms</span><span><b>${RS.bosses}</b>Bosses</span><span><b>${RS.embers}</b>Embers</span></div>${items?`<div class="pit">${items}</div>`:''}`}
 function win(){floorDone();Ach.add('wins');Ach.addTo('winsBy',CHARS[ci].id);Ach.unlock('last_light');if(runT<900)Ach.unlock('speed_burn');if(CHARS[ci].id==='match')Ach.unlock('struck_match');if(P.revived)Ach.unlock('second_wind');
  if(daily){RS.d.f++;RS.d.w=1;dailyOver();return}
- state='won';Save.clearRun();const wins=(Save.get('wins')||0)+1;Save.set('wins',wins);let bt=Save.get('bestTime')||0;if(!bt||runT<bt){bt=runT;Save.set('bestTime',bt)}Ads.happytime();
+ state='won';Save.clearRun();const wins=(Save.get('wins')||0)+1;Save.set('wins',wins);let bt=Save.get('bestTime')||0;if(!bt||runT<bt){bt=runT;Save.set('bestTime',bt)}Ads.happytime();Ads.track('run_won');endMin=runMin();sendEnd();
  const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  show(`<h2>The core burns again</h2><p>${CHARS[ci].n} rekindled the heart of the world. The sun will rise once more.</p>${runSummary()}${endNotes()}<p class="keys" style="display:block">Wins: ${wins} · Best time: ${f(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button>${dailyBtn()}<button class="btn" data-a="title">Change character</button></div>`)}
-function over(note){if(RS.ach.cleared<3)Ach.unlock('burnt_out');if(floorN>=FINAL&&cur.type==='boss'&&cur.en.some(e=>e.kind==='devourer'&&!e.dead))Ach.unlock('so_close');
+let overNotes=''; // endNotes() announces a new hero once: kept for when the defeat screen is drawn again
+function over(note,again){if(RS.ach.cleared<3)Ach.unlock('burnt_out');if(floorN>=FINAL&&cur.type==='boss'&&cur.en.some(e=>e.kind==='devourer'&&!e.dead))Ach.unlock('so_close');
  if(daily){dailyOver();return}
  state='over';Save.clearRun();if(floorN>best){best=floorN;Save.set('bestFloor',best)}
  const free=!Ads.hasAds(),canRevive=!P.revived&&(free||Ads.rewardedAvailable());
- show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${endNotes()}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?`<button class="btn main" data-a="revive">${free?'Rekindle (once per run)':'Watch an ad to continue'}</button>`:''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button>${dailyBtn()}<button class="btn" data-a="title-ad">Change character</button></div>${canRevive?'<p class="keys" style="display:block">You can continue once per run.</p>':''}`)}
+ if(!again){overNotes=endNotes();Ads.track('run_lost',floorN);endMin=runMin()}if(!canRevive&&note===undefined)sendEnd();
+ show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${overNotes}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?`<button class="btn main" data-a="revive">${free?'Rekindle (once per run)':'Watch an ad to rekindle'}</button>`:''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button>${dailyBtn()}<button class="btn" data-a="title-ad">Change character</button></div>${canRevive?`<p class="keys" style="display:block">${free?'You can continue once per run.':'Continue this run once, with half your wax.'}</p>`:''}`)}
 /* rewarded: continue the same run once, on the same floor and room */
 /* Rekindle: half your wax, 2.5 s untouchable, shots cleared, bosses thrown back.
    The Hollow Wick (4 s) and the Molten Heart (2 s) are blinded by your new flame: no attacks, but you can hit them. */
-function rekindle(){P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2.5;eb=[];state='play';ov.hidden=true;
+function rekindle(){endMin=null;Ads.track('rekindle');P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2.5;eb=[];state='play';ov.hidden=true;
   for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;let dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d<1){dx=0;dy=-1;d=1}
    if(d<260){const k=260/d;e.x=lim(P.x+dx*k,T+e.r,W-T-e.r);e.y=lim(P.y+dy*k,T+e.r,H-T-e.r);if(Math.hypot(e.x-P.x,e.y-P.y)<200){e.x=lim(2*CX-P.x,T+e.r,W-T-e.r);e.y=lim(2*CY-P.y,T+e.r,H-T-e.r)}}
    e.vx=0;e.vy=0;e.ch=0;e.wind=0;if(e.kind==='devourer')e.stun=4;if(e.kind==='molten')e.stun=2}
   banner={t:'Rekindled',d:'Your flame burns again',l:2.2};saveRun();puff(P.x,P.y,'#ffb12e',30);snd(660,0.5,'triangle',0.06)}
-function revive(){if(!Ads.hasAds()){rekindle();return}Ads.showRewardedAd(rekindle,()=>over('No ad was available right now. Try again in a moment.'))}
+function revive(){if(!Ads.hasAds()){rekindle();return}const p=P; // an ad that opens late still counts, but only for the run it was meant for
+ Ads.showRewardedAd(()=>{if(P!==p||state!=='over'||p.revived)return;rekindle();setTimeout(awayPause,150)},code=>over(code==='dismissed'?'The ad was closed early, so there is no rekindle this time.':'No ad was available right now.',true))}
 /* interstitial: a break between runs, after a game over */
-function retry(){Ads.showInterstitial(()=>daily?startDaily():start())}
-function titleAfterAd(){Ads.showInterstitial(()=>showTitle())}
+function retry(){Ads.showInterstitial(()=>{if(daily)startDaily();else start();setTimeout(awayPause,150)},'retry')}
+function titleAfterAd(){Ads.showInterstitial(()=>showTitle(),'title')}
 function statsHTML(){const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}">${n}</span>`}).join('');
  return `<div class="pst"><span>Damage <b>${dmgNow().toFixed(1)}</b></span><span>Fire rate <b>${(1/P.rate).toFixed(1)}/s${P.multi>1?' ×'+P.multi:''}</b></span><span>Range <b>${Math.round(P.melee?40+28*P.range:P.range*P.ts)}</b></span><span>Speed <b>${Math.round(P.spd)}</b></span></div>${items?`<div class="pit">${items}</div>`:''}`}
 const HOWTO=()=>{const g=Input.padOn,t=!g&&Input.touchy;return `<h2>How to play</h2><ul class="howto">
@@ -1076,14 +1084,22 @@ function scAction(a,b){if(a==='sc-export')scExport();else if(a==='sc-copy')scCop
  else if(a==='sc-itch'){scFrom='title';scPaste()}else if(a==='sc-pback'){if(scFrom==='title')showTitle();else show(SC_HOME())}else if(a==='sc-load')scLoad();
  else if(a==='sc-no')scPaste(false,scText);else if(a==='sc-yes'){if(scRec&&Save.importData(scRec)){scRec=null;location.reload()}else scPaste(true,scText)}}
 function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>${daily?`Daily Flame · floor ${floorN} · ${pts(Daily.score(RS.d))} points${dayOver()?'<br>A new day has begun: this run ends if you leave it':' · progress saved'}`:`Floor ${floorN} · progress saved`}</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">${daily&&dayOver()?'End run':'Save &amp; quit'}</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
- else if(state==='pause'){state='play';ov.hidden=true}}
+ else if(state==='pause'){playerBack();state='play';ov.hidden=true}}
+/* Build 47: the player left (another tab or window, a click outside the frame, a locked phone): pause, and no sound in any screen.
+   Back again: sound at once, or on the first press if the browser says nothing; the game itself waits for Resume.
+   A controller that drops out only pauses (Input 'blur' below). */
+function awayPause(){if(Sound.away&&state==='play')togglePause()}
+function playerLeft(){Sound.setAway(true);awayPause()}
+function playerBack(){if(Sound.away&&!document.hidden)Sound.setAway(false)}
+addEventListener('blur',playerLeft);addEventListener('focus',playerBack);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)playerLeft();else if(document.hasFocus())playerBack()});
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('ia-')){inappAction(a,b);return}if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start'){if(ov.classList.contains('newp')&&!NOFS&&matchMedia('(pointer:coarse)').matches)goFs();start()}else if(a==='continue')continueRun();else if(a==='quit'){saveRun();if(daily)showDaily();else showTitle()}else if(a==='daily'){showDaily()}else if(a==='daily-go'){dailyFs();startDaily()}else if(a==='daily-cont'){dailyFs();continueDaily()}else if(a==='daily-share')dailyShare(b);else if(a==='daily-end')dailyEnd();else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
  else if(a==='howto')show(HOWTO());else if(a==='achs')show(ACHS(state==='title'?'title':'pauseback'));else if(a==='flame'){const fl=Ach.flames();const i=fl.findIndex(f=>f.id===flameId);flameId=fl[(i+1)%fl.length].id;Save.set('flame',flameId);renderPick()}else if(a==='credits')show(CREDITS(state==='title'?'title':'pauseback'));else if(a==='pauseback'){state='play';togglePause()}
  else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
 document.getElementById('pz2').addEventListener('click',togglePause);
 let fsNative=false;
-async function goFs(){if(PORTAL)return;document.body.classList.add('fs');gvSync();window.scrollTo(0,0);if(NOFS){fitView();return}
+async function goFs(){if(PAGEFS)return;document.body.classList.add('fs');gvSync();window.scrollTo(0,0);if(NOFS){fitView();return}
  const el=document.documentElement;
  try{if(el.requestFullscreen&&!document.fullscreenElement){await el.requestFullscreen({navigationUI:'hide'});fsNative=true}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();fsNative=true}}catch(e){if(!Input.touchy)toast('Full screen','Not available here · the game fills the window')}
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}}
@@ -1116,7 +1132,7 @@ function ovButtons(){return [...ov.querySelectorAll('button:not([disabled]),a[hr
 function padFocus(d){if(ov.hidden||Ads.busy)return;const bs=ovButtons();if(!bs.length)return;let i=bs.findIndex(b=>b.classList.contains('padfocus'));if(i<0)i=bs.indexOf(document.activeElement);
  bs.forEach(b=>b.classList.remove('padfocus'));i=i<0?0:(i+d+bs.length)%bs.length;bs[i].classList.add('padfocus');bs[i].focus({preventScroll:true})}
 Input.on('up',()=>padFocus(-1));Input.on('down',()=>padFocus(1));
-Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;const f=document.activeElement,s=ov.querySelector('.padfocus')||(f&&(f.tagName==='BUTTON'||f.tagName==='A')&&ov.contains(f)?f:null);if(s){s.click();return}if(inSC())return;
+Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;playerBack();const f=document.activeElement,s=ov.querySelector('.padfocus')||(f&&(f.tagName==='BUTTON'||f.tagName==='A')&&ov.contains(f)?f:null);if(s){s.click();return}if(inSC())return;
  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry();else if(state==='pause')togglePause()});
 Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.querySelector('[data-a=pauseback],[data-a=title],[data-a=resume],[data-a=sc-home],[data-a=sc-pback],[data-a=sc-no]');if(b)b.click()});
 Input.on('bomb',()=>placeBomb());
@@ -1126,8 +1142,8 @@ Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.cont
 Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(1)});
 Input.on('blur',()=>{if(state==='play')togglePause()});
 {const v=document.getElementById('ver');if(v&&VERSION)v.textContent=VERSION}
-// on itch.io only: a way in for players who come from the test version
-if(PORTAL)ov.querySelectorAll('[data-a=fsplay],.links').forEach(e=>{if(!e.matches('.links')){e.remove();return}
+// on itch only: a way in for players who come from the test version
+if(PORTAL)ov.querySelectorAll('[data-a=fsplay],.links').forEach(e=>{if(!e.matches('.links')){if(PAGEFS)e.remove();return}
  const c=e.querySelector('.copy');e.replaceChildren(e.querySelector('[data-a=achs]'),c)});
 if(ITCH&&!PORTAL){const r=ov.querySelector('.row');if(r){const p=document.createElement('p');p.className='itchl';p.innerHTML='<button class="lnk" data-a="sc-itch">Played the test version? Paste your save code</button>';r.after(p)}}
 const TITLE_HTML=ov.innerHTML;
@@ -1143,7 +1159,7 @@ function quietRoom(){floorN=1;taken=[];RS=newRS();P=newPlayer(CHARS[ci]);genFloo
 /* Build 44: the title of a player who has not finished a run yet: name, story, one big Play, three small links */
 function newTitle(){if(!isNew())return;ov.querySelectorAll('.pick,.keys,.tk,.padk,.itchl,.copy,[data-a=fsplay],[data-a=daily]').forEach(e=>e.remove());ov.classList.add('newp');
  const c=document.createElement('canvas');c.id='heroc';c.setAttribute('aria-hidden','true');ov.prepend(c)} // build 45: the candle, bright, above the name
-function showTitle(){state='title';leaveDaily();bankDaily();if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();dailyTag();newTitle();inappBox()}
+function showTitle(){sendEnd();state='title';leaveDaily();bankDaily();if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();dailyTag();newTitle();inappBox()}
 /* ---------- Build 46: the Daily Flame, screens and flow. Days, points and random numbers: js/daily.js ---------- */
 let homeCi=null; // the hero you had picked, given back when you leave the daily crypt
 const pts=n=>String(n).replace(/\B(?=(\d{3})+$)/g,','),many=(n,w)=>pts(n)+' '+w+(n===1?'':w==='boss'?'es':w==='enemy'?'':'s');
@@ -1157,21 +1173,21 @@ const dailyBtn=()=>dailyPlayed()?'':'<button class="btn dly" data-a="daily">Toda
 function dailyTag(){const b=ov.querySelector('[data-a=daily]');if(b&&!dailyPlayed())b.insertAdjacentHTML('beforeend','<em>New</em>')}
 function dailyFs(){if(!NOFS&&matchMedia('(pointer:coarse)').matches&&!document.body.classList.contains('fs'))goFs()}
 function startDaily(){const r=Save.getDailyRun();if(r){const n=Daily.score((r.RS||{}).d);if(n>0)Daily.record(r.day,n);Save.clearDailyRun()} // a run given up still counts
- enterDaily(Daily.today());const s=Daily.spec(daily.day);ci=CHARS.findIndex(c=>c.id===s.hero);begin(false,ITEMS.find(i=>i.n===s.relic))}
+ enterDaily(Daily.today());const s=Daily.spec(daily.day);ci=CHARS.findIndex(c=>c.id===s.hero);begin(false,ITEMS.find(i=>i.n===s.relic));Ads.track('daily_start')}
 function continueDaily(){const r=dailyRun();if(!r){showDaily();return}enterDaily(r.day);resume()}
 const wickRow=now=>`<div class="wicks" role="img" aria-label="Days played this week: ${Daily.last7().filter(d=>d.lit).length} of 7">`+Daily.last7().map(d=>`<span class="${d.lit?'lit':''}${d.today?' td':''}${d.lit&&d.day===now?' now':''}"><svg viewBox="0 0 40 52" aria-hidden="true"><circle class="gl" cx="20" cy="16" r="15"/><path class="wk" d="M20 28v-7"/><rect class="bd" x="10" y="27" width="20" height="21" rx="5"/><circle class="ey" cx="16.5" cy="37" r="2"/><circle class="ey" cx="23.5" cy="37" r="2"/><g class="fl"><ellipse cx="20" cy="15" rx="5" ry="9"/><ellipse class="fi" cx="20" cy="17" rx="2.5" ry="5"/></g></svg>${d.name}</span>`).join('')+'</div>';
 const burning=n=>n===1?'1 day burning':pts(n)+' days burning';
 const nextCrypt=()=>{const m=Math.max(1,Math.ceil(Daily.left()/60000));return `New crypt in ${Math.floor(m/60)}h ${m%60}m`};
 const dailyFoot=()=>{const n=Daily.streak();return (n?burning(n)+' · ':'')+nextCrypt()};
 let dlDay='';
-function showDaily(){state='title';if(NOFS){document.body.classList.remove('fs');gvSync()}leaveDaily();bankDaily();if(!quiet)quietRoom();dlDay=Daily.today();
+function showDaily(){sendEnd();state='title';if(NOFS){document.body.classList.remove('fs');gvSync()}leaveDaily();bankDaily();if(!quiet)quietRoom();dlDay=Daily.today();
  const s=Daily.spec(dlDay),r=dailyRun(),sc=Daily.best(dlDay);
  show(`<h2 data-dl>Daily Flame</h2><p>One crypt, the same for everyone, for one day.</p>${wickRow()}<div class="card dcard"><canvas id="dpc" width="72" height="72"></canvas><div><b>Today you are ${heroName(s.hero)}</b><p>You start with ${s.relic}</p></div></div>${sc===null?'':`<p class="dbest">Your best today: <b>${pts(sc)}</b></p>`}<div class="row">${r?`<button class="btn main" data-a="daily-cont">Continue · Floor ${r.floorN}</button><button class="btn" data-a="daily-go">Start over</button>`:'<button class="btn main" data-a="daily-go">Light today\'s flame</button>'}<button class="btn" data-a="title">Back</button></div><p class="dfoot" id="dcd">${dailyFoot()}</p>`);
  ov.classList.add('menu','dl');const m=ov.querySelector('.btn.main');if(m)scFocus(m)}
 // while the Daily Flame screen is open: today's hero, the clock, and the new crypt when the day turns
 function dailyTick(){const c=document.getElementById('dpc');if(!c)return;if(dlDay!==Daily.today()){showDaily();return}drawHero(c,Daily.spec(dlDay).hero,false);const e=document.getElementById('dcd'),t=dailyFoot();if(e&&e.textContent!==t)e.textContent=t}
 let dEnd=null;
-function dailyOver(){state='over';Save.clearDailyRun();const n=Daily.score(RS.d),old=Daily.best(daily.day);dEnd={day:daily.day,n,d:RS.d,top:Daily.record(daily.day,n),lit:old===null};dailyEnd();dEnd.lit=false}
+function dailyOver(){state='over';Save.clearDailyRun();const n=Daily.score(RS.d),old=Daily.best(daily.day);Ads.track('daily_score',n);dEnd={day:daily.day,n,d:RS.d,top:Daily.record(daily.day,n),lit:old===null};dailyEnd();dEnd.lit=false}
 function dailyEnd(){const e=dEnd,d=e.d,p=Daily.PTS,late=e.day!==Daily.today(),b=Daily.best(e.day);
  show(`<h2>${d.w?'The core burns again':'Your flame went out'}</h2><div class="dbig">${pts(e.n)}</div><p class="dtop">${e.top?`Your best ${late?'that day':'today'}`:`Your best ${late?'that day':'today'}: ${pts(b)}`}</p><p class="dpts">${[many(d.f,'floor')+' cleared '+pts(d.f*p.floor),many(d.b,'boss')+' '+pts(d.b*p.boss),(d.k===1?'1 enemy':pts(d.k)+' enemies')+' '+pts(d.k*p.enemy),...(d.w?['victory '+pts(p.win)]:[])].map(x=>`<span>${x}</span>`).join(' · ')}</p>${wickRow(e.lit?e.day:'')}<p class="dfoot">${Daily.streak()?burning(Daily.streak())+'. ':''}${late?'A new crypt is open.':'A new crypt opens tomorrow.'}</p><div class="row"><button class="btn main" data-a="retry">${late?"Today's crypt":'Try again'}</button><button class="btn" data-a="daily-share">Share score</button><button class="btn" data-a="daily">Back</button></div>`);
  ov.classList.add('dl')}
@@ -1217,10 +1233,13 @@ bankDaily();quietRoom();addContinue();dailyTag();newTitle();inappBox();
 /* phones often close a tab without any warning: save whenever the page goes out of view */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 /* iOS can suspend audio after a call or app switch: wake it on the next tap or key */
-for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,()=>{Sound.init();if(EMBED)try{window.focus()}catch(e){}},{passive:true});window.addEventListener('pagehide',saveRun);
+for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,()=>{playerBack();Sound.init();if(EMBED)try{window.focus()}catch(e){}},{passive:true});window.addEventListener('pagehide',()=>{saveRun();sendEnd()});
 let last=performance.now();
-/* while an ad plays: freeze the game, silence everything, then carry on */
-Ads.init({onPause(){adActive=true;Input.reset();Sound.pauseAll()},onResume(){adActive=false;Sound.resumeAll();last=performance.now()}});
+/* while an ad plays: freeze the game, silence everything, then carry on. An ad that opens late, in the middle of play, leaves the pause menu behind.
+   A click on the ad takes the focus away from the game: ask for it back, or the player would seem to have left */
+Ads.init({onPause(late){if(late&&state==='play')togglePause();adActive=true;Input.reset();Sound.pauseAll()},
+ onResume(){adActive=false;if(Sound.away)try{window.focus();if(document.hasFocus())playerBack()}catch(e){}Sound.resumeAll();last=performance.now()},
+ onCover(){if(state==='play')togglePause()}});
 /* Build 43: without full screen the "turn your phone" screen can come up in the middle of a run (nothing locks the rotation):
    the game waits behind it */
 const PORTRAIT=matchMedia('(orientation:portrait)'),turnWait=()=>NOFS&&PORTRAIT.matches&&document.body.classList.contains('fs');

@@ -1,22 +1,29 @@
 /* Candle Crypt — © 2026 Zengrove Games. All rights reserved. Not open source: see LICENSE. */
 /* Sound — tiny synthesized sound effects (no audio files, nothing borrowed).
  *
- * Two separate "off" switches:
+ * Three separate "off" switches:
  *   - muted:  the player's own setting (saved).
  *   - paused: forced silence while an ad plays (Ads calls pauseAll / resumeAll).
- * Sound is heard only when neither is on.
+ *   - away:   the player left (another tab, another window, a locked phone): js/game.js says so.
+ * Sound is heard only when none is on.
  */
 (function () {
   'use strict';
-  var ac = null, muted = false, paused = false;
+  var ac = null, muted = false, paused = false, away = false;
 
+  // the audio clock runs only while nobody asked for silence. Always sent, never skipped by looking at ac.state:
+  // that value lags behind a suspend() that was asked for a moment ago.
+  function sync() {
+    if (!ac || ac.state === 'closed') return;
+    try { (paused || away ? ac.suspend() : ac.resume()).catch(function () {}); } catch (e) { /* ignore */ }
+  }
   function init() {
-    if (ac) { if (ac.state !== 'running' && ac.state !== 'closed' && !paused) ac.resume().catch(function () {}); return; }
-    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
+    if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
+    sync();
   }
 
   function play(freq, dur, type, vol) {
-    if (!ac || muted || paused) return;
+    if (!ac || muted || paused || away) return;
     try {
       var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
       o.type = type;
@@ -69,7 +76,7 @@
   function schedule() {
     if (!ac || !M.bus) return;
     var st = M.st, th = THEMES[Math.max(0, Math.min(THEMES.length - 1, st.biome))];
-    var target = (st.on && !muted && !paused) ? 0.32 : 0;
+    var target = (st.on && !muted && !paused && !away) ? 0.32 : 0;
     M.vol += (target - M.vol) * 0.15; M.bus.gain.setTargetAtTime(M.vol, ac.currentTime, 0.1);
     var dz = Math.max(0, Math.min(1, st.danger));
     var bpm = th.bpm * (1 + 0.28 * dz) + (st.boss ? 10 : 0), six = 60 / bpm / 4;
@@ -103,13 +110,15 @@
     play: play,
     /* a short burst of filtered noise (the flare's flash) */
     hiss: function (dur, vol, hp) {
-      if (!ac || muted || paused) return;
+      if (!ac || muted || paused || away) return;
       try { noise(ac.currentTime, Math.min(0.5, dur), vol, hp || 1000, ac.destination); } catch (e) { /* ignore */ }
     },
     load: function () { muted = !!(window.Save && Save.getSetting('muted')); },
     get muted() { return muted; },
     setMuted: function (m) { muted = !!m; if (window.Save) Save.setSetting('muted', muted); },
-    pauseAll: function () { paused = true; if (ac && ac.state === 'running') ac.suspend().catch(function () {}); },
-    resumeAll: function () { paused = false; if (ac && ac.state === 'suspended') ac.resume().catch(function () {}); }
+    get away() { return away; },
+    setAway: function (a) { away = !!a; sync(); },
+    pauseAll: function () { paused = true; sync(); },
+    resumeAll: function () { paused = false; sync(); }
   };
 })();

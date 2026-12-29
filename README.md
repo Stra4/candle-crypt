@@ -20,6 +20,8 @@ js/game.js                 the game itself; uses only the objects above
 tests/                     automated Playwright tests, run with python3 tests/run_all.py (not part of the game)
 tools/make_itch_zip.py     builds dist/candle-crypt-itch-bNN.zip for itch.io (dist/ is not in git)
 tools/make_crazygames_zip.py  the same files for CrazyGames, with one mark in index.html (data-portal="crazygames")
+tools/make_y8_zip.py       the same files for Y8 plus js/y8.js, marked data-portal="y8", without any address of another site
+js/y8.js                   Y8 only: its SDK, ads and statistics, and the App ID / Game ID (never loaded or packed elsewhere)
 .gitignore                 keeps Python cache folders out of git
 ```
 
@@ -62,6 +64,7 @@ ignored online (GitHub Pages, itch.io): `?unlock=all` opens every hero and flame
 ```
 python3 tools/make_itch_zip.py         # -> dist/candle-crypt-itch-bNN.zip (index.html at the root, css/ js/ fonts/)
 python3 tools/make_crazygames_zip.py   # -> dist/candle-crypt-crazygames-bNN.zip (no full screen button, no itch links, no save codes)
+python3 tools/make_y8_zip.py           # -> dist/candle-crypt-y8-bNN.zip ("-test" at the end while the IDs in js/y8.js are empty)
 ```
 
 Upload the zip as an HTML game ("This file will be played in the browser"). Settings:
@@ -97,12 +100,18 @@ The game calls only:
 | Call | When |
 |---|---|
 | `Ads.showInterstitial(done)` | after a game over, when the player picks "Try again" or "Change character" |
-| `Ads.showRewardedAd(onReward, onFail)` | "Watch an ad to continue", once per run |
+| `Ads.showRewardedAd(onReward, onFail)` | "Watch an ad to rekindle", once per run |
+| `Ads.prepareRewarded()` | inside a run (start, new floor, Continue), so a rewarded ad can be ready at the defeat |
+| `Ads.track(name, value)` | numbers for a portal's statistics; does nothing unless the portal has them (only Y8) |
 | `Ads.gameplayStart()` / `Ads.gameplayStop()` | sent automatically whenever play starts or stops (pause, menus, ads, game over) |
 | `Ads.happytime()` | on winning a run |
 
 While an ad plays, `Ads` calls the game's `onPause` (game frozen, input cleared, sound suspended)
 and `onResume` afterwards. A rewarded ad that fails gives no reward; the player sees a short note instead.
+If no ad opens within 2 seconds the game goes on. One that opens later still pauses and silences the game, and leaves it in the pause menu.
+
+Y8 (`js/y8.js`): a break ad on "Try again" only, never the first of a visit; Rekindle only if an ad is already there at the defeat;
+events `run_start`, `first_room_done`, `floor_reached`, `run_lost`, `run_won`, `run_minutes`, `rekindle`, `daily_start`, `daily_score`.
 
 `js/ads.js` → `CONFIG`:
 

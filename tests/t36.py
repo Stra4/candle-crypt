@@ -25,7 +25,7 @@ check('zip tool runs',r.returncode==0 and os.path.exists(zpath),r.stdout+r.stder
 spec=importlib.util.spec_from_file_location('mz',os.path.join(ROOT,'tools','make_itch_zip.py'));mz=importlib.util.module_from_spec(spec);spec.loader.exec_module(mz)
 check('zip name uses the build number',mz.build_number()==BUILD,mz.build_number())
 names=zipfile.ZipFile(zpath).namelist()
-want=['index.html']+sorted(os.path.relpath(os.path.join(b,n),ROOT).replace(os.sep,'/') for d in ['css','js','fonts'] for b,_,ns in os.walk(os.path.join(ROOT,d)) for n in ns if not n.startswith('.'))
+want=['index.html']+sorted(os.path.relpath(os.path.join(b,n),ROOT).replace(os.sep,'/') for d in ['css','js','fonts'] for b,_,ns in os.walk(os.path.join(ROOT,d)) for n in ns if not n.startswith('.') and n!='y8.js')
 check('zip has index.html at its root',names[0]=='index.html' and 'index.html' in names)
 check('zip has every file the game needs',sorted(names)==sorted(want),str(sorted(set(want)^set(names))))
 check('zip has nothing extra',not [n for n in names if re.match(r'(tests|tools|dist|\.git)/|CLAUDE\.md|README|__pycache__',n)])
