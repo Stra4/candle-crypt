@@ -25,14 +25,21 @@ const Look = (() => {
   const poly = (c, p, f) => { c.fillStyle = f; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
 
   /* ---------- pictures that are kept ---------- */
-  let K = 1; const kept = new Map(), rooms = new Map();
-  function scale(k) { k = Math.max(.5, Math.min(3, k)); if (Math.abs(k - K) < .01) return; K = k; kept.clear(); rooms.clear(); }
-  function sprite(key, w, h, paint) { let s = kept.get(key); if (!s) { const c = document.createElement('canvas'); c.width = Math.ceil(w * K); c.height = Math.ceil(h * K); const g = c.getContext('2d'); g.scale(K, K); g.translate(w / 2, h / 2); paint(g); s = { c, w: c.width / K, h: c.height / K, x: w / 2, y: h / 2 }; kept.set(key, s); } return s; }
+  let K = 1; const kept = new Map(), rooms = new Map(), spare = [];
+  function scale(k) { k = Math.max(.5, Math.min(3, k)); if (Math.abs(k - K) < .01) return; K = k; kept.clear(); rooms.clear(); spare.length = 0; }
+  /* A canvas is only a list of strokes until somebody shows it; then all of them are painted at once, and the game stands still for a moment.
+     Showing it to a canvas of one pixel paints them now. Emptying that pixel lets go of the picture, or the next stroke would copy it whole. */
+  const tiny = document.createElement('canvas'); tiny.width = tiny.height = 1; const tc = tiny.getContext('2d');
+  const settle = s => { tc.drawImage(s, 0, 0, 1, 1, 0, 0, 1, 1); tiny.width = 1; };
+  /* ahead of time: fn draws on the one pixel, only so that the small pictures it uses get made. One new picture per call; true: call again */
+  let ahead = false, fresh = null; const none = { c: tiny, w: 1, h: 1, x: 0, y: 0 };
+  function ready(fn) { ahead = true; fresh = null; try { fn(tc); } finally { ahead = false; tiny.width = 1; } if (fresh) settle(fresh); return !!fresh; }
+  function sprite(key, w, h, paint) { let s = kept.get(key); if (!s) { if (ahead && fresh) return none; const c = document.createElement('canvas'); c.width = Math.ceil(w * K); c.height = Math.ceil(h * K); const g = c.getContext('2d'); g.scale(K, K); g.translate(w / 2, h / 2); paint(g); s = { c, w: c.width / K, h: c.height / K, x: w / 2, y: h / 2 }; kept.set(key, s); if (ahead) fresh = c; } return s; }
   const put = (c, s, x, y, k = 1) => c.drawImage(s.c, x - s.x * k, y - s.y * k, s.w * k, s.h * k);
   // a round light. rgb: '255,160,60'
   function glow(c, x, y, r, rgb, a) {
     if (a <= 0 || r <= 0) return; let s = kept.get('glow' + rgb);
-    if (!s) { s = document.createElement('canvas'); s.width = s.height = 128; const g = s.getContext('2d'), q = g.createRadialGradient(64, 64, 1, 64, 64, 64); q.addColorStop(0, `rgba(${rgb},1)`); q.addColorStop(.5, `rgba(${rgb},.45)`); q.addColorStop(.8, `rgba(${rgb},.14)`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 128, 128); kept.set('glow' + rgb, s); }
+    if (!s) { if (ahead && fresh) return; s = document.createElement('canvas'); s.width = s.height = 128; const g = s.getContext('2d'), q = g.createRadialGradient(64, 64, 1, 64, 64, 64); q.addColorStop(0, `rgba(${rgb},1)`); q.addColorStop(.5, `rgba(${rgb},.45)`); q.addColorStop(.8, `rgba(${rgb},.14)`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 128, 128); kept.set('glow' + rgb, s); if (ahead) fresh = s; }
     const o = c.globalAlpha; c.globalAlpha = o * Math.min(1, a); c.drawImage(s, x - r, y - r, 2 * r, 2 * r); c.globalAlpha = o;
   }
 
@@ -44,7 +51,10 @@ const Look = (() => {
     c.fillStyle = o; flamePath(c, x, y, 7 * s, 17 * s * f, l); c.fill(); c.fillStyle = i; flamePath(c, x, y + 1.6 * s, 4.8 * s, 11.6 * s * f, l * 1.2); c.fill(); c.fillStyle = 'rgba(255,255,240,.72)'; flamePath(c, x, y + 2.9 * s, 2.6 * s, 6.4 * s * f, l * 1.2); c.fill();
   }
 
-  /* ---------- the room: floor, walls, and what makes an area a place ---------- */
+  /* ---------- the room: floor, walls, and what makes an area a place ----------
+     Build 50: a room can be painted a little at a time, one step per frame, so these are generators (function*): every `yield` ends a step.
+     The strokes and the numbers R() come in the same order either way, so the picture is the same. all(): the whole thing at once */
+  const all = g => { while (!g.next().done); };
   function slab(c, x, y, w, h, B, R) {
     const [H0, S0, L0, V] = B.floor, l = L0 + (R() - .5) * V * 1.6, h0 = H0 + (R() - .5) * 8;
     c.save(); box(c, x + 1.3, y + 1.3, w - 2.6, h - 2.6, 3 + R() * 3); c.fillStyle = hsl(h0, S0, l); c.fill(); c.clip();
@@ -61,36 +71,35 @@ const Look = (() => {
     if (R() < .1) { const cx = x + (R() < .5 ? 2 : w - 2), cy = y + (R() < .5 ? 2 : h - 2); oval(c, cx, cy, 3 + R() * 3, 3 + R() * 3, B.grout); } // a broken corner
   }
   // the dying sun, carved in the floor of the first room and of every boss: the story of the game
-  function sun(c, x, y, k) {
+  function* sun(c, x, y, k) {
     for (const [o, col] of [[1.4, 'rgba(255,236,214,.13)'], [0, 'rgba(0,0,0,.42)']]) {
       c.save(); c.translate(o, o); c.strokeStyle = col; c.lineWidth = 2.4; c.lineCap = 'round'; for (const r of [86, 78, 30]) { c.beginPath(); c.arc(x, y, r * k, 0, 7); c.stroke(); }
       for (let i = 0; i < 16; i++) { if (i === 3 || i === 4 || i === 10) continue; const a = i / 16 * 6.2832, l = i % 2 ? 56 : 68; c.beginPath(); c.moveTo(x + Math.cos(a - .07) * 38 * k, y + Math.sin(a - .07) * 38 * k); c.lineTo(x + Math.cos(a) * l * k, y + Math.sin(a) * l * k); c.lineTo(x + Math.cos(a + .07) * 38 * k, y + Math.sin(a + .07) * 38 * k); c.stroke(); }
-      c.beginPath(); c.moveTo(x, y - 15 * k); c.quadraticCurveTo(x + 12 * k, y - k, x + 8 * k, y + 8 * k); c.arc(x, y + 7 * k, 8 * k, .2, Math.PI - .2); c.quadraticCurveTo(x - 12 * k, y - k, x, y - 15 * k); c.stroke(); c.restore();
+      c.beginPath(); c.moveTo(x, y - 15 * k); c.quadraticCurveTo(x + 12 * k, y - k, x + 8 * k, y + 8 * k); c.arc(x, y + 7 * k, 8 * k, .2, Math.PI - .2); c.quadraticCurveTo(x - 12 * k, y - k, x, y - 15 * k); c.stroke(); c.restore(); yield;
     }
   }
-  function floor(c, B, R, emblem) {
-    c.fillStyle = B.grout; c.fillRect(T, T, W - 2 * T, H - 2 * T);
-    const used = Array.from({ length: 7 }, () => Array(13).fill(0));
+  function* floor(c, B, R, emblem) {
+    yield; c.fillStyle = B.grout; c.fillRect(T, T, W - 2 * T, H - 2 * T); yield; let done = 0; const used = Array.from({ length: 7 }, () => Array(13).fill(0));
     for (let r = 0; r < 7; r++) for (let k = 0; k < 13; k++) {
       if (used[r][k]) continue; let w = 1, h = 1; const q = R(), fits = (a, b) => { if (r + b > 7 || k + a > 13) return false; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) if (used[r + j][k + i]) return false; return true; };
       if (q < .26 && fits(2, 1)) w = 2; else if (q < .42 && fits(1, 2)) h = 2; else if (q < .47 && fits(2, 2)) w = h = 2;
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) used[r + j][k + i] = 1; slab(c, T + k * T, T + r * T, w * T, h * T, B, R);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) used[r + j][k + i] = 1; slab(c, T + k * T, T + r * T, w * T, h * T, B, R); if ((done += w * h) >= 5) { done = 0; yield; }
     }
-    if (emblem) sun(c, CX, CY, emblem);
+    if (emblem) { yield; yield* sun(c, CX, CY, emblem); }
   }
   // darker towards the walls, and the shadow the top wall throws
-  function shade(c) {
-    let g = c.createRadialGradient(CX, CY, 90, CX, CY, 390); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.42)'); c.fillStyle = g; c.fillRect(T, T, W - 2 * T, H - 2 * T);
+  function* shade(c) {
+    let g = c.createRadialGradient(CX, CY, 90, CX, CY, 390); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.42)'); const q = c.canvas.height / H, cut = i => i === 0 ? T : i === 5 ? H - T : Math.round((T + (H - 2 * T) * i / 5) * q) / q; for (let i = 0; i < 5; i++) { c.fillStyle = g; c.fillRect(T, cut(i), W - 2 * T, cut(i + 1) - cut(i)); yield; } // five bands that meet between two rows of pixels
     g = c.createLinearGradient(0, T, 0, T + 30); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.35, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(T, T, W - 2 * T, 30);
     g = c.createLinearGradient(T, 0, T + 16, 0); g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(T, T, 16, H - 2 * T);
     g = c.createLinearGradient(W - T, 0, W - T - 12, 0); g.addColorStop(0, 'rgba(0,0,0,.32)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(W - T - 12, T, 12, H - 2 * T);
   }
   // the top of a wall, seen from above
-  function capStones(c, x0, y0, w, h, B, R, up = 0) {
-    const [H0, S0, L] = B.cap, L0 = L + up; c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip(); c.fillStyle = hsl(H0, S0, L0 - 6); c.fillRect(x0, y0, w, h);
-    for (let r = Math.floor(y0 / 24), y = r * 24; y < y0 + h; y += 24, r++) for (let x = Math.floor(x0 / 40) * 40 - (r & 1 ? 20 : 0); x < x0 + w; x += 40) {
-      const l = L0 + (R() - .5) * 3.4; fill(c, x + 1.2, y + 1.2, 37.6, 21.6, 3.5, hsl(H0 + (R() - .5) * 8, S0, l)); c.strokeStyle = hsl(H0, S0, l + 6, .5); c.lineWidth = 1.3; c.beginPath(); c.moveTo(x + 3, y + 20); c.lineTo(x + 3, y + 3); c.lineTo(x + 36, y + 3); c.stroke();
-    } c.restore();
+  function* capStones(c, x0, y0, w, h, B, R, up = 0) {
+    const [H0, S0, L] = B.cap, L0 = L + up; let n = 0; c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip(); c.fillStyle = hsl(H0, S0, L0 - 6); c.fillRect(x0, y0, w, h);
+    for (let r = Math.floor(y0 / 24), y = r * 24; y < y0 + h; y += 24, r++) { if (n > 40) { n = 0; yield; } for (let x = Math.floor(x0 / 40) * 40 - (r & 1 ? 20 : 0); x < x0 + w; x += 40) {
+      n++; const l = L0 + (R() - .5) * 3.4; fill(c, x + 1.2, y + 1.2, 37.6, 21.6, 3.5, hsl(H0 + (R() - .5) * 8, S0, l)); c.strokeStyle = hsl(H0, S0, l + 6, .5); c.lineWidth = 1.3; c.beginPath(); c.moveTo(x + 3, y + 20); c.lineTo(x + 3, y + 3); c.lineTo(x + 36, y + 3); c.stroke();
+    } } c.restore();
   }
   // the side of a wall that looks at you
   function face(c, x0, y0, w, h, B, R) {
@@ -98,18 +107,18 @@ const Look = (() => {
     for (let r = 0; r < 3; r++) for (let x = x0 - (r & 1 ? 16 : 0); x < x0 + w;) { const bw = 26 + R() * 12, l = L0 + (R() - .5) * 5 - r * 1.6; fill(c, x + .9, y0 + r * rh + .9, bw - 1.8, rh - 1.8, 2.4, hsl(H0 + (R() - .5) * 8, S0, l)); c.strokeStyle = hsl(H0, S0, l + 9, .6); c.lineWidth = 1.2; c.beginPath(); c.moveTo(x + 2.5, y0 + r * rh + 2); c.lineTo(x + bw - 2.5, y0 + r * rh + 2); c.stroke(); x += bw; }
     const g = c.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, 'rgba(0,0,0,.12)'); g.addColorStop(.25, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.34)'); c.fillStyle = g; c.fillRect(x0, y0, w, h); c.restore();
   }
-  function outerWalls(c, B, R) {
-    capStones(c, 0, 0, W, FY, B, R); capStones(c, 0, FY, T, H - FY, B, R); capStones(c, W - T, FY, T, H - FY, B, R); capStones(c, T, H - T, W - 2 * T, T, B, R); face(c, T - 1, FY, W - 2 * T + 2, T - FY, B, R);
+  function* outerWalls(c, B, R) {
+    yield* capStones(c, 0, 0, W, FY, B, R); yield* capStones(c, 0, FY, T, H - FY, B, R); yield; yield* capStones(c, W - T, FY, T, H - FY, B, R); yield; yield* capStones(c, T, H - T, W - 2 * T, T, B, R); yield; face(c, T - 1, FY, W - 2 * T + 2, T - FY, B, R); yield;
     c.strokeStyle = hsl(B.cap[0], B.cap[1], B.cap[2] + 13); c.lineWidth = 2; c.beginPath(); c.moveTo(T - 1, H - T + 1.5); c.lineTo(W - T + 1, H - T + 1.5); c.stroke();
     c.globalAlpha = .75; c.beginPath(); c.moveTo(T - 1.5, FY); c.lineTo(T - 1.5, H - T + 1); c.moveTo(W - T + 1.5, FY); c.lineTo(W - T + 1.5, H - T + 1); c.moveTo(T - 1, FY - 1); c.lineTo(W - T + 1, FY - 1); c.stroke(); c.globalAlpha = 1;
     c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = 2.5; c.strokeRect(T - .2, T - .2, W - 2 * T + .4, H - 2 * T + .4);
   }
   /* walls inside a room (rocks with .wall): painted together, with a light rim, so that it is clear they stand in the way */
-  function innerWalls(c, walls, B, R) {
+  function* innerWalls(c, walls, B, R) {
     if (!walls.length) return; const S = new Set(walls.map(k => k.x + ',' + k.y)), has = (x, y) => S.has(x + ',' + y) || x < T || y < T || x >= W - T || y >= H - T, rim = hsl(B.cap[0], B.cap[1] + 4, B.cap[2] + 30), F = 19;
     for (const k of walls) if (!has(k.x, k.y + T)) { const g = c.createLinearGradient(0, k.y + T, 0, k.y + T + 16); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(k.x, k.y + T, T, 16); }
-    c.save(); c.beginPath(); for (const k of walls) { const dn = !has(k.x, k.y + T); c.rect(k.x, k.y - 4, T, T + 4 - (dn ? F : 0)); } c.clip(); let x0 = W, y0 = H, x1 = 0, y1 = 0; for (const k of walls) { x0 = Math.min(x0, k.x); y0 = Math.min(y0, k.y); x1 = Math.max(x1, k.x + T); y1 = Math.max(y1, k.y + T); } capStones(c, x0, y0 - 4, x1 - x0, y1 - y0 + 4, B, R, 11); c.restore();
-    const row = [...walls].sort((a, b) => a.y - b.y || a.x - b.x); for (let i = 0; i < row.length; i++) { const k = row[i]; if (has(k.x, k.y + T)) continue; let n = 1; while (row[i + n] && row[i + n].y === k.y && row[i + n].x === k.x + n * T && !has(row[i + n].x, k.y + T)) n++; face(c, k.x, k.y + T - F, n * T, F, B, R); c.fillStyle = rim; c.fillRect(k.x, k.y + T - F - 2, n * T, 2.2); i += n - 1; }
+    c.save(); c.beginPath(); for (const k of walls) { const dn = !has(k.x, k.y + T); c.rect(k.x, k.y - 4, T, T + 4 - (dn ? F : 0)); } c.clip(); let x0 = W, y0 = H, x1 = 0, y1 = 0; for (const k of walls) { x0 = Math.min(x0, k.x); y0 = Math.min(y0, k.y); x1 = Math.max(x1, k.x + T); y1 = Math.max(y1, k.y + T); } yield* capStones(c, x0, y0 - 4, x1 - x0, y1 - y0 + 4, B, R, 11); c.restore(); yield;
+    const row = [...walls].sort((a, b) => a.y - b.y || a.x - b.x); for (let i = 0; i < row.length; i++) { const k = row[i]; if (has(k.x, k.y + T)) continue; let n = 1; while (row[i + n] && row[i + n].y === k.y && row[i + n].x === k.x + n * T && !has(row[i + n].x, k.y + T)) n++; face(c, k.x, k.y + T - F, n * T, F, B, R); c.fillStyle = rim; c.fillRect(k.x, k.y + T - F - 2, n * T, 2.2); i += n - 1; yield; }
     for (const k of walls) { const dn = !has(k.x, k.y + T), Y = k.y - 4, h = T + 4 - (dn ? F : 0), edge = (x, y, w, q, col) => { c.fillStyle = col; c.fillRect(x, y, w, q); }, d = 'rgba(0,0,0,.7)'; if (!has(k.x, k.y - T)) { edge(k.x, Y - 2, T, 2, d); edge(k.x, Y, T, 2.2, rim); } if (!has(k.x - T, k.y)) { edge(k.x - 2, Y, 2, h + (dn ? F : 0), d); edge(k.x, Y, 2, h, rim); } if (!has(k.x + T, k.y)) { edge(k.x + T, Y, 2, h + (dn ? F : 0), d); edge(k.x + T - 2, Y, 2, h, rim); } }
   }
 
@@ -162,35 +171,48 @@ const Look = (() => {
     }
     if (type === 'altar') rug(c, CX, CY + 74, 86, 170, '#3f1426', '#521b30', '#b5703a');
   }
-  function decor(c, n, B, R, type, taken) {
+  function* decor(c, n, B, R, type, taken) {
     const clear = x => !taken.some(s => Math.abs(s - x) < 34), spots = [226, 276, 444, 494].filter(clear), quiet = type === 'shop' || type === 'altar'; // nothing behind the readings in the two top corners
     if (type === 'shop') { if (clear(500)) crate(c, 500, T - 7, .92); /* none on the left: the stall stands there */ if (clear(464)) pot(c, 464, T - 3, .9, '#7a5a68'); }
     if (n === 'The Crypt') {
       if (type !== 'shop') for (const x of spots) { const q = R(), k = Math.floor(R() * 3); if (q < .5) niche(c, x, B, k); else if (q < .74) banner(c, x); }
+      yield;
       web(c, T + 1, T + 1, 1, 1); if (R() < .7) web(c, W - T - 1, T + 1, -1, 1); if (R() < .4) web(c, T + 1, H - T - 1, .8, -.8);
       if (!quiet) { const s = [[96, 344], [624, 344], [624, 92], [96, 96]], i = Math.floor(R() * 4), [x, y] = s[i], [u, v] = s[(i + 1) % 4], [p, q] = s[(i + 2) % 4]; bone(c, x - 9, y + 5, .5 + R(), 15); bone(c, x + 8, y + 7, 2.2 + R(), 14); skull(c, x, y, .8); puddle(c, u, v + 4, .95); if (R() < .6) puddle(c, p + 14, q - 6, .7); bone(c, 250 + R() * 220, 330 + R() * 20, R() * 3, 15); }
+      yield;
       for (let i = 0; i < 16; i++) { const x = T + 8 + R() * (W - 2 * T - 16), y = T + 8 + R() * (H - 2 * T - 16), s = 1 + R() * 2; oval(c, x + 1, y + 1.4, s + .6, s * .7, 'rgba(0,0,0,.35)'); oval(c, x, y, s, s * .7, hsl(B.floor[0], B.floor[1], B.floor[2] + 14)); }
     }
     if (n === 'The Caverns') {
       c.lineCap = 'round'; for (let i = 0; i < 14; i++) { let x = T + 14 + R() * (W - 2 * T - 28), y = FY + 2, w = 2.4 + R() * 2.6; const col = hsl(26 + R() * 8, 34, 20 + R() * 9); for (let j = 0; j < 5; j++) { const u = x + (R() - .5) * 16, v = y + 8 + R() * 9; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(u, v); c.stroke(); x = u; y = v; w *= .78; } }
-      for (let i = 0; i < 9; i++) { const x = T + 20 + R() * (W - 2 * T - 40), y = T + 30 + R() * (H - 2 * T - 50), s = 14 + R() * 20; for (let j = 0; j < 16; j++) { const r = 1.6 + R() * 3.4; oval(c, x + (R() - .5) * s * 2, y + (R() - .5) * s, r, r, `hsla(${88 + R() * 14},34%,${22 + R() * 12}%,.5)`); } }
+      yield;
+      for (let i = 0; i < 9; i++) { const x = T + 20 + R() * (W - 2 * T - 40), y = T + 30 + R() * (H - 2 * T - 50), s = 14 + R() * 20; for (let j = 0; j < 16; j++) { const r = 1.6 + R() * 3.4; oval(c, x + (R() - .5) * s * 2, y + (R() - .5) * s, r, r, `hsla(${88 + R() * 14},34%,${22 + R() * 12}%,.5)`); } if (i % 3 === 2) yield; }
       for (let i = 0; i < 5; i++) { const side = i & 1, x = side ? W - T - 24 + R() * 6 : T + 12 + R() * 6, y = 96 + R() * 260; if (Math.abs(y - CY) < 44) continue; for (const [dx, h, r] of [[-5, 7, 5], [4, 10, 6.4], [11, 5, 4]]) { oval(c, x + dx, y + 2, r * .8, 2.6, 'rgba(0,0,0,.3)'); fill(c, x + dx - 1.8, y - h, 3.6, h + 1, 1.6, '#cdbb98'); c.fillStyle = '#8a5a34'; c.beginPath(); c.ellipse(x + dx, y - h, r, r * .72, 0, Math.PI, 0); c.fill(); oval(c, x + dx - r * .25, y - h - r * .3, r * .34, r * .16, '#b98654', -.3); } }
     }
-    if (n === 'Crystal Depths') { const C = ['#5fd3e8', '#7f9cff', '#a87fff'], col = () => C[Math.floor(R() * 3)]; for (const x of [84, 226, 284, 436, 494, 560, 636]) if (clear(x) && R() < .7) crystals(c, x, T + 1, Math.PI, .62 + R() * .3, col()); for (const y of [104, 148, 284, 336]) { if (R() < .65) crystals(c, T + 1, y, Math.PI / 2, .7 + R() * .3, col()); if (R() < .65) crystals(c, W - T - 1, y, -Math.PI / 2, .7 + R() * .3, col()); } for (const x of [96, 250, 470, 630]) if (R() < .65) crystals(c, x, H - T - 1, 0, .7 + R() * .35, col()); }
+    if (n === 'Crystal Depths') { const C = ['#5fd3e8', '#7f9cff', '#a87fff'], col = () => C[Math.floor(R() * 3)]; for (const x of [84, 226, 284, 436, 494, 560, 636]) if (clear(x) && R() < .7) crystals(c, x, T + 1, Math.PI, .62 + R() * .3, col()); yield; for (const y of [104, 148, 284, 336]) { if (R() < .65) crystals(c, T + 1, y, Math.PI / 2, .7 + R() * .3, col()); if (R() < .65) crystals(c, W - T - 1, y, -Math.PI / 2, .7 + R() * .3, col()); } yield; for (const x of [96, 250, 470, 630]) if (R() < .65) crystals(c, x, H - T - 1, 0, .7 + R() * .35, col()); }
     if (n === 'Magma Veins' || n === 'The Core') { // veins of fire between the stones: thin, so that nobody takes them for lava
       c.lineCap = c.lineJoin = 'round'; for (let i = 0; i < 9; i++) { let x = T + 30 + R() * (W - 2 * T - 60), y = T + 30 + R() * (H - 2 * T - 60), a = R() * 6.28; const P = [[x, y]]; for (let j = 0; j < 7; j++) { a += (R() - .5) * 1.5; x += Math.cos(a) * (9 + R() * 9); y += Math.sin(a) * (7 + R() * 8); if (x < T + 6 || x > W - T - 6 || y < T + 8 || y > H - T - 6) break; P.push([x, y]); }
-        for (const [w, col] of [[8, 'rgba(255,80,20,.09)'], [4, 'rgba(20,4,2,.9)'], [1.8, '#c4430f'], [.8, '#ffb45a']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); P.forEach(([u, v], j) => j ? c.lineTo(u, v) : c.moveTo(u, v)); c.stroke(); } } }
+        for (const [w, col] of [[8, 'rgba(255,80,20,.09)'], [4, 'rgba(20,4,2,.9)'], [1.8, '#c4430f'], [.8, '#ffb45a']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); P.forEach(([u, v], j) => j ? c.lineTo(u, v) : c.moveTo(u, v)); c.stroke(); } if (i % 3 === 2) yield; } }
+  }
+  function* paint(c, o) {
+    const B = area(o.area), R = numbers(o.seed); yield* floor(c, B, R, o.type === 'boss' ? 1.32 : o.type === 'start' ? 1 : 0); yield; special(c, o.type); yield;
+    yield* shade(c); yield; yield* outerWalls(c, B, R); yield; yield* decor(c, o.area, B, R, o.type, o.torches); yield; yield* innerWalls(c, o.walls, B, R);
   }
   /* the whole room as one picture. o: {id, area, seed, type, walls:[{x,y}], torches:[x of the torches on the top wall]}.
-     Paint it when the player walks in (the screen is dark then), not in the middle of a fight. The last 4 rooms are kept. */
-  function room(o) {
-    let s = rooms.get(o.id); if (s) { rooms.delete(o.id); rooms.set(o.id, s); return s; }
-    const B = area(o.area), R = numbers(o.seed); s = document.createElement('canvas'); s.width = Math.round(W * K); s.height = Math.round(H * K); const c = s.getContext('2d', { alpha: false }); /* nothing shows through a room: quicker to put on the screen */ c.scale(s.width / W, s.height / H);
-    floor(c, B, R, o.type === 'boss' ? 1.32 : o.type === 'start' ? 1 : 0); special(c, o.type); shade(c); outerWalls(c, B, R); decor(c, o.area, B, R, o.type, o.torches); innerWalls(c, o.walls, B, R);
-    rooms.set(o.id, s); if (rooms.size > 4) rooms.delete(rooms.keys().next().value); return s;
+     room(o): the finished picture, always; what prepare() has not reached yet is painted now.
+     prepare(o): one small step of it, really painted; false when nothing is left to do. keep(ids): throws every other room away */
+  function begin(o) {
+    let r = rooms.get(o.id); if (r) return r; const s = spare.pop() || blank(), c = s.getContext('2d'); c.save(); c.scale(s.width / W, s.height / H);
+    r = { s, it: paint(c, o) }; rooms.set(o.id, r); return r;
   }
+  /* A new canvas of this size costs as much as a few steps, so a room that is thrown away leaves its canvas, black again, to the next one.
+     stock(n): makes them ready, up to n canvases with the rooms counted in */
+  function blank() { const s = document.createElement('canvas'); s.width = Math.round(W * K); s.height = Math.round(H * K); const c = s.getContext('2d', { alpha: false }); /* nothing shows through a room: quicker to put on the screen */ c.fillRect(0, 0, s.width, s.height); settle(s); return s; }
+  function stock(n) { while (spare.length + rooms.size < n) spare.push(blank()); }
+  function room(o) { const r = begin(o); if (r.it) { all(r.it); r.it = null; } return r.s; }
+  function prepare(o) { const r = begin(o); if (!r.it) return false; if (r.it.next().done) r.it = null; settle(r.s); return true; }
+  function keep(ids) { for (const id of rooms.keys()) if (!ids.includes(id)) { const { s } = rooms.get(id), c = s.getContext('2d'); rooms.delete(id); if (spare.length > 3) continue; for (let i = 0; i < 12; i++) c.restore(); /* a room left half painted */ c.fillRect(0, 0, s.width, s.height); spare.push(s); } }
   // the stones around the room, for screens of another shape
-  function wallPattern(ctx, n) { const t = document.createElement('canvas'); t.width = 160; t.height = 96; const c = t.getContext('2d'); c.scale(2, 2); capStones(c, 0, 0, 80, 48, area(n), numbers(5)); const p = ctx.createPattern(t, 'repeat'); try { p.setTransform(new DOMMatrix().scale(.5)); } catch (e) { return null; } return p; }
+  function wallPattern(ctx, n) { const t = document.createElement('canvas'); t.width = 160; t.height = 96; const c = t.getContext('2d'); c.scale(2, 2); all(capStones(c, 0, 0, 80, 48, area(n), numbers(5))); const p = ctx.createPattern(t, 'repeat'); try { p.setTransform(new DOMMatrix().scale(.5)); } catch (e) { return null; } return p; }
 
   /* ---------- doors ---------- */
   const KIND = { boss: ['#7d2230', '#ff4a52'], item: ['#a07a26', '#ffd35a'], shop: ['#2f7350', '#7fe6a4'], altar: ['#8a4a34', '#ffb08a'] };
@@ -267,5 +289,5 @@ const Look = (() => {
     const a = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[label]; if (a !== undefined) { c.save(); c.translate(x, y - 2.4); c.rotate(a); poly(c, [[0, -5.4], [5.2, 1.6], [1.7, 1.6], [1.7, 5.4], [-1.7, 5.4], [-1.7, 1.6], [-5.2, 1.6]], '#ffe9c8'); c.restore(); } else { c.font = font; c.textAlign = 'center'; c.fillStyle = '#ffe9c8'; c.fillText(label, x, y + 3); }
   }
   function stick(c, x, y, f, t) { oval(c, x, y, 17, 17, 'rgba(13,8,17,.55)'); c.strokeStyle = 'rgba(255,225,190,.4)'; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, 17, 0, 7); c.stroke(); oval(c, x + Math.cos(t * 1.6) * 6, y + Math.sin(t * 1.6) * 6, 8, 8, f); }
-  return { scale, numbers, area, glow, flame, flamePath, room, wallPattern, door, torch, rock, lava, hatch, stand, cloth, twinkle, plate, ember, flareIcon, key, stick, box, fill, oval, sprite, put, get k() { return K; } };
+  return { scale, numbers, area, glow, flame, flamePath, room, prepare, keep, stock, ready, wallPattern, door, torch, rock, lava, hatch, stand, cloth, twinkle, plate, ember, flareIcon, key, stick, box, fill, oval, sprite, put, get k() { return K; }, get spare() { return spare.length; }, get held() { return [...rooms].map(([id, r]) => [id, !r.it]); } };
 })();

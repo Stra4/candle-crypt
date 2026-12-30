@@ -115,7 +115,7 @@ with sync_playwright() as p:
         ev("banner={t:'Floor 1',d:'x',l:2}");ev("state='pause';ov.hidden=false");r=ev("__spy(draw)");check(f'{nm}: no "Floor" banner behind a menu',ev("banner.t") not in r['T']);g.context.close()
 
     # ---------- an achievement over a menu ----------
-    TO="""(()=>{const e=document.getElementById('toast');toastQ.length=0;toastOn=false;toast('Secret achievement','A flame for every hero · Purple flame');const an=e.getAnimations()[0];an.pause();an.currentTime=1600;const r=e.getBoundingClientRect(),B=e.parentElement.getBoundingClientRect(),v=getComputedStyle(e);
+    TO="""(()=>{const e=document.getElementById('toast');toastQ.length=0;toastOn=false;toast('Secret achievement','A flame for every hero · Purple flame');const an=e.getAnimations()[0];an.pause();an.currentTime=1600;const r=e.getBoundingClientRect(),B=ov.getBoundingClientRect(),v=getComputedStyle(e);
       const H=[...ov.querySelectorAll('h1,h2,h3')].map(h=>{const q=document.createRange();q.selectNodeContents(h);return [h.textContent,q.getBoundingClientRect()]}).filter(x=>x[1].width),hit=H.filter(([n,q])=>q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom).map(x=>x[0]);return {hit,n:H.length,seen:+v.opacity>.9&&r.height>20&&r.top>=B.top&&r.bottom<=B.bottom,top:r.top}})()"""
     for w,h,t in((800,450,False),(907,510,False),(844,390,True),(667,331,True),(390,664,True)):
         tag[0]=f'toast {w}';g,ev=open_(w,h,t);res={}

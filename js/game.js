@@ -191,7 +191,7 @@ function addLoot(r){if(planning)return;let k=pick(['coin','coin','coin','coin','
 const SLOTS=[-60,60,-180,180,-240,240,-90,90,-150,150,-210,210];
 function addPick(r,k){const i=r.slot++;r.pick.push({x:CX+SLOTS[i%12],y:CY+(i>=12?(i%2?-T:T):0),k})}
 function addChest(r,kind){const used=r.chests.map(c=>c.x);const x=[CX,CX-120,CX+120].find(v=>!used.includes(v))??CX;r.chests.push({x,y:CY,kind,open:false})}
-function genFloor(){if(!daily){makeFloor();return}genning=true;try{inDay('floor',makeFloor)}finally{genning=false}planFloor()}
+function genFloor(){if(!daily){makeFloor();firstPic();return}genning=true;try{inDay('floor',makeFloor)}finally{genning=false}planFloor();firstPic()}
 /* The daily crypt: the relics that chests, veined rocks, cleared rooms and the boss of this floor will drop are chosen now, room by
    room, and kept in r.plan. Chosen when they drop, the same relic could turn up in another room for a player who took another way. */
 function planFloor(){planning=true;
@@ -631,8 +631,28 @@ function shadow(x,y,rx){if(noShadow)return;ctx.fillStyle='rgba(0,0,0,.35)';ctx.b
 function circ(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
 let CB=BIOMES[0],brickPat=null,lookN=0,pic=null,picRoom=null,picK=0;
 /* Build 48: what a room looks like is painted by js/look.js, once, when you walk in. lookN: one number per floor for the pictures only */
-function buildBg(){CB=biome();if(SEED)dayNumbers(CB.deco);lookN=Math.floor(Math.random()*1e6);picRoom=null;brickPat=Look.wallPattern(ctx,CB.n)}
-function roomPic(){if(picRoom!==cur||picK!==Look.k){picRoom=cur;picK=Look.k;pic=Look.room({id:lookN+'|'+floorN+'|'+roomKey(cur),area:CB.n,seed:lookN+cur.x*131+cur.y*17,type:cur.type,walls:cur.rocks.filter(k=>k.wall),torches:cur.sconces.filter(q=>q.y<T).map(q=>q.x)})}return pic}
+function buildBg(){CB=biome();if(SEED)dayNumbers(CB.deco);lookN=Math.floor(Math.random()*1e6);picRoom=null;Look.keep([]);brickPat=Look.wallPattern(ctx,CB.n)}
+const roomSpec=r=>({id:lookN+'|'+floorN+'|'+roomKey(r),area:CB.n,seed:lookN+r.x*131+r.y*17,type:r.type,walls:r.rocks.filter(k=>k.wall),torches:r.sconces.filter(q=>q.y<T).map(q=>q.x)});
+function roomPic(){if(picRoom!==cur||picK!==Look.k){picRoom=cur;picK=Look.k;pic=Look.room(roomSpec(cur))}return pic}
+/* Build 50: the next rooms are painted while you play in this one, so that walking in does not stop the picture for a moment.
+   One small step after each frame: first the small pictures of this room, then the rooms behind its doors, always the one whose door is nearest now.
+   Only this room and the ones behind its doors are kept (the room you came from is one of them): at most 5.
+   A room behind a cracked wall is left out until the wall opens. Walk in too early and the rest is painted at once, as before. */
+let prepFor='',prepList=null,stocked='';
+function roomThings(r){return c=>{ // what stands in it, as the draw functions ask for it
+ for(const d in r.doors)if(!r.hid[d]){const k=doorKind(r,d);if(r.lk[d])Look.door(c,d,0,0,CB.n,k,'sealed');Look.door(c,d,0,0,CB.n,k,'open');if(r.type==='normal'||r.type==='boss')Look.door(c,d,0,0,CB.n,k,'shut')}
+ Look.glow(c,0,0,9,Look.area(CB.n).warm,1);if(r.sconces.length)Look.torch(c,0,T,true,0);for(const k of r.rocks)if(!k.wall)Look.rock(c,k.x,k.y,CB.n);for(const l of r.lava)Look.lava(c,l.x,l.y,0);
+ if(r.type==='shop')Look.stand(c,0,0);for(const o of[...r.items,...r.shop])if(o.it){Look.stand(c,0,0);Look.glow(c,0,0,36,rgbOf(o.hidden?'#9a7ad8':o.it.c),.5);if(o.hidden)Look.cloth(c,0,0);else Icons.put(c,o.it.n,0,0)}
+ if(r.type==='boss'){Look.hatch(c,0,0,false,0);Look.hatch(c,0,0,true,0);if(r.boss==='warden'||r.boss==='twin'||(r.duo&&r.duo.includes('warden'))){for(const l of['calm','mad','dazed'])Look.put(c,wardenPic(l),0,0);for(const m of[false,true])Look.put(c,wardenFist(m),0,0)}}
+ if(r.type==='shop'||r.type==='altar'){const old=ctx,q=cur;ctx=c;cur=r;try{if(r.type==='shop')drawStall();else drawAltar()}finally{ctx=old;cur=q}}}}
+function prepStep(){if(!cur||!P)return false;const f=lookN+'|'+floorN+'|'+roomKey(cur)+'|'+Look.k+'|'+Object.keys(cur.hid).length;
+ if(f!==prepFor){prepFor=f;const L=Object.keys(cur.doors).filter(d=>!cur.hid[d]),N=L.map(d=>cur.doors[d]);
+  Look.keep([cur,...N].map(r=>roomSpec(r).id));prepList=L.map((d,i)=>({at:DOORC[d],pic:roomSpec(N[i]),things:roomThings(N[i])}));prepList.unshift({at:P,things:roomThings(cur)});
+  if(stocked!==lookN+'|'+Look.k){stocked=lookN+'|'+Look.k;Look.stock(5);return true}} // the first frame of a floor: the screen is still dark
+ while(prepList.length){let j=null,m=1e9;for(const q of prepList){const f=Math.hypot(q.at.x-P.x,q.at.y-P.y);if(f<m){m=f;j=q}}if(j.pic&&Look.prepare(j.pic))return true;j.pic=null;if(Look.ready(j.things))return true;prepList.splice(prepList.indexOf(j),1)}
+ return false}
+// the first room of a floor: painted whole while the screen is dark
+function firstPic(){roomPic();const t=roomThings(cur);while(Look.ready(t));}
 /* The daily crypt of a date must stay the one the earlier builds made. buildBg() used to take numbers from the day's stream for its roots,
    crystals and cracks, before the floor was planned: the same numbers are still taken here, and nothing is painted with them. */
 function dayNumbers(d){const steps=()=>{for(let j=0;j<ri(3,6);j++){rnd(0,1);rnd(0,1)}};
@@ -656,9 +676,9 @@ function drawSpike0(k){const x=k.x,y=k.y,st=spikeState(k),Z=SPK[CB.deco]||SPK.nu
    else{ctx.fillStyle=Z.hi;ctx.beginPath();ctx.moveTo(sx-1,sy+2);ctx.lineTo(sx+lean,sy+3-hh);ctx.lineTo(sx+1.5,sy+2);ctx.closePath();ctx.fill()}}})}
 function drawLava(l){Look.lava(ctx,l.x,l.y,now)}
 function padlock(x,y,c){ctx.strokeStyle=c;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y-4,5,Math.PI,0);ctx.stroke();ctx.fillStyle=c;rr(x-8,y-4,16,13,3);ctx.fill();circ(x,y+1,2,'#2a1a10');ctx.fillStyle='#2a1a10';ctx.fillRect(x-1,y+1,2,5)}
+const doorKind=(r,d)=>{const k=t=>t==='boss'||t==='item'||t==='shop'||t==='altar'?t:null;return k(r.doors[d].type)||k(r.type)}; // the frame shows what is behind the door, from both sides
 function drawDoor(d,nb,locked){const C=DOORC[d];if(cur.hid[d]){drawCrack(C,'rgba(0,0,0,.65)',2);return}
- const lk=cur.lk[d],k=t=>t==='boss'||t==='item'||t==='shop'||t==='altar'?t:null; // the frame shows what is behind the door, from both sides
- Look.door(ctx,d,C.x,C.y,CB.n,k(nb.type)||k(cur.type),lk?'sealed':locked?'shut':'open');if(lk)waxSeal(C.x,C.y,lk)}
+ const lk=cur.lk[d];Look.door(ctx,d,C.x,C.y,CB.n,doorKind(cur,d),lk?'sealed':locked?'shut':'open');if(lk)waxSeal(C.x,C.y,lk)}
 function drawRock(k){Look.rock(ctx,k.x,k.y,CB.n);if(k.m){for(const [a,b] of [[16,18],[28,24],[22,30],[32,16]])circ(k.x+a,k.y+b,1.8,'#ffcc33');ctx.strokeStyle='rgba(255,200,60,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(k.x+14,k.y+20);ctx.lineTo(k.x+24,k.y+26);ctx.lineTo(k.x+33,k.y+18);ctx.stroke()}}
 function hp(x,y,s){ctx.beginPath();ctx.moveTo(x,y+s/4);ctx.bezierCurveTo(x,y,x-s/2,y,x-s/2,y+s/4);ctx.bezierCurveTo(x-s/2,y+s/2,x,y+s*0.65,x,y+s*0.9);ctx.bezierCurveTo(x,y+s*0.65,x+s/2,y+s/2,x+s/2,y+s/4);ctx.bezierCurveTo(x+s/2,y,x,y,x,y+s/4)}
 function heart(x,y,s,f){hp(x,y,s);ctx.fillStyle='#3b1c26';ctx.fill();ctx.strokeStyle='#120810';ctx.lineWidth=2;ctx.stroke();
@@ -1006,7 +1026,7 @@ function loadRun(){const d=daily?Save.getDailyRun():Save.getRun();if(!d)return f
   cur=rooms.get(d.cur);if(!cur)throw 0;quiet=false;P=Object.assign(newPlayer(CHARS[ci]),d.P);
   buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;hitStop=0;
   if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
-  return true}catch(e){if(daily)Save.clearDailyRun();else Save.clearRun();return false}}
+  firstPic();return true}catch(e){if(daily)Save.clearDailyRun();else Save.clearRun();return false}}
 /* numbers for a portal's statistics (Ads.track: goes nowhere on itch, GitHub and CrazyGames).
    The minutes of a run are sent once: a run that can still be rekindled has not ended until the player leaves the defeat screen */
 let endMin=null;function sendEnd(){if(endMin===null)return;const m=endMin;endMin=null;Ads.track('run_minutes',m)}
@@ -1031,7 +1051,7 @@ const foeName=e=>!e?'':e.type==='boss'?(cur.boss==='twin'?'One of the Twin Warde
 const fellTo=()=>{const n=foeName(endBy);return n?`${n} snuffed you out in ${CB.n}.`:`${CHARS[ci].n} fell in ${CB.n}.`};
 // the words on the left (or below) and an empty place where the picture has its candle
 const endScreen=(kind,html)=>{show(`${SCHTML}<div class="L">${html}</div><div class="slot"></div>`);ov.classList.add('scn',kind);setScene(kind)};
-function win(){floorDone();Ach.add('wins');Ach.addTo('winsBy',CHARS[ci].id);Ach.unlock('last_light');if(runT<900)Ach.unlock('speed_burn');if(CHARS[ci].id==='match')Ach.unlock('struck_match');if(P.revived)Ach.unlock('second_wind');
+function win(){floorDone();Ach.add('wins');Ach.addTo('winsBy',CHARS[ci].id);Ach.unlock('last_light');if(runT<Ach.SPEED_BURN)Ach.unlock('speed_burn');if(CHARS[ci].id==='match')Ach.unlock('struck_match');if(P.revived)Ach.unlock('second_wind');
  if(daily){RS.d.f++;RS.d.w=1;dailyOver();return}
  state='won';Save.clearRun();const wins=(Save.get('wins')||0)+1;Save.set('wins',wins);let bt=Save.get('bestTime')||0;if(!bt||runT<bt){bt=runT;Save.set('bestTime',bt)}Ads.happytime();Ads.track('run_won');endMin=runMin();sendEnd();
  endScreen('won',`<h2>The core burns again</h2><p class="sub">${CHARS[ci].n} rekindled the heart of the world. The sun will rise once more.</p>${runNumbers()}${relicRow()}${endNotes()}<p class="note">Wins: ${wins} · Best time: ${clock(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button>${dailyBtn()}<button class="btn" data-a="title">Change character</button></div>`)}
@@ -1072,9 +1092,30 @@ const ACHS=back=>{const L=Ach.list();
  const G=Ach.CATS.map(c=>{const it=L.filter(a=>a.cat===c);return it.length?`<h3>${c}</h3>`+it.map(a=>`<div class="ach${a.got?' got':''}"><b>${a.hidden?'???':a.n}</b><span>${a.hidden?'A secret achievement':a.d}${a.prog&&!a.got&&!a.hidden?' · '+a.prog:''}</span>${a.reward&&!a.hidden?`<em>${a.reward}</em>`:''}</div>`).join(''):''}).join('');
  return `<h2>Achievements</h2><p class="keys" style="display:block">${Ach.count()} of ${Ach.total}</p><div class="achl"><h3>Heroes</h3>${H}${G}</div><div class="row"><button class="btn main" data-a="${back}">Back</button></div>`};
 // a small note in the corner when an achievement is earned; play goes on
+/* Build 50: every note plays exactly once. One animation for every screen (css/style.css), so a menu that opens or closes only moves it.
+   During play it hangs from the top. Over a menu placeToast() finds a place where it covers no word, button or picture of a relic;
+   if there is none, not even on one small line (.sm), the note waits, hidden and stopped, until there is. */
 const toastEl=document.getElementById('toast'),toastQ=[];let toastOn=false;
 function toast(t,b){toastQ.push([t,b]);if(!toastOn)nextToast()}
-function nextToast(){const q=toastQ.shift();if(!q||!toastEl){toastOn=false;return}toastOn=true;toastEl.innerHTML=`<small>${q[0]}</small><b>${q[1]}</b>`;toastEl.classList.remove('show');void toastEl.offsetWidth;toastEl.classList.add('show');snd(1180,0.18,'triangle',0.04);setTimeout(()=>snd(1570,0.25,'triangle',0.04),110);setTimeout(nextToast,3300)}
+function nextToast(){const q=toastQ.shift();if(!q||!toastEl){toastOn=false;return}toastOn=true;toastEl.innerHTML=`<small>${q[0]}</small><b>${q[1]}</b>`;toastEl.classList.remove('show');void toastEl.offsetWidth;toastEl.classList.add('show');placeToast();
+ snd(1180,0.18,'triangle',0.04);setTimeout(()=>snd(1570,0.25,'triangle',0.04),110)}
+if(toastEl)toastEl.addEventListener('animationend',()=>{toastEl.classList.remove('show','wait');nextToast()});
+function toastWalls(){const L=[],add=r=>{if(r.width>0&&r.height>0)L.push(r)},see=e=>{const c=getComputedStyle(e);return c.visibility!=='hidden'&&c.display!=='none'};
+ const w=document.createTreeWalker(ov,NodeFilter.SHOW_TEXT),g=document.createRange();while(w.nextNode()){const n=w.currentNode;if(n.data.trim()&&see(n.parentElement)){g.selectNodeContents(n);for(const r of g.getClientRects())add(r)}}
+ for(const e of[...ov.querySelectorAll('button,a,textarea,input,img,.card,.newh,.way,.wicks span,.tip'),...document.querySelectorAll('.top .btn,.fsbar .btn')])if(see(e))add(e.getBoundingClientRect());return L}
+function placeToast(){if(!toastOn)return;const s=toastEl.style;toastEl.classList.remove('sm');if(ov.hidden){s.cssText='';toastBanner();return}
+ s.position=getComputedStyle(ov).position==='fixed'?'fixed':'absolute';const L=toastWalls();if(fitToast(L))return;toastEl.classList.add('sm');fitToast(L)} // no room for it: once more on a single small line
+// during play: on a small screen it would lie on "Floor 2" and the other banners of the room, so it waits until they have gone
+function toastBanner(){toastEl.classList.toggle('wait',!!banner&&banner.l>0&&toastEl.offsetTop+toastEl.offsetHeight>OY+(T+8)*S)}
+function fitToast(L){const s=toastEl.style,w=toastEl.offsetWidth,h=toastEl.offsetHeight,o=ov.getBoundingClientRect(),G=toastEl.classList.contains('sm')?2:5;
+ const free=(x,y)=>!L.some(r=>x-G<r.right&&x+w+G>r.left&&y-G<r.bottom&&y+h+G>r.top);
+ const x0=o.left+8,x1=Math.min(o.right,innerWidth)-w-8,y0=Math.max(o.top,0)+(G>2?8:3),y1=Math.min(o.bottom,innerHeight)-h-(G>2?8:3),mid=(x0+x1)/2,far=x1;let at=null;
+ // over the big picture (on the right, or on top when upright), or low in the middle; then the nearest free place
+ const up=ov.classList.contains('pt'),want=scn?(up?[mid,y0]:[lim(o.left+o.width*.73-w/2,x0,x1),y1]):[mid,y1];
+ if(x1>=x0&&y1>=y0){let bd=1e9;const X=[want[0],mid,x0,far],Y=[want[1],y0,y1];for(let x=x0;x<=x1;x+=16)X.push(x);for(let y=y0;y<=y1;y+=8)Y.push(y);for(const y of Y)for(const x of X){const d=Math.hypot(x-want[0],y-want[1]);if(d<bd&&free(x,y)){bd=d;at=[x,y]}}}
+ toastEl.classList.toggle('wait',!at);if(!at)return false;const q=s.position==='fixed'?{left:0,top:0}:toastEl.offsetParent.getBoundingClientRect(),b=s.position==='fixed'?[0,0]:[toastEl.offsetParent.clientLeft,toastEl.offsetParent.clientTop];
+ s.left=at[0]+w/2-q.left-b[0]+'px';s.top=at[1]-q.top-b[1]+'px';return true}
+if(toastEl){new MutationObserver(placeToast).observe(ov,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']});ov.addEventListener('scroll',placeToast,true);addEventListener('resize',placeToast)}
 Ach.onUnlock=d=>{if(RS&&RS.ach)RS.ach.got.push(d.n);toast(d.hidden?'Secret achievement':'Achievement',d.n+(d.flame?' · '+Ach.flame(d.flame).n+' flame':''))};
 const CREDITS=back=>`<h2>Credits</h2><p><b>Candle Crypt</b> by <b>${STUDIO}</b></p><p>© ${YEAR} ${STUDIO}. All rights reserved.</p>
 <p style="font-size:13px;color:var(--dim)">Graphics are drawn in code and sounds are generated in code. Fonts: Alegreya SC and Alegreya Sans by The Alegreya Project Authors, SIL Open Font License 1.1.</p>
@@ -1104,7 +1145,9 @@ function scLoad(){const t=document.getElementById('scp');if(!t)return;const v=t.
 function scAction(a,b){if(a==='sc-export')scExport();else if(a==='sc-copy')scCopy(b);else if(a==='sc-home')show(SC_HOME());else if(a==='sc-paste')scPaste();
  else if(a==='sc-itch'){scFrom='title';scPaste()}else if(a==='sc-pback'){if(scFrom==='title')showTitle();else show(SC_HOME())}else if(a==='sc-load')scLoad();
  else if(a==='sc-no')scPaste(false,scText);else if(a==='sc-yes'){if(scRec&&Save.importData(scRec)){scRec=null;location.reload()}else scPaste(true,scText)}}
-function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>${daily?`Daily Flame · floor ${floorN} · ${pts(Daily.score(RS.d))} points${dayOver()?'<br>A new day has begun: this run ends if you leave it':' · progress saved'}`:`Floor ${floorN} · progress saved`}</p>${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">${daily&&dayOver()?'End run':'Save &amp; quit'}</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
+/* Build 50: the time of the run, only here; it stands still in the pause. The line under it: while Speed Burn can still be won */
+const runTime=()=>`<b class="rt">Time ${clock(runT)}</b>`,speedNote=()=>!Ach.has('speed_burn')&&runT<Ach.SPEED_BURN?`<p class="sb">Speed Burn: finish in under ${clock(Ach.SPEED_BURN)}</p>`:'';
+function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>${daily?`Daily Flame · floor ${floorN} · ${runTime()} · ${pts(Daily.score(RS.d))} points${dayOver()?'<br>A new day has begun: this run ends if you leave it':' · progress saved'}`:`Floor ${floorN} · ${runTime()} · progress saved`}</p>${speedNote()}${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">${daily&&dayOver()?'End run':'Save &amp; quit'}</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
  else if(state==='pause'){playerBack();state='play';ov.hidden=true}}
 /* Build 47: the player left (another tab or window, a click outside the frame, a locked phone): pause, and no sound in any screen.
    Back again: sound at once, or on the first press if the browser says nothing; the game itself waits for Resume.
@@ -1331,7 +1374,7 @@ function loop(t){quality(t-last);const dt=Math.min(0.033,Math.max(0,(t-last)/100
  const playing=state==='play'&&!adActive;if(playing!==wasPlaying){wasPlaying=playing;if(playing)Ads.gameplayStart();else Ads.gameplayStop()}
  const aimOn=Input.mouse.on&&state==='play'&&!adActive;if(aimOn!==aimCls){aimCls=aimOn;document.body.classList.toggle('mouseaim',aimOn)}
  if(Input.padSeen&&!padCls){padCls=true;document.body.classList.add('haspad')}
- if(scn&&!ov.hidden)sceneTick();else draw(); // the big picture covers the whole room: no need to paint both
+ if(scn&&!ov.hidden)sceneTick();else{draw();if(state==='play'&&!adActive)prepStep()}if(toastOn&&ov.hidden)toastBanner(); // the big picture covers the whole room: no need to paint both
  if(state==='title')dailyTick();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }

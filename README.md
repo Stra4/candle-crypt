@@ -16,7 +16,7 @@ js/ads.js       Ads        the only file that talks to an ad platform
 js/input.js     Input      keyboard + mouse + gamepad + touch (two virtual joysticks), as move()/aim() + actions
 js/daily.js     Daily      the Daily Flame: the day (UTC), its hero and first relic, seeded random numbers, points, days played
 js/achievements.js Ach     achievements, hero unlocks and flame colours (saved through Save)
-js/look.js      Look       paints the rooms, doors, rocks, lava, torches, plates and key hints; keeps what does not move as ready pictures
+js/look.js      Look       paints the rooms, doors, rocks, lava, torches, plates and key hints; keeps what does not move as ready pictures; paints the next rooms in small steps (prepStep() in js/game.js)
 js/icons.js     Icons      one picture for every relic and curse, by name
 js/scene.js     Scene      the big picture behind the title, the defeat, the victory and the Daily results; only paints, like Look
 js/game.js                 the game itself; uses only the objects above
