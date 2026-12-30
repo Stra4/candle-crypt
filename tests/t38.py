@@ -140,6 +140,7 @@ with sync_playwright() as p:
     ev("togglePause()");pg.wait_for_timeout(150);pg.click('#ov [data-a=quit]');pg.wait_for_timeout(200)
     quiet('after a second Save & quit',ev(QUIET),cont=True)
     pg.click('#ov [data-a=start]');pg.wait_for_timeout(200)
+    if pg.locator('#ov [data-a=startover]').count():pg.click('#ov [data-a=startover]');pg.wait_for_timeout(200)   # build 51: from floor 2 on it asks first
     s=ev("({st:state,f:floorN,t:cur.type})")
     check('New run still starts normally from the title',s['st']=='play' and s['f']==1 and s['t']=='start',str(s))
     check('save key unchanged',ev("Object.keys(localStorage).includes('candlecrypt.save.v1')"))

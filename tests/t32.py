@@ -43,7 +43,7 @@ with sync_playwright() as p:
     # pause menu with the pad
     pg.wait_for_timeout(1100);tap(9);pg.wait_for_timeout(150);check('Start pauses',ev('state')=='pause')
     check('Resume marked on open',pg.evaluate("document.querySelector('#ov .padfocus')?.dataset.a")=='resume')
-    for i in range(6):tap(13,60)
+    for i in range(7 if pg.locator('#ov [data-a=fs]').is_visible() else 6):tap(13,60)   # build 51: a Full screen button among them
     f=pg.evaluate("document.querySelector('#ov .padfocus')?.dataset.a");check('D-pad reaches Credits',f=='credits',str(f))
     tap(0);pg.wait_for_timeout(150);check('A opens Credits',pg.locator('#ov h2').inner_text().lower()=='credits')
     tap(1);pg.wait_for_timeout(150);check('B back to pause','Paused' in pg.locator('#ov').inner_text())

@@ -34,7 +34,7 @@ const Look = (() => {
   /* ahead of time: fn draws on the one pixel, only so that the small pictures it uses get made. One new picture per call; true: call again */
   let ahead = false, fresh = null; const none = { c: tiny, w: 1, h: 1, x: 0, y: 0 };
   function ready(fn) { ahead = true; fresh = null; try { fn(tc); } finally { ahead = false; tiny.width = 1; } if (fresh) settle(fresh); return !!fresh; }
-  function sprite(key, w, h, paint) { let s = kept.get(key); if (!s) { if (ahead && fresh) return none; const c = document.createElement('canvas'); c.width = Math.ceil(w * K); c.height = Math.ceil(h * K); const g = c.getContext('2d'); g.scale(K, K); g.translate(w / 2, h / 2); paint(g); s = { c, w: c.width / K, h: c.height / K, x: w / 2, y: h / 2 }; kept.set(key, s); if (ahead) fresh = c; } return s; }
+  function sprite(key, w, h, paint) { let s = kept.get(key); if (!s) { if (ahead && fresh) return none; const c = document.createElement('canvas'); c.width = Math.ceil(w * K); c.height = Math.ceil(h * K); const g = c.getContext('2d'); g.scale(K, K); g.translate(w / 2, h / 2); const was = ahead; ahead = false; try { paint(g); } finally { ahead = was; } s = { c, w: c.width / K, h: c.height / K, x: w / 2, y: h / 2 }; kept.set(key, s); if (ahead) fresh = c; } return s; }
   const put = (c, s, x, y, k = 1) => c.drawImage(s.c, x - s.x * k, y - s.y * k, s.w * k, s.h * k);
   // a round light. rgb: '255,160,60'
   function glow(c, x, y, r, rgb, a) {

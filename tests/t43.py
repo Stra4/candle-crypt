@@ -85,7 +85,8 @@ with sync_playwright() as p:
         pg,F,ev=open_(ua,w,h,False,init,touch)
         check(f'{name}: both buttons, old texts',F.locator('[data-a=fsplay]').is_visible() and F.evaluate("document.getElementById('fsb').hidden")==False and 'nofs' not in F.evaluate("document.body.className") and F.locator('#fsx2').text_content()=='Exit full screen' and F.locator('.rot p').text_content()=='Full screen plays in landscape for a bigger view.')
         F.locator('[data-a=start]').click();pg.wait_for_timeout(200);check(f'{name}: Play does not ask for full screen',ev("document.body.classList.contains('fs')")==False and ev('state')=='play' and ev("document.documentElement.style.getPropertyValue('--vvh')")=='')
-        ev("togglePause();showTitle()");F.locator('[data-a=fsplay]').click();pg.wait_for_timeout(400)
+        ev("togglePause();showTitle()");check(f'{name}: with Continue there, no Play full screen',F.locator('[data-a=continue]').is_visible() and F.locator('[data-a=fsplay]').count()==0)
+        ev("Save.clearRun();showTitle()");F.locator('[data-a=fsplay]').click();pg.wait_for_timeout(400)
         want="window.__wk===1" if init==WEBKIT else "!!document.fullscreenElement" if not init else "true"
         check(f'{name}: Play full screen works as before',ev(want) and ev("document.body.classList.contains('fs')"))
         if name=='Android portrait':

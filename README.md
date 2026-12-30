@@ -18,6 +18,7 @@ js/daily.js     Daily      the Daily Flame: the day (UTC), its hero and first re
 js/achievements.js Ach     achievements, hero unlocks and flame colours (saved through Save)
 js/look.js      Look       paints the rooms, doors, rocks, lava, torches, plates and key hints; keeps what does not move as ready pictures; paints the next rooms in small steps (prepStep() in js/game.js)
 js/icons.js     Icons      one picture for every relic and curse, by name
+js/bosses.js    Bosses     the look of six bosses (the Warden is in js/game.js), their eyes and how far they paint; only paints, like Look
 js/scene.js     Scene      the big picture behind the title, the defeat, the victory and the Daily results; only paints, like Look
 js/game.js                 the game itself; uses only the objects above
 tests/                     automated Playwright tests, run with python3 tests/run_all.py (not part of the game)
@@ -84,7 +85,9 @@ allow full screen, the Full screen button is hidden and "Play full screen" simpl
 On itch.io the title also offers "Played the test version? Paste your save code".
 On touch screens in landscape the game always uses the full-screen layout ("game view", `body.gv`), with or without
 full screen, in a frame or not: sticks at the bottom corners at the same height, the flare button just above the
-right stick, and small Pause (and, in full screen, Exit) buttons on the left wall under the wax bar.
+right stick, and small Pause and Exit buttons on the left wall under the wax bar. Out of full screen a small Full screen
+button stands in the place of Exit, Resume goes back to full screen (not after Exit), and the pause has a Full screen
+button on computers too (`CANFS` in `js/game.js`; never on CrazyGames, not on iPhone).
 Portrait and desktop keep the page layout.
 Touch devices where a page cannot go full screen (iPhone; asked of the browser, `NOFS` in `js/game.js`, `body.nofs`) show no
 full screen buttons: "Play" fills the visible part of the browser, follows its bars and stays clear of the notch. Turned
