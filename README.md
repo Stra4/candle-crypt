@@ -9,13 +9,16 @@ A small roguelike for the browser. Plain HTML, CSS and JavaScript: no libraries,
 ```
 index.html                 page markup, loads the files below in order
 css/style.css              all styles (bundled font, no Google Fonts call)
-fonts/                     Alegreya SC 700 (SIL Open Font License, see OFL-Alegreya-SC.txt)
+fonts/                     Alegreya SC 700 and Alegreya Sans 500/700 (SIL Open Font License, see OFL-Alegreya-SC.txt and OFL-Alegreya-Sans.txt)
 js/storage.js   Save       progress + settings in ONE localStorage record: "candlecrypt.save.v1"; save codes (export/import)
 js/audio.js     Sound      synthesized sound effects; player mute + forced silence during ads
 js/ads.js       Ads        the only file that talks to an ad platform
 js/input.js     Input      keyboard + mouse + gamepad + touch (two virtual joysticks), as move()/aim() + actions
 js/daily.js     Daily      the Daily Flame: the day (UTC), its hero and first relic, seeded random numbers, points, days played
 js/achievements.js Ach     achievements, hero unlocks and flame colours (saved through Save)
+js/look.js      Look       paints the rooms, doors, rocks, lava, torches, plates and key hints; keeps what does not move as ready pictures; paints the next rooms in small steps (prepStep() in js/game.js)
+js/icons.js     Icons      one picture for every relic and curse, by name
+js/scene.js     Scene      the big picture behind the title, the defeat, the victory and the Daily results; only paints, like Look
 js/game.js                 the game itself; uses only the objects above
 tests/                     automated Playwright tests, run with python3 tests/run_all.py (not part of the game)
 tools/make_itch_zip.py     builds dist/candle-crypt-itch-bNN.zip for itch.io (dist/ is not in git)
@@ -26,7 +29,11 @@ js/y8.js                   Y8 only: its SDK, ads and statistics, and the App ID 
 ```
 
 Everything in the game (graphics, sounds, names, story) is original: graphics are drawn in code,
-sounds are generated in code, and the only third-party asset is the OFL-licensed font.
+sounds are generated in code, and the only third-party assets are the two OFL-licensed fonts.
+
+`Look` and `Icons` only paint: they decide nothing in the game and never take a random number from it (`Look` has its own, from
+the seed of the room). Since they paint the background now, `dayNumbers()` in `js/game.js` still takes the numbers the old
+pictures took from the day, so the crypt of a date stays the same. A new relic or curse needs a picture in `js/icons.js`.
 
 ## Daily Flame
 One crypt a day, the same for everyone, worked out from the date with no server. In a daily run, making a floor or a room uses

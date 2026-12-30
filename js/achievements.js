@@ -13,6 +13,7 @@
 (function () {
   'use strict';
   var CATS = ['Progress', 'Bosses', 'Light and dark', 'Exploration', 'Skill', 'More', 'Secret'];
+  var SPEED_BURN = 900; // seconds: the only place that says how fast Speed Burn is. The win, the pause and the text below read it
   var DEFS = [
     { id: 'first_flicker', n: 'First Flicker', d: 'Finish floor 1', cat: 'Progress' },
     { id: 'deeper_still', n: 'Deeper Still', d: 'Reach the Caverns', cat: 'Progress' },
@@ -32,7 +33,7 @@
     { id: 'big_spender', n: 'Big Spender', d: 'Spend 100 embers in shops', cat: 'Exploration', stat: 'spent', goal: 100 },
     { id: 'untouched', n: 'Untouched', d: 'Get through a whole floor without losing wax', cat: 'Skill' },
     { id: 'pyromaniac', n: 'Pyromaniac', d: 'Destroy 5 enemies with one flare', cat: 'Skill', flame: 'red' },
-    { id: 'speed_burn', n: 'Speed Burn', d: 'Finish the game in under 15 minutes', cat: 'Skill', flame: 'gold' },
+    { id: 'speed_burn', n: 'Speed Burn', d: 'Finish the game in under ' + SPEED_BURN / 60 + ' minutes', cat: 'Skill', flame: 'gold' },
     { id: 'struck_match', n: 'Struck a Match', d: 'Finish the game as Match', cat: 'Skill', flame: 'green' },
     { id: 'collector', n: 'Collector', d: 'Find 20 different relics', cat: 'More', set: 'relics', goal: 20 },
     { id: 'second_wind', n: 'Second Wind', d: 'Finish the game after a Rekindle', cat: 'More' },
@@ -149,6 +150,7 @@
     heroOpen: heroOpen, heroLock: heroLock, newHeroes: newHeroes,
     flames: flames, flame: flame, flameFrom: flameFrom,
     list: list, count: count, total: DEFS.length, summary: summary,
+    SPEED_BURN: SPEED_BURN,
     onUnlock: null
   };
   window.Ach = Ach;
