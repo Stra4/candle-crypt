@@ -125,17 +125,17 @@ const Bosses = (() => {
     const f = mad ? 1.08 + .08 * S(t * 36) : .84 + .18 * S(t * 5);
     for (const s of LR) { c.save(); c.scale(s * f, 1); pic('wing' + (mad ? 1 : 0), 0, -74, 111, 62, () => {
       const edge = (p, w) => { line(p, '#ff7a2a', w); line(p, '#ffd86a', w * .39); };
-      stone(HIND, '#382c3a'); edge(HIND.slice(2, 8), 3); curve([10, 10], [34, 18], [48, 34], '#1c1420', 2);
-      stone(WING, '#4b3c4a'); poly([[4, -10], [22, -40], [50, -60], [60, -38], [30, -16]], '#6a5663'); edge(WING.slice(3, 11), 3.4); for (const [x, y] of [[88, -58], [95, -38], [88, -16], [62, 0]]) glow(x, y, 14, '255,120,40', .7);
+      stone(HIND, '#8f8694'); edge(HIND.slice(2, 8), 3); curve([10, 10], [34, 18], [48, 34], '#1c1420', 2);
+      stone(WING, '#978d9b'); poly([[4, -10], [22, -40], [50, -60], [60, -38], [30, -16]], '#a498a6'); edge(WING.slice(3, 11), 3.4); for (const [x, y] of [[88, -58], [95, -38], [88, -16], [62, 0]]) glow(x, y, 14, '255,120,40', .7);
       curve([10, -10], [44, -30], [76, -44], '#241a28', 2); curve([10, -6], [44, -18], [76, -26], '#241a28', 2); oval(50, -32, 10.5, 10, '#1a101c'); glow(50, -32, 16, '255,100,40', .6); oval(50, -32, 5, 6, mad ? '#ffd86a' : '#ff8a3a');
     }); c.restore(); }
     pic('queen' + (mad ? 1 : 0), -42, -70, 42, 50, () => {
-      shape(() => { c.moveTo(-9, 2); c.quadraticCurveTo(-12, 24, 0, 46); c.quadraticCurveTo(12, 24, 9, 2); }, lin(0, 0, 0, 46, '#5a4656', '#221826'), 4.6); for (const y of [18, 26, 34]) { const d = 8 - (y - 18) * .2; curve([-d, y], [0, y + 4], [d, y], '#ff7a2a', 1.5); }
-      for (let i = 0; i < 9; i++) { const a = PI * (.04 + i * .115); oval(C(a) * 14, -6 + S(a) * 9, 6, 7, i % 2 ? '#5e4c5c' : '#4a3a49', 2.6); }
+      shape(() => { c.moveTo(-9, 2); c.quadraticCurveTo(-12, 24, 0, 46); c.quadraticCurveTo(12, 24, 9, 2); }, lin(0, 0, 0, 46, '#9d91a0', '#867e8c'), 4.6); for (const y of [18, 26, 34]) { const d = 8 - (y - 18) * .2; curve([-d, y], [0, y + 4], [d, y], '#ff7a2a', 1.5); }
+      for (let i = 0; i < 9; i++) { const a = PI * (.04 + i * .115); oval(C(a) * 14, -6 + S(a) * 9, 6, 7, i % 2 ? '#9f94a3' : '#978c9b', 2.6); }
       // a pale mark like a skull on her back
       shape(() => { c.moveTo(-9, -6); c.quadraticCurveTo(-10, -17, 0, -17); c.quadraticCurveTo(10, -17, 9, -6); c.quadraticCurveTo(8, 0, 4, 1); c.lineTo(3.4, 5); c.lineTo(-3.4, 5); c.lineTo(-4, 1); c.quadraticCurveTo(-8, 0, -9, -6); }, '#e9dabb', 2.6); for (const s of LR) oval(s * 4, -7, 2.4, 3, '#241420');
-      oval(0, -26, 10, 9, '#3a2c39', 4.4); for (const s of LR) { glow(s * 4.8, -27, 9, '255,120,40', .8); oval(s * 4.8, -27, 2.8, 3.6, mad ? '#fff0b0' : '#ff9a3a'); }
-      for (const s of LR) { const p = [[s * 4, -30], [s * 14, -52], [s * 30, -60]]; curve(...p, K, 5.6); curve(...p, '#6a5663', 2.6); for (let i = 2; i < 8; i++) { const q = i / 8, x = s * ((1 - q) ** 2 * 4 + 2 * q * (1 - q) * 14 + q * q * 30), y = -((1 - q) ** 2 * 30 + 2 * q * (1 - q) * 52 + q * q * 60); line([[x, y], [x + s * 2, y - 6]], '#6a5663', 1.6); line([[x, y], [x + s * 5, y + 3]], '#6a5663', 1.6); } }
+      oval(0, -26, 10, 9, '#908694', 4.4); for (const s of LR) { glow(s * 4.8, -27, 9, '255,120,40', .8); oval(s * 4.8, -27, 2.8, 3.6, mad ? '#fff0b0' : '#ff9a3a'); }
+      for (const s of LR) { const p = [[s * 4, -30], [s * 14, -52], [s * 30, -60]]; curve(...p, K, 5.6); curve(...p, '#a498a6', 2.6); for (let i = 2; i < 8; i++) { const q = i / 8, x = s * ((1 - q) ** 2 * 4 + 2 * q * (1 - q) * 14 + q * q * 30), y = -((1 - q) ** 2 * 30 + 2 * q * (1 - q) * 52 + q * q * 60); line([[x, y], [x + s * 2, y - 6]], '#a498a6', 1.6); line([[x, y], [x + s * 5, y + 3]], '#a498a6', 1.6); } }
     });
     if (!flat) for (let i = 0; i < 6; i++) { const q = turn(t * .6 + i / 6); oval(S(i * 2.2 + t) * 60, 40 - q * 70, 1.8 * (1 - q) + .6, 1.8 * (1 - q) + .6, '#ffa040'); }
   }
