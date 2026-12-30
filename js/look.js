@@ -164,7 +164,7 @@ const Look = (() => {
   }
   function decor(c, n, B, R, type, taken) {
     const clear = x => !taken.some(s => Math.abs(s - x) < 34), spots = [226, 276, 444, 494].filter(clear), quiet = type === 'shop' || type === 'altar'; // nothing behind the readings in the two top corners
-    if (type === 'shop') { for (const [x, s] of [[222, .92], [256, .74], [500, .92]]) if (clear(x)) crate(c, x, T - 7, s); if (clear(464)) pot(c, 464, T - 3, .9, '#7a5a68'); }
+    if (type === 'shop') { if (clear(500)) crate(c, 500, T - 7, .92); /* none on the left: the stall stands there */ if (clear(464)) pot(c, 464, T - 3, .9, '#7a5a68'); }
     if (n === 'The Crypt') {
       if (type !== 'shop') for (const x of spots) { const q = R(), k = Math.floor(R() * 3); if (q < .5) niche(c, x, B, k); else if (q < .74) banner(c, x); }
       web(c, T + 1, T + 1, 1, 1); if (R() < .7) web(c, W - T - 1, T + 1, -1, 1); if (R() < .4) web(c, T + 1, H - T - 1, .8, -.8);

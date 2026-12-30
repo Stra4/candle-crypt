@@ -36,17 +36,16 @@ RUN="""(()=>{const s=document.querySelector('#ov [data-a=start]');s.click()})()"
 # everything the player needs on the title is inside the window, nothing covers Play, nothing is cut off
 FIT="""(()=>{const vis=e=>e&&e.offsetParent!==null||e&&getComputedStyle(e).position==='fixed',ov=document.getElementById('ov'),box=document.querySelector('.inapp');
  const top=e=>{const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,h=document.elementFromPoint(x,y);return r.x>=-.5&&r.y>=-.5&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5&&!!h&&(e===h||e.contains(h))};
- // portrait: the game window is small and scrolls inside itself when there is a run to continue (as before build 42);
- // the box sits outside it, so it can cover none of it
+ // build 49: upright the title fills the screen under the header and the box stands inside it, over the hall: it covers no hero, no word and no button
  const port=innerHeight>innerWidth,g=document.querySelector('.screen').getBoundingClientRect(),cont=!!ov.querySelector('.cont');
- const L=port?(cont?['[data-a=continue]']:['[data-a=start]','[data-a=fsplay]']):['[data-a=start]','[data-a=fsplay]','[data-a=continue]','[data-a=achs]'];
- const out=[];if(port&&box.getBoundingClientRect().y<g.bottom)out.push('covers the game window');
+ const L=['[data-a=start]','[data-a=fsplay]','[data-a=continue]','[data-a=achs]'];
+ const out=[];if(port){const q=box.getBoundingClientRect();if(q.y<g.y||q.bottom>g.bottom)out.push('box outside the title')}
  for(const s of [...L,'[data-a=ia-open]','[data-a=ia-copy]','[data-a=ia-off]']){const e=ov.querySelector(s);if(e&&!top(e))out.push(s)}
  const b=box.getBoundingClientRect();if(b.x<0||b.y<0||b.right>innerWidth||b.bottom>innerHeight)out.push('box');
  // Pause, the flare button or anything else must not lie over the box
  for(let i=1;i<20;i++)for(let j=1;j<6;j++){const h=document.elementFromPoint(b.x+b.width*i/20,b.y+b.height*j/6);if(!h||!box.contains(h)){out.push('something lies over the box');i=20;break}}
- for(const e of ov.querySelectorAll('h2,.pick,.row .btn,.cont,.links')){if(e.offsetParent===null)continue;const r=e.getBoundingClientRect();if(!(r.right<=b.x||r.x>=b.right||r.bottom<=b.y+.5||r.y>=b.bottom-.5))out.push('overlap '+(e.className||e.tagName))}
- if(getComputedStyle(box).position!=='fixed'&&ov.scrollHeight>ov.clientHeight+1)out.push('scroll '+(ov.scrollHeight-ov.clientHeight));
+ for(const e of ov.querySelectorAll('h2,.hb,.arr,.card,.slot,.newh,.row .btn,.cont,.links')){if(e.offsetParent===null)continue;const r=e.getBoundingClientRect();if(!(r.right<=b.x||r.x>=b.right||r.bottom<=b.y+.5||r.y>=b.bottom-.5))out.push('overlap '+(e.className||e.tagName))}
+ if(ov.scrollHeight>ov.clientHeight+1)out.push('scroll '+(ov.scrollHeight-ov.clientHeight));
  return out})()"""
 # a parent page on another origin, like itch.io
 par=tempfile.mkdtemp()
@@ -123,7 +122,7 @@ with sync_playwright() as p:
     check('canvas, dark layer and background follow',ev(SZ)==[633,293,317,147,488,293] and abs(ev('Look.k')-.75*390/432)<.01,str(ev(SZ)))
     fr(16,12000);check('fast again: it never goes back up',ev('dpr')==.75)
     ev("window.__pic=pic;genFloor();cur.en=[]");fr(16,200);check('the next floor is drawn at the lower resolution too',ev('pic!==__pic&&pic.width')==488)
-    ev('showTitle()');fr(16,50);check('the hero picture on the title too',ev("document.getElementById('pc').width")==54);pg.context.close()
+    ev('showTitle()');fr(16,50);check('the big picture of the title too (build 49)',ev("[...ov.querySelectorAll('.sc canvas')].map(c=>c.width)")==[633,633],str(ev("[...ov.querySelectorAll('.sc canvas')].map(c=>c.width)")));pg.context.close()
     pg,ev=play();fr=lambda ms,t:pg.evaluate(f"__frames({ms},{t})")
     fr(16,60000);check('60 fps for a minute: resolution unchanged',ev('dpr')==2 and ev('cv.width')==1688)
     fr(20,20000);check('50 fps: unchanged',ev('dpr')==2)

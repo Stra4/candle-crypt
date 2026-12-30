@@ -70,10 +70,13 @@ with sync_playwright() as p:
     for v in('itch','cg'):
         for w,h,t in SIZES+[(390,664,True)]:
             g,F,ev=page(v,w,h,t);n=f'{v} {w}x{h}'
-            q=F.evaluate("(()=>{const R=s=>ov.querySelector(s).getBoundingClientRect(),o=ov.getBoundingClientRect(),c=R('#heroc'),h=R('h2');return {over:c.bottom<=h.top+14&&c.top>=o.top,mid:Math.abs(c.x+c.width/2-h.x-h.width/2)<2,fit:[...ov.querySelectorAll('h2,.story,.btn,.links')].every(e=>{const r=e.getBoundingClientRect();return r.top>=o.top&&r.bottom<=o.bottom+.5})&&ov.scrollHeight<=ov.clientHeight+1}})()")
-            check(f'{n}: candle above the title, all fits',q['over'] and q['mid'] and q['fit'],q)
-            q=ev("(()=>{drawHeroCandle();const c=document.getElementById('heroc'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let m=0,n=0,edge=0;for(let i=0;i<d.length;i+=4){const y=i/4/c.width|0;if(d[i+3]>200){n++;m=Math.max(m,d[i]);if(y===0||y===c.height-1)edge++}}let k=0;const f=drawBody;drawBody=function(...a){k++;return f(...a)};draw();drawBody=f;return {bright:m,share:n/(c.width*c.height),edge,behind:k}})()")
-            check(f'{n}: it is bright, whole, and the only one',q['bright']>240 and q['share']>.1 and not q['edge'] and q['behind']==0,q)
+            # build 49: the candle is part of the big picture (js/scene.js). Beside the name when the screen is wide, above it when it is upright; never behind the words
+            q=ev("""(()=>{sceneTick();const o=ov.getBoundingClientRect(),C=ov.querySelectorAll('.sc canvas'),l=scn.live,s=l[0]&&l[0][2],q=scn.q,x=l[0][0]-22*s,y=l[0][1]-34*s,W=44*s,H=72*s,c=document.createElement('canvas');c.width=W*q;c.height=H*q;const g=c.getContext('2d');for(const k of C)g.drawImage(k,-x*q,-y*q);
+              const d=g.getImageData(0,0,c.width,c.height).data;let m=0,n=0;for(let i=0;i<d.length;i+=4){m=Math.max(m,d[i]);if(d[i]>225&&d[i+1]>200)n++}
+              const T=[...ov.querySelectorAll('h2,.story,.btn,.links')].map(e=>e.getBoundingClientRect()),B={l:x+o.left,t:y+o.top,r:x+W+o.left,b:y+H+o.top},h=T[0];let k=0;const f=drawBody;drawBody=function(...a){k++;return f(...a)};const id=requestAnimationFrame;requestAnimationFrame=()=>0;loop(performance.now());requestAnimationFrame=id;drawBody=f;
+              return {n:l.length,side:scn.pt?B.b<=h.bottom&&Math.abs((B.l+B.r)/2-(h.left+h.right)/2)<2:B.l>=h.right-1,free:T.every(r=>r.right<=B.l+1||r.left>=B.r-1||r.top>=B.b-14*s||r.bottom<=B.t),whole:B.l>=o.left&&B.r<=o.right&&B.t>=o.top-12&&B.b<=o.bottom,fit:T.every(r=>r.top>=o.top&&r.bottom<=o.bottom+.5)&&ov.scrollHeight<=ov.clientHeight+1,bright:m,share:n/(c.width*c.height),behind:k}})()""")
+            check(f'{n}: one candle beside or above the title, all fits',q['n']==1 and q['side'] and q['free'] and q['fit'],q)
+            check(f'{n}: it is bright, whole, and the only one',q['bright']>240 and q['share']>.1 and q['whole'] and q['behind']==0,q)
             if (w,h) in((800,450),(844,390)):
                 F.click('[data-a=start]')
                 T="""(()=>{const P0=CanvasRenderingContext2D.prototype,f=P0.fillText,o=[];P0.fillText=function(t,x,y){o.push([String(t),y,this.globalAlpha]);return f.apply(this,arguments)};draw();P0.fillText=f;return o})()"""

@@ -126,6 +126,9 @@ const newAR=()=>({cleared:0,floorHurt:false,barely:false,bossHurt:true,bossLit:t
 // RS.d: points of the Daily Flame, see Daily.score
 const newRS=()=>({kills:0,rooms:1,embers:0,bosses:0,ach:newAR(),...(daily?{d:{f:0,b:0,k:0,w:0}}:{})});
 let hitSrc=null;
+/* Build 49: who gave the last hit, only for the picture and the words of the defeat screen. foe: the enemy that moves right now, so that its
+   shots remember it. shotBy: whose shot this hit is (apart from hitSrc, which counts for achievements). Null when nobody did it: lava, spikes */
+let foe=null,shotBy=null,endBy=null;
 let RS=newRS(),adActive=false,wasPlaying=false,runT=0,coinLeft=10,FL={gold:true,silver:true},state='title',floorN=1,rooms,cur,P,tears=[],eb=[],parts=[],booms=[],glows=[],flashT=0,hitStop=0,banner=null,shake=0,fade=0,taken=[],best=1,now=0,hintCd=0,bombCd=0;
 Save.load();best=Save.get('bestFloor')||1;
 
@@ -376,10 +379,10 @@ function pushOut(o,k){const i=k.wall?0:4,x0=k.x+i,y0=k.y+i,x1=k.x+T-i,y1=k.y+T-i
 const inRock=(x,y,k)=>{const i=k.wall?0:4;return x>k.x+i&&x<k.x+T-i&&y>k.y+i&&y<k.y+T-i};
 function sparkBurst(x,y,n,cols){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(160,430);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(0.3,0.65),ml:0.65,c:pick(cols||['#ffffff','#fff2c0','#ffe08a','#ffcf5a']),s:rnd(1.6,3.2)})}}
 function puff(x,y,c,n){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(40,170);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(0.25,0.6),ml:0.6,c,s:rnd(2,4.5)})}}
-function shoot(x,y,a,s,c){eb.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:6,c})}
+function shoot(x,y,a,s,c){eb.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:6,c,by:foe})}
 function ring(e,n){for(let i=0;i<n;i++)shoot(e.x,e.y,i/n*Math.PI*2+e.t,140+floorN*10)}
 function hint(t,d){if(hintCd>0)return;hintCd=2;banner={t,d,l:1.6};snd(200,0.15,'square',0.03)}
-function hurt(n){const src=hitSrc;hitSrc=null;if(P.inv>0||state!=='play'||cur.won>0)return;P.hp-=n;const A=RS.ach;if(A){A.floorHurt=true;if(cur.type==='boss')A.bossHurt=true;if(src&&src.kind==='moth'&&src.ch>0)A.mothDive=true}P.inv=1;shake=0.3;Input.rumble(180,0.8);snd(130,0.3,'sawtooth',0.07);puff(P.x,P.y,'#ff4d6d',10);if(P.hp<=0){P.hp=0;over()}}
+function hurt(n){const src=hitSrc,by=src||shotBy;hitSrc=null;shotBy=null;if(P.inv>0||state!=='play'||cur.won>0)return;P.hp-=n;const A=RS.ach;if(A){A.floorHurt=true;if(cur.type==='boss')A.bossHurt=true;if(src&&src.kind==='moth'&&src.ch>0)A.mothDive=true}P.inv=1;shake=0.3;Input.rumble(180,0.8);snd(130,0.3,'sawtooth',0.07);puff(P.x,P.y,'#ff4d6d',10);if(P.hp<=0){P.hp=0;endBy=by?{...by}:null;over()}}
 /* Build 38: no loot is ever stuck. A drop (embers, wax, keys, items, chests) that lands in a rock, a cave wall,
    lava or outside the floor, or where the player cannot walk, moves to the nearest open tile the player can reach. */
 const settled=new WeakSet();
@@ -537,7 +540,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
     if(P.split&&!b.child){const a=Math.atan2(b.vy,b.vx),sp=Math.hypot(b.vx,b.vy);for(const o of[-0.7,0.7])tears.push({x:b.x,y:b.y,vx:Math.cos(a+o)*sp,vy:Math.sin(a+o)*sp,life:0.3,r:Math.max(3,b.r*0.7),dmg:b.dmg*0.5,hits:null,child:1,ign:e})}if(e.type!=='boss'){e.x+=b.vx*0.03;e.y+=b.vy*0.03}
     puff(b.x,b.y,'#ffd27a',4);snd(300,0.05,'square',0.025);if(b.hits)b.hits.add(e);else{b.dead=1;break}}}}
  tears=tears.filter(b=>!b.dead);
- for(const e of cur.en){if(e.dead)continue;e.t+=dt;e.flash-=dt;if(e.mcd>0)e.mcd-=dt;if(e.scd>0)e.scd-=dt;
+ for(const e of cur.en){if(e.dead)continue;foe=e;e.t+=dt;e.flash-=dt;if(e.mcd>0)e.mcd-=dt;if(e.scd>0)e.scd-=dt;
   if(e.burn>0){e.burn-=dt;e.bt=(e.bt||0)-dt;if(e.bt<=0){e.bt=0.5;damage(e,0.6+P.dmg*0.15);puff(e.x,e.y-6,'#ff8a1e',3)}if(e.dead)continue}
   if(e.wake>0){e.wake-=dt;continue}
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
@@ -577,7 +580,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
   cur.en=cur.en.filter(e=>!e.dead)}
  for(const b of eb){b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(b.x<T||b.x>W-T||b.y<T||b.y>H-T||cur.rocks.some(k=>inRock(b.x,b.y,k))){b.dead=1;puff(b.x,b.y,'#b46cff',4);continue}
-  if(dist(b,P)<b.r+P.r-2){b.dead=1;hurt(1)}}
+  if(dist(b,P)<b.r+P.r-2){b.dead=1;shotBy=b.by;hurt(1)}}
  eb=eb.filter(b=>!b.dead);
  if(state!=='play')return;
  // room cleared
@@ -644,8 +647,8 @@ const SPK={null:{p:['#3a2a26','#2a2430'],s:['#a89488','#c9c2cc'],hi:'rgba(255,25
  roots:{p:['#3a2c1e','#2e2418'],s:['#8a7456','#a08a68'],hi:'rgba(255,240,210,.35)',w:5.5},
  crystal:{p:['#1c2c38','#16242e'],s:['#8fdcf0','#b8ecff'],hi:'rgba(255,255,255,.85)',w:3.6,tilt:1},
  lava:{p:['#1e1210','#1a0e0c'],s:['#2e2420','#3a2e28'],hi:'#ff7a2a',w:4.5,tip:1},
- core:{p:['#160a0a','#120808'],s:['#1c1218','#261a22'],hi:'#ff3a2a',w:4,tip:1}};
-function drawSpike0(k){const x=k.x,y=k.y,st=spikeState(k),Z=SPK[CB.deco]||SPK.null,ti=k.timed?1:0;ctx.fillStyle=Z.p[ti];rr(x+5,y+5,T-10,T-10,5);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=2;ctx.stroke();
+ core:{p:['#5a4238','#4c3a44'],s:['#1c1218','#261a22'],hi:'#ff3a2a',w:4,tip:1}};
+function drawSpike0(k){const x=k.x,y=k.y,st=spikeState(k),Z=SPK[CB.deco]||SPK.null,ti=k.timed?1:0;ctx.fillStyle=Z.p[ti];rr(x+5,y+5,T-10,T-10,5);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=2;ctx.stroke();if(CB.deco==='core'){ctx.strokeStyle='rgba(255,196,150,.34)';ctx.lineWidth=1.3;rr(x+7,y+7,T-14,T-14,4);ctx.stroke()} // a plate with a rim, not a hole
  const h=st===2?13:st===1?4+Math.sin(now*60):0;
  [[0.3,0.3],[0.7,0.3],[0.3,0.7],[0.7,0.7]].forEach(([a,b],i)=>{const sx=x+T*a,sy=y+T*b,w=Z.w,lean=Z.tilt?[-2,1.5,2,-1.5][i]:0,hh=h*(Z.tilt?[1,0.8,0.9,1.1][i]:1);circ(sx,sy+2,w-0.5,'#0d0a10');
   if(h>0){ctx.fillStyle=Z.s[ti];ctx.beginPath();ctx.moveTo(sx-w,sy+3);ctx.lineTo(sx+lean,sy+3-hh);ctx.lineTo(sx+w,sy+3);ctx.closePath();ctx.fill();
@@ -708,14 +711,32 @@ function priceTag(x,y,t,ok,ico){const c=ctx;c.font=scf(16);const w=c.measureText
 function drawMoths(){if(!P.moths)return;for(let i=0;i<P.moths;i++){const a=(P.mothA||0)+i*Math.PI,x=P.x+Math.cos(a)*34,y=P.y-6+Math.sin(a)*34,f=Math.abs(Math.sin(now*28+i));
  ctx.fillStyle='rgba(240,228,200,.9)';ctx.beginPath();ctx.ellipse(x-4,y,5,2+3*f,0.4,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+4,y,5,2+3*f,-0.4,0,7);ctx.fill();
  ctx.fillStyle='#8a7a5a';ctx.beginPath();ctx.ellipse(x,y,2,4.5,0,0,7);ctx.fill();circ(x-1,y-3,0.9,'#1a1020');circ(x+1,y-3,0.9,'#1a1020')}}
-function drawAltar(){const x=CX,y=CY+26;shadow(x,y+26,46);
- ctx.fillStyle='#3a2e34';rr(x-46,y-6,92,34,5);ctx.fill();ctx.fillStyle='#4e4048';rr(x-50,y-12,100,12,4);ctx.fill();
- ctx.fillStyle='#efe2c6';for(const [dx,h] of [[-38,10],[-20,16],[-4,7],[14,13],[33,9]]){rr(x+dx,y-12,7,h,3.5);ctx.fill()}ctx.fillRect(x-50,y-13,100,4);
- for(const s of[-1,1]){const cx=x+s*62,cy=y-6;ctx.fillStyle='#b8323c';rr(cx-6,cy-22,12,30,3);ctx.fill();ctx.fillStyle='#d9505a';ctx.fillRect(cx-4,cy-22,3,30);
-  const fl=Math.sin(now*19+s)*1.5;ctx.fillStyle='#ff8a1e';ctx.beginPath();ctx.ellipse(cx,cy-30,4,7+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(cx,cy-28,2,4,0,0,7);ctx.fill()}
- for(const w of cur.shop){drawItem(w,true,true);priceTag(w.x,w.y+52,w.price+' wax',P.hp>w.price,(x,y)=>waxPick(x,y,true,.62))}}
-function drawShop(){const x=CX,y=T+44;shadow(x,y+22,20);ctx.fillStyle='#2e1f3a';ctx.beginPath();ctx.moveTo(x-20,y+22);ctx.lineTo(x,y-18);ctx.lineTo(x+20,y+22);ctx.closePath();ctx.fill();
- circ(x,y-14,11,'#3b2849');circ(x,y-12,8,'#120a16');circ(x-3,y-12,1.8,'#ffb12e');circ(x+3,y-12,1.8,'#ffb12e');
+/* Build 49: the Wax Altar and the shop stall. What does not move is painted once and kept (Look.sprite); only flames, eyes and breathing move */
+function drawAltar(){const x=CX,y=CY+26,F=Look.fill;
+ Look.put(ctx,Look.sprite('altar',140,100,c=>{Look.oval(c,0,30,66,13,'rgba(0,0,0,.45)');F(c,-54,20,108,12,3,'#1b1218');F(c,-52,21,104,9,2.4,'#5b4b59');F(c,-46,-8,92,30,3,'#1b1218');F(c,-44,-6,88,27,2.4,'#463845');F(c,-44,-6,24,27,2.4,'#5e4e5c');F(c,22,-6,22,27,2.4,'#352a35');
+  c.strokeStyle='rgba(226,150,70,.75)';c.lineWidth=1.8;c.beginPath();c.arc(0,8,8,0,7);c.stroke();for(let i=0;i<8;i++){const a=i/8*6.283;c.beginPath();c.moveTo(Math.cos(a)*10,8+Math.sin(a)*10);c.lineTo(Math.cos(a)*13.4,8+Math.sin(a)*13.4);c.stroke()}
+  F(c,-54,-17,108,12,4,'#1b1218');F(c,-52,-15.4,104,8.6,3,'#8a7788');F(c,-52,-15.4,104,3.4,1.7,'#b3a0b0');for(const [d,h] of [[-44,20],[-34,11],[-25,26],[-14,8],[18,10],[27,22],[36,13],[45,18]])F(c,d-4,-13,8,h,4,'#efe2c6');F(c,-50,-16.4,42,5,2.4,'#fff6e0');F(c,14,-16.4,36,5,2.4,'#fff6e0');
+  for(const [d,h] of ALTARC){F(c,d-5.2,-15-h,10.4,h+2,3,'#1b1218');F(c,d-3.8,-13.8-h,7.6,h+1,2.2,'#c4343e');F(c,d-3.8,-13.8-h,2.6,h+1,1.3,'#ea6a70')}}),x,y);
+ for(const [d,h,k] of ALTARC)Look.flame(ctx,x+d,y-20-h,k,now*1.1+d);
+ for(const w of cur.shop){drawItem(w,true,true);priceTag(w.x,w.y+58,w.price+' wax',P.hp>w.price,(x,y)=>waxPick(x,y,true,.62))}}
+const ALTARC=[[-44,24,.72],[-33,14,.5],[44,22,.72],[34,30,.6]]; // its red candles: place, height, flame
+/* The stall is always on the left, never in the middle, so it hides no door and tells nothing about a secret one.
+   It is only a picture: nothing in the room stops the candle that did not stop it before */
+function drawStall(){const x=CX-156,y=T+30,b=Math.sin(now*1.8)*1.2,F=Look.fill,O='#1b1016';
+ Look.put(ctx,Look.sprite('merchant',76,130,c=>{const M=(f,p)=>{c.fillStyle=f;c.beginPath();p();c.fill()};
+  F(c,-31,-37,62,56,12,O);F(c,-28.6,-34.6,57.2,52,10,'#6a452c');F(c,-28.6,-34.6,57.2,9,4.5,'#8a5f3e'); // the pack, full of candles
+  for(const [d,h] of [[-22,13],[-14,19],[14,17],[22,12]]){F(c,d-4,-35-h,8,h+5,2.6,O);F(c,d-2.7,-33.8-h,5.4,h+3,1.8,d<0?'#efe2c6':'#d8c49c');c.strokeStyle=O;c.lineWidth=1.5;c.beginPath();c.moveTo(d,-34-h);c.lineTo(d+.8,-37.6-h);c.stroke()}
+  M('#150b1c',()=>{c.moveTo(-28,26);c.bezierCurveTo(-30,-4,-20,-34,0,-38);c.bezierCurveTo(20,-34,30,-4,28,26)});M('#4b3566',()=>{c.moveTo(-25.6,26);c.bezierCurveTo(-27,-3,-18,-31,0,-35.4);c.bezierCurveTo(18,-31,27,-3,25.6,26)});M('#372549',()=>{c.moveTo(4,-35);c.bezierCurveTo(20,-30,27,-3,25.6,26);c.lineTo(10,26);c.bezierCurveTo(17,4,16,-18,4,-35)});
+  Look.oval(c,0,-13,14.4,13.4,'#150b1c');Look.oval(c,0,-12,12,11.2,'#07030a');c.strokeStyle='#ffb12e';c.lineWidth=2;c.beginPath();c.moveTo(-7,3);c.quadraticCurveTo(0,7.4,7,3);c.stroke();Look.oval(c,0,6,2.6,2.6,'#ffd36a')}),x,y+b);
+ const open=now%4.2<.14?.15:1;for(const s of[-1,1]){Look.glow(ctx,x+s*4.8,y-12.6+b,8,'255,177,46',.65);Look.oval(ctx,x+s*4.8,y-12.6+b,2.5,3*open,'#ffc65a')}
+ Look.put(ctx,Look.sprite('stall',180,120,c=>{Look.oval(c,0,49,82,8,'rgba(0,0,0,.45)');for(const s of[-1,1]){F(c,s*70-4,-32,8,80,2,'#3c2415');F(c,s*70-2.6,-31,2.6,78,1,'#8a5c36')}
+  F(c,-76,14,152,34,4,O);F(c,-74,24,148,22,3,'#5c3a21');for(let i=0;i<7;i++)F(c,-73+i*21,25,19.4,20,1.6,i&1?'#684327':'#73492b');F(c,-78,12,156,13,4,O);F(c,-76.4,13.4,152.8,9,3,'#a3703f');F(c,-76.4,13.4,152.8,3,1.5,'#c98f56');
+  for(let i=0;i<9;i++){const a=-70+i*15.55;c.fillStyle=i&1?'#e9d8b6':'#a52d3a';c.beginPath();c.moveTo(a,22);c.lineTo(a+15.55,22);c.lineTo(a+15.55,30);c.quadraticCurveTo(a+7.8,38,a,30);c.fill()}
+  for(const s of[-1,1]){F(c,s*14-4.6,9,9.2,7,3.4,'#150b1c');F(c,s*14-3.2,10,6.4,4.6,2.2,'#8a6aa8');F(c,s*70-7.6,-36,15.2,20,3,O);F(c,s*70-5,-32.4,10,13,2,'#ffc94f');for(const v of[-37.4,-18.6])F(c,s*70-8.6,v,17.2,4.4,1.6,'#6b7585')}
+  for(const [d,h] of [[-56,11],[-47,7],[44,8],[54,12]])F(c,d-3.4,13-h,6.8,h+1,2,'#efe2c6')}),x,y);
+ for(const [d,h] of [[-56,11],[54,12]])Look.flame(ctx,x+d,y+9-h,.46,now+d);
+ for(const s of[-1,1]){Look.glow(ctx,x+s*70,y-26,44,'255,190,80',.42);Look.flame(ctx,x+s*70,y-24,.4,now+s)}}
+function drawShop(){drawStall();
  for(const w of cur.shop){if(w.k==='item')drawItem(w,true);else{Look.stand(ctx,w.x,w.y);if(w.k==='heart'||w.k==='half')waxPick(w.x,w.y-15+Math.sin(now*3+w.x)*2,w.k==='heart',1.5)}
   priceTag(w.x,w.y+37,w.price,P.coins>=w.price,(x,y)=>coin(x,y,.8))}}
 function drawTrap(){Look.hatch(ctx,CX,CY,cur.trap.armed&&cur.trap.t<=0,now)}
@@ -745,7 +766,7 @@ function drawSlash(){const S=P.slash;if(!S)return;const k=S.l/0.16,cy=P.y-4;ctx.
 /* Build 48: a hit turns the whole body white, not a disc on top of it: the enemy is painted again on a small canvas, without its shadow, and tinted */
 const fc=document.createElement('canvas');
 function drawEnemy(e){paintEnemy(e);if(!(e.flash>0)||e.wake>0)return;const R=e.r*2.1+34,k=Look.k,n=Math.ceil(2*R*k);if(fc.width<n)fc.width=fc.height=n;const g=fc.getContext('2d'),old=ctx;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,n,n);g.setTransform(k,0,0,k,(R-e.x)*k,(R-e.y)*k);
- ctx=g;noShadow=true;try{paintEnemy(e)}finally{ctx=old;noShadow=false}g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#fff6e2';g.fillRect(0,0,n,n);ctx.globalAlpha=.78;ctx.drawImage(fc,0,0,n,n,e.x-R,e.y-R,n/k,n/k);ctx.globalAlpha=1}
+ ctx=g;noShadow=true;try{paintEnemy(e)}finally{ctx=old;noShadow=false}g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#fff6e2';g.fillRect(0,0,n,n);ctx.globalAlpha=e.type==='boss'?.36:.78;ctx.drawImage(fc,0,0,n,n,e.x-R,e.y-R,n/k,n/k);ctx.globalAlpha=1}
 function paintEnemy(e){const x=e.x,y=e.y,t=e.t;if(e.burn>0){const fl=Math.sin(now*24+x)*2;ctx.fillStyle='rgba(255,120,30,.85)';ctx.beginPath();ctx.ellipse(x,y-e.r-5,4,7+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(x,y-e.r-3,2,3.5,0,0,7);ctx.fill()}if(e.champ){const g=ctx.createRadialGradient(x,y,2,x,y,e.r+16);g.addColorStop(0,'rgba(255,60,60,.55)');g.addColorStop(1,'rgba(255,60,60,0)');ctx.fillStyle=g;ctx.fillRect(x-e.r-16,y-e.r-16,2*e.r+32,2*e.r+32)}ctx.globalAlpha=e.wake>0?0.35+0.65*(1-e.wake/0.9):1;
  if(e.type==='bat'){shadow(x,y+18,8);const f=Math.abs(Math.sin(t*16));/* Ash Moth */
   for(const s of[-1,1]){ctx.fillStyle='#8f8168';ctx.beginPath();ctx.ellipse(x+s*9,y-3,10,4+6*f,s*0.5,0,7);ctx.fill();ctx.fillStyle='#bfae8a';ctx.beginPath();ctx.ellipse(x+s*8,y+5,6.5,3+3*f,-s*0.4,0,7);ctx.fill();
@@ -834,7 +855,9 @@ function drawDark(){const dw=Math.ceil(cv.width/2),dh=Math.ceil(cv.height/2);if(
  // what still shows in the dark: eye glints, the final boss, enemy shots
  const LR=lightR();
  for(const e of cur.en){if(e.wake>0||e.kind==='devourer')continue;const dd=Math.hypot(e.x-P.x,e.y-P.y),k=lim((dd-LR*0.55)/(LR*0.5),0,1);if(k<=0||lightAt(e.x,e.y))continue;
-  ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=e.type==='gloom'?'#ffffff':e.type==='wisp'?'#bff2ff':e.type==='ghost'?'#e8ddff':e.type==='snuffer'?'#ffd34a':'#ff4d6d',sz=e.type==='boss'?3.5:2;circ(e.x-sz*1.8,e.y-3,sz,c);circ(e.x+sz*1.8,e.y-3,sz,c);ctx.globalAlpha=1}
+  ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=e.type==='gloom'?'#ffffff':e.type==='wisp'?'#bff2ff':e.type==='ghost'?'#e8ddff':e.type==='snuffer'?'#ffd34a':'#ff4d6d',sz=e.type==='boss'?3.5:2;
+  if(e.kind==='warden'){const m=e.r/38*1.06;for(const i of[-1,1])circ(e.x+i*12*m,e.y-4.4*m,3.6*m,e.wind>0||e.ch>0?'#ff4330':'#ffb12e')} // in his own eyes
+  else{circ(e.x-sz*1.8,e.y-3,sz,c);circ(e.x+sz*1.8,e.y-3,sz,c)}ctx.globalAlpha=1}
  drawEngraving();
  for(const e of cur.en)if(e.kind==='devourer')drawBoss(e);
  for(const h of cur.pick){const p=0.5+0.5*Math.sin(now*3+h.x*0.1),wax=h.k==='heart'||h.k==='half';ctx.globalAlpha=0.35+0.35*p;circ(h.x,h.y+(wax?4:0),wax?3:2.4,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=0.12+0.1*p;circ(h.x,h.y+(wax?4:0),9,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=1}
@@ -849,13 +872,26 @@ function drawTele(){if(P.nightEyes)for(const e of cur.en){if(e.dead||e.wake>0||l
  for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;if(e.wind>0){const a=Math.atan2(P.y-e.y,P.x-e.x),len=Math.min(260,Math.hypot(P.x-e.x,P.y-e.y)+30),pu=0.35+0.3*Math.sin(now*24);
   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.fillStyle=`rgba(255,70,60,${pu*0.45})`;ctx.fillRect(e.r*0.6,-e.r*0.55,len-e.r*0.6,e.r*1.1);
   ctx.fillStyle=`rgba(255,120,90,${pu+0.2})`;ctx.beginPath();ctx.moveTo(len+14,0);ctx.lineTo(len-8,-16);ctx.lineTo(len-8,16);ctx.closePath();ctx.fill();ctx.restore()}}}
+/* Build 49: the Warden, a stone head with two loose fists. Three faces, each painted once and kept: 'calm' (amber eyes),
+   'mad' (red eyes, a burning mouth, fists up and shaking: he is about to charge, or charging) and 'dazed' (dark eyes, head to one side, fists on the floor) */
+const wardenPic=look=>Look.sprite('warden'+look,120,130,c=>{const O='#17101b',mad=look==='mad',dazed=look==='dazed',ec=mad?'#ff4330':'#ffb12e',P=(p,f)=>{c.fillStyle=f;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()},F=Look.fill;c.lineJoin='round';
+ const B=[[-33,-18],[-24,-35],[-6,-41],[14,-39],[27,-32],[35,-16],[36,16],[27,33],[-26,34],[-36,17]];P(B,mad?'#7a5058':'#655c71');c.globalCompositeOperation='destination-over';c.strokeStyle=O;c.lineWidth=5.5;c.stroke();c.globalCompositeOperation='source-over';
+ P([[-33,-18],[-24,-35],[-6,-41],[14,-39],[27,-32],[20,-26],[-16,-28],[-26,-14]],mad?'#b08a94':'#9a90a7');P([[35,-16],[36,16],[27,33],[10,34],[22,14],[24,-14],[27,-32]],mad?'#57343c':'#463e52');P([[-33,-18],[-26,-14],[-28,14],[-20,34],[-26,34],[-36,17]],mad?'#93656e':'#7d738a');
+ F(c,-24,-14,48,16,6,O);if(!dazed){const g=c.createRadialGradient(0,-5,3,0,-5,38);g.addColorStop(0,ec+(mad?'aa':'77'));g.addColorStop(1,ec+'00');c.fillStyle=g;c.beginPath();c.arc(0,-5,38,0,7);c.fill()}
+ for(const s of[-1,1]){if(dazed){c.strokeStyle='#8d8299';c.lineWidth=2.6;c.lineCap='round';c.beginPath();c.moveTo(s*8,-7);c.lineTo(s*17,-1);c.moveTo(s*17,-7);c.lineTo(s*8,-1);c.stroke()}
+  else{P([[s*4.6,-1.6],[s*19.6,-2.2],[s*20,-8.6],[s*6,-5.8]],ec);Look.oval(c,s*12,-4.4,3.4,1.7,'#fff6d0',-s*.1)}}
+ P([[-31,-22],[-22,-26],[22,-25],[31,-20],[28,-10],[6,-7.4],[0,-10.4],[-6,-7.4],[-28,-11]],O);P([[-29.4,-21],[-21,-24.4],[21,-23.4],[29.4,-19],[26.6,-11.6],[6,-9.4],[0,-12.6],[-6,-9.4],[-26.6,-12.6]],mad?'#a5747e':'#877c94');P([[-29.4,-21],[-21,-24.4],[21,-23.4],[29.4,-19],[20,-19.6],[-20,-20.4]],mad?'#cfa2a8':'#b3a9bf');
+ F(c,-18,9,36,15,4,O);F(c,-15.4,11.4,30.8,10.2,2.4,mad?'#ff6a2a':dazed?'#1d1218':'#3a1d18');for(const x of[-10,-3.4,3.4,10]){c.fillStyle=O;c.fillRect(x-2.2,10,4.4,13);c.fillStyle='#8d95a3';c.fillRect(x-1.2,10.6,2.2,11.8)}
+ c.strokeStyle=O;c.lineWidth=2;c.beginPath();c.moveTo(-31,2);c.lineTo(-24,8);c.lineTo(-27,18);c.lineTo(-22,26);c.moveTo(17,-37);c.lineTo(13,-31);c.lineTo(17,-27);c.moveTo(25,20);c.lineTo(30,13);c.stroke();
+ for(const [x,y,r] of [[-22,-33,3.6],[-16,-36,3],[-27,-26,3],[-31,-12,2.6],[24,28,3],[18,32,2.6]])Look.oval(c,x,y,r,r,'#6f9a4e');Look.oval(c,-20,-34,1.6,1.6,'#a4cc72');
+ for(const [x,h] of [[-3,9],[5,6]]){F(c,x-3.8,-40.4-h,7.6,h+4,2,O);F(c,x-2.5,-39-h,5,h+2,1.4,'#e9dabb');c.strokeStyle=O;c.lineWidth=1.5;c.beginPath();c.moveTo(x,-39-h);c.lineTo(x+.8,-43-h);c.stroke()}}); // people left candles on him: they went out long ago
+const wardenFist=mad=>Look.sprite('wardenfist'+mad,40,44,c=>{const F=[[-12,-8],[-4,-14],[8,-12],[13,-2],[11,10],[2,15],[-9,11]],P=(p,f)=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(f){c.fillStyle=f;c.fill()}};c.lineJoin='round';
+ P(F);c.strokeStyle='#17101b';c.lineWidth=5;c.stroke();P(F,mad?'#74505a':'#5f566b');P([[-12,-8],[-4,-14],[8,-12],[3,-4],[-8,-2]],mad?'#b08a94':'#8d8299');c.lineWidth=1.8;for(const q of[-5,1,7]){c.beginPath();c.moveTo(q,1);c.lineTo(q+.6,11);c.stroke()}});
+function drawWarden(e,mad){const k=e.r/38*1.06,t=e.t,dazed=e.stun>0,look=dazed?'dazed':mad?'mad':'calm',shy=e.wind>0?Math.sin(now*55)*1.6:0,bob=dazed?3:Math.sin(t*2.2);shadow(e.x,e.y+38*k,42*k);ctx.save();ctx.translate(e.x+shy*k,e.y+bob);
+ for(const s of[-1,1]){const fx=s*49,fy=dazed?27:8+Math.sin(t*2.6+s)*5+(e.wind>0?-17:mad?-8:0);shadow(fx*k,38*k,11*k);ctx.save();ctx.translate(fx*k,fy*k);ctx.scale(s,1);Look.put(ctx,wardenFist(mad),0,0,k);ctx.restore()}
+ if(dazed)ctx.rotate(.13+Math.sin(now*3)*.04);Look.put(ctx,wardenPic(look),0,0,k);ctx.restore()}
 function drawBoss(e){if(e.stun>0)for(let i=0;i<5;i++){const a=now*3+i*1.2566;glowDot(e.x+Math.cos(a)*(e.r+8),e.y-e.r*0.6+Math.sin(a)*9,3,'#fff2c0','rgba(255,220,140,.4)')}if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
- if(e.kind==='warden'){const k=e.r/38;shadow(x,y+36*k,36*k);ctx.save();ctx.translate(x,y);ctx.scale(k,k);
-  ctx.fillStyle='#4f4856';rr(-46,-6,14,26,6);ctx.fill();rr(32,-6,14,26,6);ctx.fill();
-  ctx.fillStyle=mad?'#7a5660':'#6e6676';rr(-34,-34,68,66,14);ctx.fill();ctx.fillStyle='#8a8290';rr(-28,-30,56,14,7);ctx.fill();
-  ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,-12);ctx.lineTo(-12,2);ctx.lineTo(-16,14);ctx.moveTo(18,8);ctx.lineTo(24,20);ctx.stroke();
-  const ec=mad?'#ff3b3b':'#ffb12e',g=ctx.createRadialGradient(0,-6,2,0,-6,34);g.addColorStop(0,ec+'55');g.addColorStop(1,ec+'00');ctx.fillStyle=g;ctx.fillRect(-34,-40,68,68);
-  ctx.fillStyle=ec;ctx.fillRect(-17,-9,11,6);ctx.fillRect(6,-9,11,6);ctx.fillStyle='#231b26';rr(-12,8,24,8,3);ctx.fill();ctx.restore()}
+ if(e.kind==='warden')drawWarden(e,mad);
  else if(e.kind==='brood'){const k=e.r/34;shadow(x,y+30*k,34*k);ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.strokeStyle='#1e1622';ctx.lineWidth=4;ctx.lineCap='round';
   for(const s of[-1,1])for(let i=0;i<4;i++){const w=Math.sin(t*(mad||e.ch>0?26:10)+i*1.3)*4;ctx.beginPath();ctx.moveTo(s*10,-4+i*6);ctx.lineTo(s*34,-22+i*12+w);ctx.lineTo(s*46,-6+i*14);ctx.stroke()}
   ctx.fillStyle='#2a2030';ctx.beginPath();ctx.ellipse(0,14,26,22,0,0,7);ctx.fill();
@@ -938,12 +974,12 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
    ctx.globalAlpha=f?0.32:0.12;circ(ox,oy,FR,'#e8d6f0');ctx.globalAlpha=f?0.75:0.25;circ(ox+(f?f.x:0)*FR*0.7,oy+(f?f.y:0)*FR*0.7,FR*0.42,k==='L'?'#b585e8':'#ffa940');ctx.globalAlpha=1}}}
 
 /* ---------- flow & input ---------- */
-function show(h){ov.classList.remove('hasinapp','newp','dl');ov.classList.toggle('menu',state!=='title');ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
+function show(h){scn=null;document.body.classList.remove('titled');ov.classList.remove('hasinapp','newp','dl','scn','pt','lo','over','won');ov.classList.toggle('menu',state!=='title');ov.innerHTML=h;ov.hidden=false;const b=ov.querySelector('button');if(b){b.focus({preventScroll:true});if(Input.padOn)b.classList.add('padfocus')}}
 /* Build 44: while a menu is open (title, pause, defeat, victory) the touch controls are hidden: body.menu, see css/style.css */
-const menuSync=()=>document.body.classList.toggle('menu',!ov.hidden);menuSync();new MutationObserver(menuSync).observe(ov,{attributes:true,attributeFilter:['hidden']});
+const menuSync=()=>{document.body.classList.toggle('menu',!ov.hidden);if(ov.hidden)document.body.classList.remove('titled')};menuSync();new MutationObserver(menuSync).observe(ov,{attributes:true,attributeFilter:['hidden']});
 function start(){leaveDaily();if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}begin(isNew())}
 let firstRoom=false;
-function begin(first,relic){sendEnd();firstRoom=!!first&&!daily;if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS=newRS();taken=[];P=newPlayer(CHARS[ci]);if(relic){relic.f(P);taken.push(relic.n);Ach.addTo('relics',relic.n)}genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun();if(!daily){Ads.track('run_start');Ads.prepareRewarded()}}
+function begin(first,relic){sendEnd();firstRoom=!!first&&!daily;if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS=newRS();taken=[];endBy=null;P=newPlayer(CHARS[ci]);if(relic){relic.f(P);taken.push(relic.n);Ach.addTo('relics',relic.n)}genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun();if(!daily){Ads.track('run_start');Ads.prepareRewarded()}}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
    If you left mid-fight you come back at that room's door and its enemies return in full.
@@ -983,22 +1019,29 @@ function addContinue(){const d=Save.getRun(),row=ov.querySelector('.row');if(!d|
  row.parentNode.insertBefore(b,row);const p=row.querySelector('[data-a=start]');if(p){p.classList.remove('main');p.textContent='New run'}b.focus({preventScroll:true})}
 const heroName=id=>(CHARS.find(c=>c.id===id)||{}).n;
 function endNotes(){const nh=Ach.newHeroes().map(heroName),got=RS.ach.got;let h='';if(nh.length)h+=`<p class="newh">New hero unlocked: ${nh.join(', ')}</p>`;
- if(got.length)h+=`<p class="keys" style="display:block">Achievements this run: ${got.join(' · ')}</p>`;return h}
-function runSummary(){const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
- const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}"><img src="${Icons.url(n)}" alt="">${n}</span>`}).join('');
- return `<div class="sum"><span><b>${floorN}/${FINAL}</b>Floor</span><span><b>${f(runT)}</b>Time</span><span><b>${RS.kills}</b>Enemies</span><span><b>${RS.rooms}</b>Rooms</span><span><b>${RS.bosses}</b>Bosses</span><span><b>${RS.embers}</b>Embers</span></div>${items?`<div class="pit">${items}</div>`:''}`}
+ if(got.length)h+=`<p class="note">Achievements this run: ${got.join(' · ')}</p>`;return h}
+/* Build 49: what the defeat and the victory say. The relics are pictures: their names come up under the mouse, under a finger, and with left and right */
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const relicRow=()=>taken.length?`<div class="rl${taken.length>9?' many':''}" role="list" aria-label="Relics of this run">${taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span role="listitem" class="${it.curse?'cu':it.t?'tr':''}" data-n="${n}" data-d="${it.d||''}" aria-label="${n}: ${it.d||''}"><img src="${Icons.url(n)}" alt="" draggable="false"></span>`}).join('')}<div class="tip" hidden></div></div>`:'';
+const floorRow=()=>`<div class="way" role="img" aria-label="Floor ${floorN} of ${FINAL}. Best: floor ${best}">${Array.from({length:FINAL},(_,i)=>`<i class="${i<floorN?'on':''}${i+1===best?' b':''}"></i>`).join('')}</div>`;
+const runNumbers=()=>`<div class="st">${[[clock(runT),'Time'],[RS.kills,RS.kills===1?'Enemy':'Enemies'],[RS.rooms,RS.rooms===1?'Room':'Rooms'],[RS.bosses,RS.bosses===1?'Boss':'Bosses'],[RS.embers,RS.embers===1?'Ember':'Embers']].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join('')}</div>`;
+const FOES={bat:'An Ash Moth',slime:'A Wax Blob',spider:'A Soot Crawler',skull:'A Smoke Puffer',ghost:'A Shade',charger:'A Snuff Beetle',eye:'A Watcher',snuffer:'A Snuffer',wisp:'A Cold Wisp',gloom:'A Gloom'};
+// the name of whoever gave the last hit, or '' when we do not know it: lava and spikes have no name
+const foeName=e=>!e?'':e.type==='boss'?(cur.boss==='twin'?'One of the Twin Wardens':(BOSS[e.kind]||{}).n||''):FOES[e.type]||'';
+const fellTo=()=>{const n=foeName(endBy);return n?`${n} snuffed you out in ${CB.n}.`:`${CHARS[ci].n} fell in ${CB.n}.`};
+// the words on the left (or below) and an empty place where the picture has its candle
+const endScreen=(kind,html)=>{show(`${SCHTML}<div class="L">${html}</div><div class="slot"></div>`);ov.classList.add('scn',kind);setScene(kind)};
 function win(){floorDone();Ach.add('wins');Ach.addTo('winsBy',CHARS[ci].id);Ach.unlock('last_light');if(runT<900)Ach.unlock('speed_burn');if(CHARS[ci].id==='match')Ach.unlock('struck_match');if(P.revived)Ach.unlock('second_wind');
  if(daily){RS.d.f++;RS.d.w=1;dailyOver();return}
  state='won';Save.clearRun();const wins=(Save.get('wins')||0)+1;Save.set('wins',wins);let bt=Save.get('bestTime')||0;if(!bt||runT<bt){bt=runT;Save.set('bestTime',bt)}Ads.happytime();Ads.track('run_won');endMin=runMin();sendEnd();
- const f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
- show(`<h2>The core burns again</h2><p>${CHARS[ci].n} rekindled the heart of the world. The sun will rise once more.</p>${runSummary()}${endNotes()}<p class="keys" style="display:block">Wins: ${wins} · Best time: ${f(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button>${dailyBtn()}<button class="btn" data-a="title">Change character</button></div>`)}
+ endScreen('won',`<h2>The core burns again</h2><p class="sub">${CHARS[ci].n} rekindled the heart of the world. The sun will rise once more.</p>${runNumbers()}${relicRow()}${endNotes()}<p class="note">Wins: ${wins} · Best time: ${clock(bt)}</p><div class="row"><button class="btn main" data-a="start">Play again</button>${dailyBtn()}<button class="btn" data-a="title">Change character</button></div>`)}
 let overNotes=''; // endNotes() announces a new hero once: kept for when the defeat screen is drawn again
 function over(note,again){if(RS.ach.cleared<3)Ach.unlock('burnt_out');if(floorN>=FINAL&&cur.type==='boss'&&cur.en.some(e=>e.kind==='devourer'&&!e.dead))Ach.unlock('so_close');
  if(daily){dailyOver();return}
  state='over';Save.clearRun();if(floorN>best){best=floorN;Save.set('bestFloor',best)}
  const free=!Ads.hasAds(),canRevive=!P.revived&&(free||Ads.rewardedAvailable());
  if(!again){overNotes=endNotes();Ads.track('run_lost',floorN);endMin=runMin()}if(!canRevive&&note===undefined)sendEnd();
- show(`<h2>Your flame went out</h2><p>${CHARS[ci].n} fell in ${CB.n}. Best so far: floor ${best}.</p>${runSummary()}${overNotes}${note?`<p class="keys" style="display:block">${note}</p>`:''}<div class="row">${canRevive?`<button class="btn main" data-a="revive">${free?'Rekindle (once per run)':'Watch an ad to rekindle'}</button>`:''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button>${dailyBtn()}<button class="btn" data-a="title-ad">Change character</button></div>${canRevive?`<p class="keys" style="display:block">${free?'You can continue once per run.':'Continue this run once, with half your wax.'}</p>`:''}`)}
+ endScreen('over',`<h2>Your flame went out</h2><p class="sub">${fellTo()}</p>${floorRow()}${runNumbers()}${relicRow()}${overNotes}${note?`<p class="note">${note}</p>`:''}<div class="row">${canRevive?`<button class="btn main" data-a="revive">${free?'Rekindle (once per run)':'Watch an ad to rekindle'}</button>`:''}<button class="btn${canRevive?'':' main'}" data-a="retry">Try again</button>${dailyBtn()}<button class="btn" data-a="title-ad">Change character</button></div>${canRevive?`<p class="note${free?' dup':''}">${free?'You can continue once per run.':'Continue this run once, with half your wax.'}</p>`:''}`)}
 /* rewarded: continue the same run once, on the same floor and room */
 /* Rekindle: half your wax, 2.5 s untouchable, shots cleared, bosses thrown back.
    The Hollow Wick (4 s) and the Molten Heart (2 s) are blinded by your new flame: no attacks, but you can hit them. */
@@ -1073,7 +1116,7 @@ addEventListener('blur',playerLeft);addEventListener('focus',playerBack);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)playerLeft();else if(document.hasFocus())playerBack()});
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('ia-')){inappAction(a,b);return}if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start'){if(ov.classList.contains('newp')&&!NOFS&&matchMedia('(pointer:coarse)').matches)goFs();start()}else if(a==='continue')continueRun();else if(a==='quit'){saveRun();if(daily)showDaily();else showTitle()}else if(a==='daily'){showDaily()}else if(a==='daily-go'){dailyFs();startDaily()}else if(a==='daily-cont'){dailyFs();continueDaily()}else if(a==='daily-share')dailyShare(b);else if(a==='daily-end')dailyEnd();else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
  else if(a==='howto')show(HOWTO());else if(a==='achs')show(ACHS(state==='title'?'title':'pauseback'));else if(a==='flame'){const fl=Ach.flames();const i=fl.findIndex(f=>f.id===flameId);flameId=fl[(i+1)%fl.length].id;Save.set('flame',flameId);renderPick()}else if(a==='credits')show(CREDITS(state==='title'?'title':'pauseback'));else if(a==='pauseback'){state='play';togglePause()}
- else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
+ else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='hero')pickChar(+b.dataset.i);else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
 document.getElementById('pz').addEventListener('click',togglePause);
 document.getElementById('pz2').addEventListener('click',togglePause);
 let fsNative=false;
@@ -1106,7 +1149,7 @@ Input.attachMouse(cv,()=>state==='play'&&!adActive);
 Input.bindButton(document.getElementById('bomb'),'bomb');Input.bindButton(document.getElementById('bombF'),'bomb');
 Input.on('pause',()=>togglePause());
 // gamepad in menus: D-pad up/down picks a button, A presses it, B goes back
-function ovButtons(){return [...ov.querySelectorAll('button:not([disabled]),a[href]')].filter(b=>b.offsetParent!==null)}
+function ovButtons(){return [...ov.querySelectorAll('button:not([disabled]):not(.hb),a[href]')].filter(b=>b.offsetParent!==null)}
 function padFocus(d){if(ov.hidden||Ads.busy)return;const bs=ovButtons();if(!bs.length)return;let i=bs.findIndex(b=>b.classList.contains('padfocus'));if(i<0)i=bs.indexOf(document.activeElement);
  bs.forEach(b=>b.classList.remove('padfocus'));i=i<0?0:(i+d+bs.length)%bs.length;bs[i].classList.add('padfocus');bs[i].focus({preventScroll:true})}
 Input.on('up',()=>padFocus(-1));Input.on('down',()=>padFocus(1));
@@ -1116,28 +1159,30 @@ Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.qu
 Input.on('bomb',()=>placeBomb());
 Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;if(/^daily/.test(((document.activeElement||{}).dataset||{}).a||''))return; // Enter presses that button itself
  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
-Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(-1)});
-Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(1)});
+Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(-1);else stepRelic(-1)});
+Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(1);else stepRelic(1)});
 Input.on('blur',()=>{if(state==='play')togglePause()});
 {const v=document.getElementById('ver');if(v&&VERSION)v.textContent=VERSION}
 // on itch only: a way in for players who come from the test version
 if(PORTAL)ov.querySelectorAll('[data-a=fsplay],.links').forEach(e=>{if(!e.matches('.links')){if(PAGEFS)e.remove();return}
  const c=e.querySelector('.copy');e.replaceChildren(e.querySelector('[data-a=achs]'),c)});
 if(ITCH&&!PORTAL){const r=ov.querySelector('.row');if(r){const p=document.createElement('p');p.className='itchl';p.innerHTML='<button class="lnk" data-a="sc-itch">Played the test version? Paste your save code</button>';r.after(p)}}
+ov.querySelector('.hrow').innerHTML=CHARS.map((c,i)=>`<button class="hb" data-a="hero" data-i="${i}" tabindex="-1" aria-label="${c.n}"></button>`).join('');
 const TITLE_HTML=ov.innerHTML;
-function renderPick(){const C=CHARS[ci],n=document.getElementById('cn');if(!n)return;const open=Ach.heroOpen(C.id);n.textContent=C.n;const cdE=document.getElementById('cd');cdE.textContent=open?C.d:'Locked · '+Ach.heroLock(C.id);cdE.classList.toggle('lockt',!open);
+function renderPick(){const C=CHARS[ci],n=document.getElementById('cn');if(!n)return;ov.querySelectorAll('.hb').forEach((b,i)=>b.setAttribute('aria-pressed',i===ci));const open=Ach.heroOpen(C.id);n.textContent=C.n;const cdE=document.getElementById('cd');cdE.textContent=open?C.d:'Locked · '+Ach.heroLock(C.id);cdE.classList.toggle('lockt',!open);
  const card=ov.querySelector('.card');if(card)card.classList.toggle('locked',!open);for(const k of ['start','fsplay']){const b=ov.querySelector(`[data-a=${k}]`);if(b)b.disabled=!open}
  const fb=document.getElementById('fl'),fl=Ach.flames();if(fb){fb.hidden=fl.length<2||!open;fb.textContent='Flame: '+Ach.flame(flameId).n}
  document.getElementById('cs').innerHTML=['Health','Damage','Speed','Range'].map((l,j)=>`<span><em>${l}</em>${[1,2,3,4,5].map(i=>`<i class="${i<=C.s[j]?'on':''}"></i>`).join('')}</span>`).join('')}
-function selChar(d){ci=(ci+d+CHARS.length)%CHARS.length;Save.set('charIndex',ci);renderPick();snd(600,0.05,'triangle',0.03)}
+function selChar(d){pickChar((ci+d+CHARS.length)%CHARS.length)}
+function pickChar(i){ci=i;Save.set('charIndex',ci);renderPick();snd(600,0.05,'triangle',0.03)}
 /* Build 38: behind the title there is always a quiet, empty first room, never what is left of the last run */
 let quiet=false;
 function quietRoom(){floorN=1;taken=[];RS=newRS();P=newPlayer(CHARS[ci]);genFloor();if(isNew())snuffStart();entry={x:CX,y:CY};
  tears=[];eb=[];parts=[];booms=[];glows=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
 /* Build 44: the title of a player who has not finished a run yet: name, story, one big Play, three small links */
 function newTitle(){if(!isNew())return;ov.querySelectorAll('.pick,.keys,.tk,.padk,.itchl,.copy,[data-a=fsplay],[data-a=daily]').forEach(e=>e.remove());ov.classList.add('newp');
- const c=document.createElement('canvas');c.id='heroc';c.setAttribute('aria-hidden','true');ov.prepend(c)} // build 45: the candle, bright, above the name
-function showTitle(){sendEnd();state='title';leaveDaily();bankDaily();if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.after(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();dailyTag();newTitle();inappBox()}
+ const c=document.createElement('div');c.className='slot';ov.append(c)} // the picture puts one big candle there
+function showTitle(){sendEnd();state='title';leaveDaily();bankDaily();if(NOFS){document.body.classList.remove('fs');gvSync()}if(!quiet)quietRoom();show(TITLE_HTML);renderPick();{const nh=Ach.newHeroes();if(nh.length){const p=document.createElement('p');p.className='newh';p.textContent='New hero unlocked: '+nh.map(heroName).join(', ');const pk=ov.querySelector('.pick');if(pk)pk.prepend(p)}}const p=ov.querySelector('[data-a=start]');if(p){p.focus({preventScroll:true});ov.querySelectorAll('.padfocus').forEach(b=>b.classList.remove('padfocus'));if(Input.padOn)p.classList.add('padfocus')}addContinue();dailyTag();newTitle();inappBox();titleScene()}
 /* ---------- Build 46: the Daily Flame, screens and flow. Days, points and random numbers: js/daily.js ---------- */
 let homeCi=null; // the hero you had picked, given back when you leave the daily crypt
 const pts=n=>String(n).replace(/\B(?=(\d{3})+$)/g,','),many=(n,w)=>pts(n)+' '+w+(n===1?'':w==='boss'?'es':w==='enemy'?'':'s');
@@ -1147,7 +1192,7 @@ function enterDaily(day){if(homeCi===null)homeCi=ci;daily={day}}
 // a run left unfinished on an earlier day cannot go on: what it had scored counts for that day
 function bankDaily(){const r=Save.getDailyRun();if(!r||r.day===Daily.today())return;const n=Daily.score((r.RS||{}).d);if(n>0)Daily.record(r.day,n);Save.clearDailyRun()}
 const dailyRun=()=>{const r=Save.getDailyRun();return r&&r.day===Daily.today()?r:null},dailyPlayed=()=>Daily.best(Daily.today())!==null||!!dailyRun();
-const dailyBtn=()=>dailyPlayed()?'':'<button class="btn dly" data-a="daily">Today\'s crypt is waiting</button>';
+const dailyBtn=()=>dailyPlayed()?'':'<button class="btn dly" data-a="daily">Today\'s crypt<span class="lg"> is waiting</span></button>';
 function dailyTag(){const b=ov.querySelector('[data-a=daily]');if(b&&!dailyPlayed())b.insertAdjacentHTML('beforeend','<em>New</em>')}
 function dailyFs(){if(!NOFS&&matchMedia('(pointer:coarse)').matches&&!document.body.classList.contains('fs'))goFs()}
 function startDaily(){const r=Save.getDailyRun();if(r){const n=Daily.score((r.RS||{}).d);if(n>0)Daily.record(r.day,n);Save.clearDailyRun()} // a run given up still counts
@@ -1167,7 +1212,7 @@ function dailyTick(){const c=document.getElementById('dpc');if(!c)return;if(dlDa
 let dEnd=null;
 function dailyOver(){state='over';Save.clearDailyRun();const n=Daily.score(RS.d),old=Daily.best(daily.day);Ads.track('daily_score',n);dEnd={day:daily.day,n,d:RS.d,top:Daily.record(daily.day,n),lit:old===null};dailyEnd();dEnd.lit=false}
 function dailyEnd(){const e=dEnd,d=e.d,p=Daily.PTS,late=e.day!==Daily.today(),b=Daily.best(e.day);
- show(`<h2>${d.w?'The core burns again':'Your flame went out'}</h2><div class="dbig">${pts(e.n)}</div><p class="dtop">${e.top?`Your best ${late?'that day':'today'}`:`Your best ${late?'that day':'today'}: ${pts(b)}`}</p><p class="dpts">${[many(d.f,'floor')+' cleared '+pts(d.f*p.floor),many(d.b,'boss')+' '+pts(d.b*p.boss),(d.k===1?'1 enemy':pts(d.k)+' enemies')+' '+pts(d.k*p.enemy),...(d.w?['victory '+pts(p.win)]:[])].map(x=>`<span>${x}</span>`).join(' · ')}</p>${wickRow(e.lit?e.day:'')}<p class="dfoot">${Daily.streak()?burning(Daily.streak())+'. ':''}${late?'A new crypt is open.':'A new crypt opens tomorrow.'}</p><div class="row"><button class="btn main" data-a="retry">${late?"Today's crypt":'Try again'}</button><button class="btn" data-a="daily-share">Share score</button><button class="btn" data-a="daily">Back</button></div>`);
+ endScreen(d.w?'won':'over',`<h2>${d.w?'The core burns again':'Your flame went out'}</h2><div class="dbig">${pts(e.n)}</div><p class="dtop">${e.top?`Your best ${late?'that day':'today'}`:`Your best ${late?'that day':'today'}: ${pts(b)}`}</p><p class="dpts">${[many(d.f,'floor')+' cleared '+pts(d.f*p.floor),many(d.b,'boss')+' '+pts(d.b*p.boss),(d.k===1?'1 enemy':pts(d.k)+' enemies')+' '+pts(d.k*p.enemy),...(d.w?['victory '+pts(p.win)]:[])].map(x=>`<span>${x}</span>`).join(' · ')}</p>${wickRow(e.lit?e.day:'')}<p class="dfoot">${Daily.streak()?burning(Daily.streak())+'. ':''}${late?'A new crypt is open.':'A new crypt opens tomorrow.'}</p><div class="row"><button class="btn main" data-a="retry">${late?"Today's crypt":'Try again'}</button><button class="btn" data-a="daily-share">Share score</button><button class="btn" data-a="daily">Back</button></div>`);
  ov.classList.add('dl')}
 // the text to share: date, the day's best score, seven candles; the link only where links are allowed
 function shareText(){const [y,m,d]=dEnd.day.split('-').map(Number),mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1];
@@ -1196,18 +1241,67 @@ function inappAction(a,b){if(a==='ia-off'){inappOff=true;clearTimeout(inappT);co
 async function inappCopy(b){let ok=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(GAMEURL);ok=true}}catch(e){}
  if(!ok)ok=copyOld(GAMEURL);
  if(ok)b.textContent='Copied ✓';else{const h=ov.querySelector('.iahow');if(h){h.textContent='zengrovegames.itch.io/candle-crypt';h.hidden=false}}}
-function drawHeroCandle(){const c=document.getElementById('heroc');if(!c)return;const h=c.clientHeight||80,w=c.clientWidth||80,q=Math.max(1,dpr),cw=Math.round(w*q),ch=Math.round(h*q);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
- const g=c.getContext('2d'),old=ctx,k=ch/HEROH;ctx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(k,0,0,k,cw/2,0);
- try{drawBody('candle',0,HEROY,0,1)}finally{ctx=old}}
-const HEROH=52,HEROY=35; // the candle's height with its flame, and where its body sits in it
-function drawPortrait(){drawHero(document.getElementById('pc'),CHARS[ci].id,!Ach.heroOpen(CHARS[ci].id))}
+/* ---------- Build 49: the big picture behind the title, the defeat and the victory (js/scene.js) ----------
+   Two canvases fill the overlay: the first is painted when something changes (size, hero), the second has only flames and smoke.
+   The words and buttons are ordinary HTML; the picture looks where they ended up and builds itself around them:
+   the heroes stand on their own buttons (.hb), and one empty place (.slot) keeps room for the candle on the other screens. */
+const SCHTML='<div class="sc" aria-hidden="true"><canvas></canvas><canvas></canvas></div>';
+let scn=null; // {mode:'title'|'new'|'over'|'won', ...} while such a screen is open
+const CALM=matchMedia('(prefers-reduced-motion:reduce)'),FOOT={candle:14,tallow:15,match:16,lantern:17,tealight:12};
+function setScene(mode){scn={mode,key:'',live:[],odd:0};sceneFit()}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(scn)scn.w=0}); // measured with other letters: once more
+function titleScene(){ov.classList.add('scn');document.body.classList.add('titled');setScene(ov.classList.contains('newp')?'new':'title')}
+// the size of the screen decides the size of the words (--u) and where they stand: beside the picture, or under it on upright phones (.pt)
+function sceneFit(){const w=ov.clientWidth,h=ov.clientHeight;if(!w||!h)return;
+ const n=ov.childElementCount+ov.querySelectorAll('.inapp [hidden]').length;if(w!==scn.w||h!==scn.h||n!==scn.n){scn.w=w;scn.h=h;scn.n=n;const pt=w<h*1.1,u=pt?lim(Math.min(w/390,h/640),.8,1.9):lim(Math.min(w/1024,h/576),.5,2.4);scn.pt=pt;scn.u=u;ov.classList.toggle('pt',pt);ov.classList.toggle('lo',!pt&&h<=430);let z=u;const fit=()=>ov.style.setProperty('--u',z+'px');fit();while(z>(pt?.62:.5)&&ov.scrollHeight>h+1){z*=.96;fit()}} // many relics, a new hero, long names: the words get a little smaller rather than fall off
+ const el=ov.querySelector(scn.mode==='title'?'.hrow':'.slot');if(!el)return;const o=ov.getBoundingClientRect(),b=el.getBoundingClientRect(),x=b.left-o.left,y=b.top-o.top+ov.scrollTop,q=Math.min(dpr,Math.sqrt(4e6/(w*h)));
+ const key=[w,h,x,y,b.width,b.height,q,ci,scn.mode==='title'?CHARS.map(c=>Ach.heroOpen(c.id)):''].join();if(key===scn.key)return;scn.key=key;paintScene({x,y,w:b.width,h:b.height},q)}
+// a hero on its own small canvas, with its flame left out: heroPic says where the flame goes. asleep: its flame is out; dark: still locked
+const heroPics=new Map();
+function heroPic(id,px,dark){px=Math.max(.5,Math.round(px*8)/8);const key=id+px+dark;let r=heroPics.get(key);if(r)return r;const c=document.createElement('canvas'),g=c.getContext('2d'),old=ctx,fire=Look.flame;let fl=null;c.width=Math.ceil(60*px);c.height=Math.ceil(70*px);g.scale(px,px);
+ ctx=g;Look.flame=(a,x,y,s)=>{fl=[x-30,y-52-FOOT[id],s]};try{drawBody(id,30,52,0,.1)}finally{ctx=old;Look.flame=fire}
+ r={c:dark?Scene.dark(c,1.1*px):c,fl:dark?null:fl};if(heroPics.size>40)heroPics.clear();heroPics.set(key,r);return r}
+function putHero(c,id,x,y,s,q,dark){const p=heroPic(id,s*q,dark);c.drawImage(p.c,x-30*s,y-(52+FOOT[id])*s,60*s,70*s);if(p.fl)scn.live.push([x+p.fl[0]*s,y+p.fl[1]*s,p.fl[2]*s])}
+// the shape of whoever gave the last hit, big and dim behind the candle. Painted from a copy, on its own canvas, without chance and without sparks
+function foeShape(c,x,y,size,q){const e={...endBy,x:P.x,y:P.y-30,t:1.2,wind:0,ch:0,stun:0,inv:0,flash:0,burn:0,wake:0,app:0,champ:false,vx:0,vy:0,st:9},R=e.r*2.1+30,k=size/(e.type==='boss'?e.r:e.r*1.25),n=Math.ceil(2*R*k*q),o=document.createElement('canvas'),g=o.getContext('2d'),old=ctx,rnd0=Math.random,ps=parts;o.width=o.height=n;g.setTransform(k*q,0,0,k*q,(R-e.x)*k*q,(R-e.y)*k*q);
+ const sc=cur.sconces,sp=Look.sprite;ctx=g;noShadow=true;parts=[];cur.sconces=[];Math.random=()=>.999;
+ Look.sprite=(key,w,h,paint)=>{const z=document.createElement('canvas'),a=k*q*1.1;z.width=Math.ceil(w*a);z.height=Math.ceil(h*a);const t=z.getContext('2d');t.scale(a,a);t.translate(w/2,h/2);paint(t);return{c:z,w:z.width/a,h:z.height/a,x:w/2,y:h/2}}; // its stones as sharp as this size asks
+ try{paintEnemy(e)}finally{ctx=old;noShadow=false;parts=ps;cur.sconces=sc;Math.random=rnd0;Look.sprite=sp}
+ g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(12,6,20,.5)';g.fillRect(0,0,n,n);const m=R*k;c.save();c.shadowColor='rgba(150,100,170,.5)';c.shadowBlur=16*q;c.drawImage(o,x-m,y-m,2*m,2*m);c.restore();
+ if(e.kind==='warden')for(const s of[-1,1])Look.glow(c,x+s*12.6*k*e.r/38,y-4.4*k*e.r/38,24*k*e.r/38,'255,176,60',.8)}
+function paintScene(b,q){const {w,h,mode,pt,u}=scn,C=ov.querySelectorAll('.sc canvas'),c=C[0].getContext('2d',{alpha:false});scn.live=[];scn.ember=null;scn.done=false;
+ const cx=b.x+b.w/2,B=b.y+b.h;let gy,feet,half,step=0,s=1;
+ if(mode==='title'){step=b.w/CHARS.length;s=Math.min(step/42,b.h/72);feet=B-33*lim(s/2,.7,1.4);gy=feet-(pt?36:64)*u;half=Math.min(b.w*(pt?.5:.52),gy*.9,(w-cx)*(pt?.9:.82))}
+ else if(pt){feet=B-14*u;gy=feet-34*u;half=Math.min(b.w*.44,gy*.9)}
+ else{gy=h*(mode==='new'?.7:.68);feet=gy+(h-gy)*(mode==='new'?.42:mode==='over'?.4:.36);half=Math.min(h*.44,b.w*.44)}
+ const o=scn.o={w,h,cx,gy,half,k:pt?Math.max(.6,half/200):u,mood:mode==='over'?'dead':mode==='won'?'born':'dying',side:pt?'down':'left',words:B};
+ for(const x of C){x.width=Math.round(w*q);x.height=Math.round(h*q)}c.drawImage(Scene.back(o,q),0,0);c.scale(q,q);
+ if(mode==='title'){const X=i=>b.x+(i+.5)*step,S=i=>i===ci?s*1.32:s*.95,y=i=>i===ci?feet+4*s:feet,open=CHARS.map(k=>Ach.heroOpen(k.id));if(open[ci])Scene.glow(c,X(ci),y(ci),S(ci));
+  CHARS.forEach((k,i)=>{if(!open[i])Look.oval(c,X(i),y(i)+1,14*S(i),3.6*S(i),'rgba(0,0,0,.45)');else if(i!==ci)Look.oval(c,X(i),y(i)+1,13*S(i),3.4*S(i),'rgba(0,0,0,.4)')});
+  CHARS.forEach((k,i)=>{putHero(c,k.id,X(i),y(i),S(i),q,!open[i]);if(!open[i])Scene.lock(c,X(i),y(i)+(i===ci?15:16)*lim(s/2,.7,1.4),lim(s/2.1,.72,1.4))})}
+ else if(mode==='new'){s=pt?b.h*.72/52:5.2*u;Scene.glow(c,cx,feet,s*.9);putHero(c,'candle',cx,feet,s,q)}
+ else if(mode==='over'){s=pt?b.h/100:3.6*u;if(endBy)foeShape(c,cx,pt?b.y+b.h*.44:h*.42,pt?b.h*.27:99*u,q);scn.ember=[...Scene.melted(c,cx,feet,s),s]}
+ else{step=pt?b.w/5.3:Math.min(84*u,b.w/5.4);s=pt?Math.min(step/36,b.h/90):step/37;const L=CHARS.map((k,i)=>i).filter(i=>i!==ci),at=[-1.06,1.06,-2,2],lit=i=>i===ci||Ach.heroOpen(CHARS[i].id); // the one who did it stands in the middle, burning
+  const row=[...L.map((i,j)=>[i,cx+at[j]*step,feet-(j>1?4*s:0),s]),[ci,cx,feet+5*s,s*1.45]];for(const [i,x,y,z] of row)if(lit(i))Scene.glow(c,x,y,z*.62);
+  for(const [i,x,y,z] of row){Look.oval(c,x,y+1,14*z,3.6*z,'rgba(0,0,0,.45)');putHero(c,CHARS[i].id,x,y,z,q,!lit(i));if(!lit(i))Scene.lock(c,x,y+7*z,lim(z/2.1,.72,1.6))}}
+ scn.q=q;sceneFire()}
+function sceneFire(){const C=ov.querySelectorAll('.sc canvas')[1],c=C.getContext('2d'),q=scn.q,t=CALM.matches?1:now,F=flameCol();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,C.width,C.height);c.scale(q,q);Scene.flames(c,scn.o,t);
+ for(const [x,y,s] of scn.live)Look.flame(c,x,y,s,t+x*.01,F.o,F.i,Math.sin(t*2.6+x)*.09);if(scn.ember)Scene.smoke(c,scn.ember[0],scn.ember[1],scn.ember[2],t);scn.done=true}
+// every frame while the picture is up: has anything moved? then the fire, 30 times a second at most. Nothing of this runs during play
+function sceneTick(){sceneFit();scn.odd^=1;if(scn.odd&&scn.done||CALM.matches&&scn.done)return;sceneFire()}
+/* the names of the relics on the defeat and victory screens: the nearest one to the mouse or the finger */
+function nameRelic(el){const r=ov.querySelector('.rl'),t=r&&r.querySelector('.tip');if(!t)return;r.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));t.hidden=!el;if(!el)return;el.classList.add('on');t.innerHTML='<b></b><span></span>';t.firstChild.textContent=el.dataset.n;t.lastChild.textContent=el.dataset.d;
+ const m=el.offsetLeft+el.offsetWidth/2;t.style.left=lim(m-t.offsetWidth/2,0,Math.max(0,r.clientWidth-t.offsetWidth))+'px';t.style.top=el.offsetTop-t.offsetHeight-5+'px'}
+function relicAt(e){const r=e.target.closest&&e.target.closest('.rl');if(!r){nameRelic(null);return}let n=null,d=1e9;for(const x of r.querySelectorAll('[data-n]')){const b=x.getBoundingClientRect(),q=Math.hypot(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2);if(q<d){d=q;n=x}}nameRelic(d<60?n:null)}
+for(const ev of['pointermove','pointerdown'])ov.addEventListener(ev,e=>{if(scn)relicAt(e)});ov.addEventListener('pointerleave',e=>{if(scn&&e.pointerType==='mouse')nameRelic(null)});
+function stepRelic(d){if(!scn||ov.hidden||(state!=='over'&&state!=='won'))return;const L=[...ov.querySelectorAll('.rl [data-n]')];if(L.length)nameRelic(L[(L.findIndex(x=>x.classList.contains('on'))+d+L.length+(d<0&&!L.some(x=>x.classList.contains('on'))?1:0))%L.length])}
 function drawHero(c,id,dark){if(!c)return;const want=Math.round(72*dpr);if(c.width!==want){c.width=want;c.height=want}
  const g=c.getContext('2d'),old=ctx;ctx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,want,want);g.setTransform(dpr*1.35,0,0,dpr*1.35,0,0);
  const x=26.7,y=37,gl=g.createRadialGradient(x,y-12,1,x,y-12,22);gl.addColorStop(0,'rgba(255,190,80,.5)');gl.addColorStop(1,'rgba(255,190,80,0)');g.fillStyle=gl;g.fillRect(0,0,54,54);
  try{drawBody(id,x,y,0,1)}finally{ctx=old}
  if(dark){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(34,20,42,.74)';g.fillRect(0,0,54,54);g.globalCompositeOperation='source-over';ctx=g;try{circ(42,43,9,'rgba(13,8,17,.92)');g.save();g.translate(42,42);g.scale(.62,.62);padlock(0,0,'#cbb6c6');g.restore()}finally{ctx=old}}}
 renderPick();
-bankDaily();quietRoom();addContinue();dailyTag();newTitle();inappBox();
+bankDaily();quietRoom();addContinue();dailyTag();newTitle();inappBox();titleScene();
 /* phones often close a tab without any warning: save whenever the page goes out of view */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 /* iOS can suspend audio after a call or app switch: wake it on the next tap or key */
@@ -1237,6 +1331,7 @@ function loop(t){quality(t-last);const dt=Math.min(0.033,Math.max(0,(t-last)/100
  const playing=state==='play'&&!adActive;if(playing!==wasPlaying){wasPlaying=playing;if(playing)Ads.gameplayStart();else Ads.gameplayStop()}
  const aimOn=Input.mouse.on&&state==='play'&&!adActive;if(aimOn!==aimCls){aimCls=aimOn;document.body.classList.toggle('mouseaim',aimOn)}
  if(Input.padSeen&&!padCls){padCls=true;document.body.classList.add('haspad')}
- draw();if(state==='title'){drawPortrait();drawHeroCandle();dailyTick()}requestAnimationFrame(loop)}
+ if(scn&&!ov.hidden)sceneTick();else draw(); // the big picture covers the whole room: no need to paint both
+ if(state==='title')dailyTick();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }

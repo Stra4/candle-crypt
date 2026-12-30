@@ -58,7 +58,10 @@ with sync_playwright() as p:
     check('every relic and every curse has a picture of its own',r['n']==43 and not r['miss'] and not r['extra'] and r['same']==0 and not r['thin'],r);check('no picture is cut at its edge',not r['cut'],r['cut'])
     ev("state='pause';ov.hidden=true");g.context.close()
     tag[0]='icons in menus';g,ev=open_();g.click('[data-a=start]');ev("taken=['Hot Wax','Bat Wing','Dim Flame'];togglePause()");IM="[...document.querySelectorAll('#ov .pit span')].map(s=>[s.textContent,!!s.querySelector('img')&&s.querySelector('img').src===__ev('Icons.url('+JSON.stringify(s.textContent)+')')])"
-    want=[['Hot Wax',True],['Bat Wing',True],['Dim Flame',True]];check('Pause: a picture beside every name',g.evaluate(IM)==want,g.evaluate(IM));g.click('[data-a=resume]');ev('over()');check('end of a run: a picture beside every name',g.evaluate(IM)==want,g.evaluate(IM));g.context.close()
+    want=[['Hot Wax',True],['Bat Wing',True],['Dim Flame',True]];check('Pause: a picture beside every name',g.evaluate(IM)==want,g.evaluate(IM));g.click('[data-a=resume]');ev('over()');q=ev("[...ov.querySelectorAll('.rl [data-n]')].map(s=>[s.dataset.n,s.querySelector('img').src===Icons.url(s.dataset.n)])");check('end of a run: a picture for every relic',q==want,q)
+    q=[]
+    for i in range(3):g.hover(f'.rl [data-n] >> nth={i}');q.append([g.inner_text('.tip b'),g.is_visible('.tip b')])
+    check('end of a run: the name of each one comes up under the mouse',q==want,q);g.context.close()
 
     # ---------- pictures take no random numbers of the game ----------
     tag[0]='random';g,ev=open_();r=ev("""(()=>{state='pause';ov.hidden=true;const M=Math.random;let n=0;const N=[...ITEMS,...CURSES].map(i=>i.n);Look.scale(.9);Math.random=()=>{n++;return M()};let s=0;SEED=()=>{s++;return .5};try{let id=0;

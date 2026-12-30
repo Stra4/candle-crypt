@@ -33,7 +33,6 @@ h1,h2,h3,.btn{font-family:"Alegreya SC",Georgia,serif}
 .ov p{margin:0;max-width:48ch;color:#d8c8bd;font-size:15px}
 .ov .keys{font-size:13px;color:var(--dim)}
 .ov .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.ov .story{font-size:14px;font-style:italic;color:#d8c8bd;margin-top:-4px}
 .ov .copy{color:var(--dim);opacity:.85}
 .ov .links{font-size:12px;color:var(--dim);margin:0}
 .ov .btn:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.6)}
@@ -59,17 +58,10 @@ body.mouseaim #cv{cursor:none}
 body.gv .foot{display:none}
 @media (max-width:560px),(max-height:330px){.ov .copy,body.haspad .ov .padk{display:none}}
 @media (pointer:coarse) and (max-height:560px){.ov .copy{display:none}}
-.pick{display:flex;align-items:center;gap:8px;width:min(100%,470px)}
 .arr{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #5a4253;background:#24172a;color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
 .arr:hover{border-color:var(--amber)}.arr:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.card{flex:1;display:flex;gap:10px;align-items:center;background:rgba(36,23,42,.75);border:1px solid #5a4253;border-radius:12px;padding:8px 10px;text-align:left}
-#pc{width:72px;height:72px;flex:none}
 .card b{font-family:"Alegreya SC",Georgia,serif;font-size:21px;color:var(--amber);display:block;line-height:1.1}
-.ov .card p{margin:2px 0 5px;font-size:13px;line-height:1.35;color:#d8c8bd;max-width:none}
-.stats{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:12px;color:var(--dim)}
-.stats span{white-space:nowrap;display:flex;align-items:center;gap:2px}.stats span em{font-style:normal;min-width:4.4em}
-.stats i{display:inline-block;flex:none;width:8px;height:8px;border-radius:2px;background:#4a3546}.stats i.on{background:var(--amber)}
-@media (max-width:560px),(max-height:330px){.ov{gap:6px;padding:6px}.ov h2{font-size:22px}.ov .card p{display:none}.stats{grid-template-columns:auto;gap:0;font-size:11px}.ov .tk,.ov .story{display:none!important}.stats i{width:7px;height:7px}.card{padding:5px 8px}#pc{width:56px;height:56px}.ov p.intro{display:none}.ov .btn{min-height:44px;font-size:16px;padding:0 14px}}
+@media (max-width:560px),(max-height:330px){.ov{gap:6px;padding:6px}.ov h2{font-size:22px}.ov .tk{display:none!important}.ov p.intro{display:none}.ov .btn{min-height:44px;font-size:16px;padding:0 14px}}
 .pad{display:none;touch-action:none;user-select:none;-webkit-user-select:none;flex-direction:column;align-items:center;gap:4px;padding:4px 0}
 .pad span,.bw span{font-size:13px;color:var(--dim)}
 .base{width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,#2a1d2c,#170e19);border:2px solid #4a3546;display:grid;place-items:center}
@@ -132,10 +124,8 @@ body:not(.fs) #fsx{display:none}
 .pit span.tr{border-color:#b07a40;color:#ffcf8a}.pit span.cu{border-color:#7a4fd0;color:#c9b0ff}
 @media (max-width:560px),(max-height:330px){.pst{grid-template-columns:repeat(2,auto);font-size:12px}.pit{display:none}}
 
-/* end-of-run summary */
 .sum{display:grid;grid-template-columns:repeat(3,auto);gap:6px 22px;justify-content:center}.sum span{display:grid;font-size:12px;color:#a8949c;text-align:center}.sum b{font:700 22px "Alegreya SC",Georgia,serif;color:#efe3d0}
 @media (max-width:560px),(max-height:330px){.sum{gap:2px 14px}.sum b{font-size:16px}}
-.ov .cont{display:block;margin:0 auto 8px;max-width:100%}
 #bomb.cool{opacity:.45}
 /* Build 39/40: the touch flare shows its recharge as a thin ring on its rim: it fills clockwise from 12 o'clock.
    The icon stays whole, only dimmed, while it refills; when ready the ring is full and a soft warm glow surrounds the button. */
@@ -165,15 +155,12 @@ body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-se
 .ov .sccode::placeholder{color:#7a6a76}
 .ov p.scerr{color:#ff6b5e}
 .ov p.scmsg{color:var(--amber);font-size:13px}
-.ov .itchl{font-size:13px;color:var(--dim);margin-top:-4px}
 @media (pointer:coarse){.ov .sccode{font-size:16px}}
 @media (max-width:560px),(max-height:330px){.sum.sc4{gap:2px 12px}.ov .sccode{font-size:12px}.ov .sccode{max-height:3.2em}}
 @media (pointer:coarse){.ov #scp{font-size:16px}}
 /* short screens (phones in landscape): tighter menus; if a screen is still too tall it scrolls instead of being cut off */
 .ov{justify-content:safe center;overflow-y:auto;overscroll-behavior:contain}
-@media (max-height:420px){.ov{gap:6px;padding:8px 16px}.ov .story{margin-top:0}}
-/* short screens with a run to continue: the controls line goes (it is also in How to play), so the title still fits */
-@media (max-height:420px){.ov{padding:6px 16px}.ov:has(.cont){gap:4px}.ov:has(.cont) .tk,.ov:has(.cont) .keys{display:none!important}.ov .cont{margin:0 auto;min-height:42px;font-size:18px}.ov:has(.cont) h2{font-size:30px}.ov:has(.cont) .story{font-size:13px;line-height:1.3}}
+@media (max-height:420px){.ov{gap:6px;padding:8px 16px}}
 
 /* build number, small, on the title */
 .ov .ver{position:absolute;right:10px;bottom:6px;margin:0;font-size:11px;color:var(--dim);opacity:.75;pointer-events:none}
@@ -194,21 +181,19 @@ body.embed .guide,body.embed .foot,body.embed .top>div:first-child{display:none}
 .ov p.links{max-width:none}
 
 /* Build 42: "open in your browser", on the title and only in in-app browsers (js/game.js, inappBox).
-   Landscape: a strip above the title, which gives up its story and controls lines on short screens.
-   Portrait: a box at the bottom of the screen, away from the small game window and its Play button. */
+   A strip above the title; on upright phones a box over the picture. It never covers Play. */
 .inapp{position:relative;z-index:13;display:flex;align-items:center;justify-content:center;gap:6px 14px;width:min(100%,620px);padding:5px 10px;background:#24172a;border:1px solid var(--amber);border-radius:10px}
 .ov .inapp p{font-size:13px;line-height:1.3;color:var(--ink);text-align:left;max-width:none}
 .inapp .iahow{display:block;color:var(--amber)}.inapp .iahow[hidden]{display:none}
 .iarow{display:flex;flex:none;align-items:center;gap:10px}
 .ov .inapp .btn{display:inline-flex;align-items:center;min-height:36px;font-size:15px;padding:0 12px;text-decoration:none;white-space:nowrap}
 .inapp .lnk{font-size:12px;color:var(--dim);white-space:nowrap;min-height:36px}
-@media (max-height:420px){.ov.hasinapp{gap:4px;padding:4px 16px}.ov.hasinapp .story,.ov.hasinapp .tk,.ov.hasinapp .keys{display:none!important}.ov.hasinapp:has(.cont) h2{font-size:23px}}
 @media (orientation:portrait){
- .inapp{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:15;width:auto;max-width:460px;margin:0 auto;flex-direction:column;gap:10px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.6)}
- .ov .inapp p{font-size:15px;text-align:center;text-wrap:balance}
+ .inapp{width:auto;max-width:460px;margin:0 auto;flex-direction:column;gap:4px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+ .ov .inapp p{font-size:14px;text-align:center;text-wrap:balance}
  .iarow{flex-wrap:wrap;justify-content:center;gap:4px 10px}
  .ov .inapp .btn{min-height:44px;font-size:16px}
- .inapp .lnk{flex-basis:100%;min-height:36px;margin-bottom:-6px}}
+ .inapp .lnk{flex-basis:100%;min-height:36px}}
 
 /* Build 43: touch devices that cannot put a page in full screen (iPhone): no button that promises it, and the game view fills
    exactly the visible part of the browser (--vvh, see fitView() in js/game.js), inside the safe area (notch, home bar).
@@ -223,20 +208,13 @@ body.nofs.gv #bombF{right:calc(var(--sar) + 62px);top:max(calc(var(--sat) + var(
 /* Build 44: an open menu hides the touch controls; they come back, in the same places, with the game */
 body.menu #pz2,body.menu #bombF{visibility:hidden}
 @media (pointer:coarse){body.menu .pad,body.menu .bw{visibility:hidden}body.menu #pz{display:none}}
-/* the first title: name, story, one big Play, three small links */
-.ov.newp{gap:18px}
-.ov.newp h2{font-size:clamp(38px,9vw,84px);text-shadow:0 0 34px rgba(255,150,40,.35)}
-.ov.newp .story{display:block!important;font-size:clamp(14px,2vw,20px);line-height:1.4;max-width:42ch;margin:0;text-wrap:balance}
-.ov.newp .row .btn.main{font-size:clamp(22px,3vw,30px);min-height:clamp(52px,8vw,68px);min-width:clamp(170px,24vw,250px)}
-.ov.newp .links{font-size:13px}
-@media (max-width:560px){.ov.newp{gap:9px}.ov.newp .story{line-height:1.3}}
-@media (max-height:420px){.ov.newp{gap:12px}.ov.newp h2{font-size:54px}.ov.newp .story{font-size:16px}.ov.newp.hasinapp{gap:8px}}
 /* pause, defeat and victory on touch screens: every button in view, or a swipe away. Upright the menu takes the whole screen,
    not only the small game window. Centred with auto margins: a menu that is too tall then scrolls from its very top. */
 @media (pointer:coarse){
- .ov.menu{justify-content:flex-start;touch-action:pan-y;-webkit-overflow-scrolling:touch}
- .ov.menu>:first-child{margin-top:auto}.ov.menu>:last-child{margin-bottom:auto!important}
- .ov.menu>*{flex:none}
+ .ov.menu:not(.scn){justify-content:flex-start}
+ .ov.menu{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+ .ov.menu:not(.scn)>:first-child{margin-top:auto}.ov.menu:not(.scn)>:last-child{margin-bottom:auto!important}
+ .ov.menu:not(.scn)>*{flex:none}
 }
 @media (pointer:coarse) and (max-height:420px){.ov.menu{gap:5px}.ov.menu .sum:not(.sc4){grid-template-columns:repeat(6,auto);gap:2px 18px}}
 @media (pointer:coarse) and (orientation:portrait){
@@ -244,20 +222,12 @@ body.menu #pz2,body.menu #bombF{visibility:hidden}
  .ov.menu h2{font-size:32px}.ov.menu .pit{display:flex}
 }
 
-/* Build 45: the candle above the name on the first title. Its size follows the room there is */
-#heroc{flex:none;height:112px;width:112px;margin-bottom:-10px;filter:drop-shadow(0 0 16px rgba(255,170,60,.75)) drop-shadow(0 0 40px rgba(255,140,40,.45))}
-@media (max-height:560px){#heroc{height:92px;width:92px}}
-@media (max-height:420px){#heroc{height:72px;width:72px;margin-bottom:-6px}}
-@media (max-width:560px){#heroc{height:32px;width:32px;margin-bottom:-4px;filter:drop-shadow(0 0 8px rgba(255,170,60,.8))}.ov.newp{gap:4px}.ov.newp h2{line-height:1}}
-@media (max-height:345px){#heroc{height:52px;width:52px}}
-@media (max-height:420px){.hasinapp #heroc{height:44px;width:44px}}
 /* a touch screen played with keyboard or mouse (laptops): no touch controls until the screen is touched again */
 body.kbm .pad,body.kbm .bw,body.kbm #bombF{visibility:hidden}
 /* a package for a game portal (data-portal on <html>): the game and nothing else, in whatever frame the page gives it.
    On CrazyGames the page also owns full screen and the "turn your phone" screen */
 [data-portal] body{overflow:hidden;background:#07040a}
 [data-portal] .top,[data-portal] .guide,[data-portal] .foot,[data-portal=crazygames] .rot,[data-portal] #fsb,[data-portal=crazygames] #fsx,[data-portal=crazygames] [data-a=fsplay],[data-portal] [data-a=savecode],[data-portal] .links a{display:none!important}
-@media (max-width:560px) and (min-height:500px){[data-portal] #heroc{height:92px;width:92px}[data-portal] .ov.newp{gap:14px}}
 
 /* Build 46: the Daily Flame */
 .ov .btn.dly{position:relative;border-color:var(--amber);color:var(--amber)}
@@ -272,8 +242,9 @@ body.kbm .pad,body.kbm .bw,body.kbm #bombF{visibility:hidden}
 .wicks .td{color:var(--amber);font-weight:700}.wicks .td:not(.lit) .bd{stroke:var(--amber);stroke-width:1.6;stroke-dasharray:3.4 2.4}
 .wicks .now .fl{transform-origin:20px 24px;animation:lightup .7s .35s cubic-bezier(.2,1.6,.5,1) backwards}.wicks .now .gl{animation:glowup .9s .35s ease-out backwards}.wicks .now .bd{animation:waxup .7s .35s backwards}
 @keyframes lightup{0%{transform:scale(0)}}@keyframes glowup{0%{opacity:0}45%{opacity:1;fill:rgba(255,190,90,.75)}}@keyframes waxup{0%{fill:#3b2c40}}
+.dcard{display:flex;align-items:center;background:rgba(36,23,42,.75);border:1px solid #5a4253;border-radius:12px;text-align:left}
 .ov .dcard{flex:none;width:auto;min-width:min(100%,330px);gap:14px;padding:8px 22px 8px 12px}
-.ov .dcard p{display:block;font-size:15px;margin:4px 0 0}
+.ov .dcard p{display:block;font-size:15px;line-height:1.35;color:#d8c8bd;margin:4px 0 0}
 #dpc{width:72px;height:72px;flex:none}
 .ov .dfoot{font-size:13px;color:var(--dim)}
 .ov .dbest b{font:700 20px "Alegreya SC",Georgia,serif;color:var(--amber)}
@@ -285,14 +256,115 @@ body.kbm .pad,body.kbm .bw,body.kbm #bombF{visibility:hidden}
 @media (max-width:420px){.wicks{gap:0}.wicks span{width:46px}}
 .ov #dsh{max-height:none;height:7em}
 @media (max-width:560px){.ov.dl h2{font-size:32px}}
-/* the title has one more button: it still fits, with and without Continue */
-@media (max-height:530px) and (min-height:421px) and (min-width:561px){.ov:has(.pick){gap:8px;padding:8px 16px}.ov:has(.pick) .story{max-width:none;margin:0;font-size:14px}.ov:has(.pick):has(.cont){gap:7px}.ov:has(.pick):has(.cont) h2{font-size:32px;line-height:1}.ov:has(.pick):has(.cont) .keys{display:none!important}}
-@media (max-height:345px) and (min-width:561px){.ov:has(.pick){gap:4px;padding:4px 16px}.ov:has(.pick) .story{max-width:none;font-size:13px}.ov:has(.pick) .tk{display:none!important}.ov:has(.pick) h2{font-size:28px}}
-@media (pointer:coarse) and (orientation:portrait){body.embed .ov:has(.pick){position:fixed;top:64px;z-index:12;gap:14px;background:rgba(10,5,12,.96)}body.embed .ov:has(.pick) h2{font-size:34px}}
-@media (max-width:400px){.ov:has(.pick) .row{gap:6px;flex-wrap:nowrap}.ov:has(.pick) .row .btn{padding:0 9px;font-size:15px;white-space:nowrap}}
-@media (pointer:coarse) and (orientation:portrait){body.embed .ov.hasinapp:has(.pick){justify-content:flex-start;gap:8px;padding-top:10px}}
 
 /* Build 48 */
 .pit img{width:20px;height:20px;vertical-align:-5px;margin:-3px 4px -3px -3px}
 body.menu .toast{top:auto;bottom:10px;transform:translate(-50%,150%)}body.menu .toast.show{animation-name:toastup} /* over a menu it comes from below, so it never covers a title */
 @keyframes toastup{0%{transform:translate(-50%,150%);opacity:0}10%,82%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,150%);opacity:0}}
+
+/* Build 49: the title, the defeat, the victory and the results of the Daily Flame share one big picture (js/scene.js): .ov.scn.
+   Words on the left, picture on the right; on upright phones (.pt) the picture is above and the words are under it.
+   --u is the size of the screen (1px on 1024 x 576), set by sceneFit() in js/game.js together with .pt and .lo (short screens).
+   Every size is worked out from it, never under 11px for words and never under 44px for what a finger presses. */
+.ov.scn{--u:1px;display:grid;grid-template:auto 1fr/47% 53%;gap:0;padding:0;background:#07040a;text-align:left;align-items:stretch;justify-items:stretch;justify-content:stretch;touch-action:pan-y}
+.ov.scn[hidden]{display:none!important}
+.sc{position:absolute;inset:0;overflow:hidden;pointer-events:none}.sc canvas{position:absolute;inset:0;width:100%;height:100%}
+.scn .L{grid-area:2/1;align-self:center;position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*13);padding:calc(var(--u)*14) 0 calc(var(--u)*14) max(14px,calc(var(--u)*55))}
+.scn .pick{grid-area:2/2;align-self:end;position:relative;z-index:1;display:flex;flex-direction:column;gap:calc(var(--u)*5);padding:0 max(12px,calc(var(--u)*38)) max(20px,calc(var(--u)*30)) calc(var(--u)*10)}
+.scn .slot{grid-area:2/2;align-self:stretch;pointer-events:none}
+.ov.scn p{max-width:none}
+.ov.scn h2{font-size:calc(var(--u)*80);line-height:.88;margin:0 0 calc(var(--u)*4);width:min-content;text-shadow:0 0 calc(var(--u)*46) rgba(255,130,40,.5),0 calc(var(--u)*4) 0 #6e2a10,0 calc(var(--u)*6) calc(var(--u)*14) rgba(0,0,0,.7)}
+.ov.scn .story,.ov.scn .sub{font-size:max(13px,calc(var(--u)*20));line-height:1.36;color:#ecd9c6;text-shadow:0 2px 8px #000;text-wrap:balance}
+.scn .btn{position:relative;min-height:max(44px,calc(var(--u)*50));font-size:max(15px,calc(var(--u)*20));padding:0 max(12px,calc(var(--u)*20));border-radius:max(10px,calc(var(--u)*12));background:rgba(24,12,26,.86);border:1.5px solid #6a5568;color:#f3e6cc;white-space:nowrap}
+.scn .btn:hover{border-color:var(--amber)}
+.scn .btn.main{min-height:max(46px,calc(var(--u)*62));font-size:max(19px,calc(var(--u)*27));padding:0 max(20px,calc(var(--u)*30));background:linear-gradient(#ffc75c,#ff9d1e);border:0;color:#35160a;box-shadow:0 calc(var(--u)*4) 0 #9a4a10,0 0 calc(var(--u)*38) rgba(255,150,40,.4)}
+.scn .btn.main:disabled{box-shadow:none}
+.ov.scn .row{justify-content:flex-start;align-items:center;gap:max(8px,calc(var(--u)*12))}
+.scn .row [data-a=start].main{min-width:max(120px,calc(var(--u)*224))}
+.scn .dly em{background:#ff5a3a;color:#fff;font-size:max(11px,calc(var(--u)*13))}
+.ov.scn .links{font-size:max(12px,calc(var(--u)*15));color:#b9a3b2;line-height:1.7}
+.scn .links .lnk{position:relative}.scn .links .lnk::after{content:"";position:absolute;left:-5px;right:-5px;top:50%;height:44px;transform:translateY(-50%)} /* small words, but room for a finger */
+.scn .links .nb{white-space:nowrap}.scn .links .copy .lnk::after{height:30px}
+.ov.scn .keys,.ov.scn .tk,.ov.scn .padk{font-size:max(11px,calc(var(--u)*13.5));line-height:1.4;color:var(--dim);max-width:34em;text-wrap:balance}
+.ov.scn .itchl{font-size:max(12px,calc(var(--u)*14));color:var(--dim)}
+.ov.scn .ver{z-index:1}
+/* the heroes: each one stands on its own button */
+.hw{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.hrow{display:flex;height:calc(var(--u)*170)}
+.hb{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hb:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+.scn .arr{margin-top:calc(var(--u)*76);background:rgba(24,12,26,.7);padding:0 0 4px}
+.scn .card{display:flex;align-items:center;gap:calc(var(--u)*16);min-height:max(84px,calc(var(--u)*112));padding:max(7px,calc(var(--u)*11)) max(11px,calc(var(--u)*18));background:rgba(13,8,17,.88);border:1.5px solid #574459;border-radius:calc(var(--u)*14);text-align:left}
+.scn .card>div:first-child{flex:1}
+.scn .card b{font-size:max(17px,calc(var(--u)*25))}
+.ov.scn .card p{font-size:max(12px,calc(var(--u)*15.5));line-height:1.28;color:#e6d6cb;margin:calc(var(--u)*4) 0 0}
+.scn .stats{flex:none;display:grid;gap:calc(var(--u)*4) 0;font-size:max(11px,calc(var(--u)*14));line-height:1.25;color:#bba7b4}
+.scn .stats span{display:flex;align-items:center;white-space:nowrap;gap:max(2px,calc(var(--u)*3))}.scn .stats em{font-style:normal;min-width:4.3em}
+.scn .stats i{width:max(7px,calc(var(--u)*11));height:max(7px,calc(var(--u)*11));border-radius:calc(var(--u)*3);background:#3f2f41}.scn .stats i.on{background:linear-gradient(#ffd06a,#ff9420)}
+.scn .flm{position:relative;margin-top:calc(var(--u)*4);font-size:max(12px,calc(var(--u)*14))}.scn .flm::after{content:"";position:absolute;inset:-12px -10px}
+.ov.scn .newh{align-self:center;padding:3px 14px;border-radius:999px;background:rgba(13,8,17,.85);border:1px solid var(--amber);font-size:max(14px,calc(var(--u)*17))}
+/* a run to continue, short screens, and the message of in-app browsers: the name goes on one line, the less needed words go */
+.scn .cont{font-size:max(17px,calc(var(--u)*24))!important}
+.ov.scn:has(.cont) h2,.ov.scn.hasinapp h2{width:auto;white-space:nowrap;font-size:calc(var(--u)*64)}
+.scn.lo .L{gap:7px;padding-block:6px}.ov.scn.lo h2{margin:0;font-size:calc(var(--u)*76)}.scn.lo .pick{padding-bottom:18px;gap:2px}
+.scn.lo .btn,.scn.lo .btn.main{min-height:44px;padding:0 12px}.scn.lo .btn.main{padding:0 20px}
+.scn.lo .hrow{height:calc(var(--u)*190)}
+.ov.scn.lo .story{line-height:1.25}.ov.scn.lo .padk{display:none!important}
+.ov.scn.lo:has(.cont) :is(.tk,.keys),.ov.scn.lo.hasinapp .tk,.ov.scn.lo.hasinapp .story,.ov.scn.lo:has(.cont):has(.itchl) .story{display:none}
+.ov.scn.lo:has(.cont) h2,.ov.scn.lo.hasinapp h2{font-size:calc(var(--u)*60)}
+.ov.scn .inapp{grid-area:1/1/2/3;justify-self:center;margin:6px 10px 0;z-index:3}.scn .inapp .btn{padding:0 12px!important}
+/* the first title */
+.ov.scn.newp .L{gap:calc(var(--u)*20)}.ov.scn.newp h2{font-size:calc(var(--u)*88)}.ov.scn.newp .story{font-size:max(14px,calc(var(--u)*21))}
+.scn.newp .row .btn.main{font-size:max(22px,calc(var(--u)*30));min-height:max(54px,calc(var(--u)*68));min-width:max(170px,calc(var(--u)*230))}
+.ov.scn.newp.lo.hasinapp .story{display:block}.ov.scn.newp.lo.hasinapp .L{gap:9px}
+/* defeat, victory, Daily results */
+.ov.scn:is(.over,.won) h2{font-size:calc(var(--u)*56);line-height:.94;width:auto;max-width:7em;white-space:normal;text-wrap:balance}
+.ov.scn.over h2{color:#ff9a4a;text-shadow:0 0 calc(var(--u)*40) rgba(255,90,40,.35),0 calc(var(--u)*3) 0 #5a1c10,0 calc(var(--u)*5) calc(var(--u)*14) #000}
+.ov.scn .sub{font-size:max(13px,calc(var(--u)*18.5));max-width:25em}
+.way{display:flex;gap:calc(var(--u)*5);margin-bottom:max(12px,calc(var(--u)*13))}
+.way i{position:relative;width:calc(var(--u)*34);height:max(6px,calc(var(--u)*9));border-radius:calc(var(--u)*4);background:#33263a}.way i.on{background:linear-gradient(90deg,#ff7a2a,#ffb84a)}
+.way i.b{outline:1.5px solid #c9b4c4;outline-offset:1px}.way i.b::after{content:"Best";position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);font:500 max(11px,calc(var(--u)*12))/1 "Alegreya Sans UI",sans-serif;color:#c9b4c4}
+.st{display:flex;flex-wrap:wrap;gap:4px max(14px,calc(var(--u)*26))}.st span{font-size:max(11px,calc(var(--u)*14.5));line-height:1.25;color:#bba7b4}.st b{display:block;font:700 max(18px,calc(var(--u)*27))/1 "Alegreya SC",Georgia,serif;color:#ffe3b0}
+.rl{--r:calc(var(--u)*46);position:relative;display:flex;flex-wrap:wrap;gap:calc(var(--u)*7);max-width:100%;touch-action:pan-y;cursor:default}.rl.many{--r:calc(var(--u)*39);gap:calc(var(--u)*5)}
+.rl span[data-n]{width:max(26px,var(--r));height:max(26px,var(--r));padding:1px;background:rgba(13,8,17,.8);border:1.5px solid #574459;border-radius:calc(var(--u)*10)}.rl img{display:block;width:100%;height:100%}
+.rl .tr{border-color:#b07a40!important}.rl .cu{border-color:#7a4fd0!important}.rl .on{border-color:#ffe3b0!important;background:#3a2437!important}
+.tip{position:absolute;z-index:4;max-width:min(100%,300px);padding:4px 11px 6px;border-radius:9px;background:rgba(14,8,18,.97);border:1px solid var(--amber);pointer-events:none;line-height:1.25}.tip[hidden]{display:none}.tip b{display:block;font:700 17px/1.2 "Alegreya SC",Georgia,serif;color:#ffe9c4}.tip span{font-size:13px;color:#d9c9bd}
+.ov.scn .note{font-size:max(11px,calc(var(--u)*14));line-height:1.35;color:var(--dim)}
+.scn:is(.over,.won) .btn{padding:0 max(11px,calc(var(--u)*18));font-size:max(14px,calc(var(--u)*19))}.scn:is(.over,.won) .btn.main{font-size:max(17px,calc(var(--u)*23));padding:0 max(15px,calc(var(--u)*26));min-height:max(46px,calc(var(--u)*58))}
+.ov.scn:is(.over,.won) .newh{align-self:flex-start}
+.scn.lo:is(.over,.won) .L{gap:max(4px,calc(var(--u)*8));width:112%;padding-block:4px}.scn.lo .way{margin-bottom:11px}.scn.lo .lg,.scn.lo .dup{display:none}.scn.lo .rl.many{gap:3px}.ov.scn.lo:is(.over,.won) h2{font-size:calc(var(--u)*50);max-width:none;white-space:nowrap}.scn.lo:is(.over,.won) .btn{min-height:44px;padding:0 max(9px,calc(var(--u)*16));font-size:max(13px,calc(var(--u)*19))}.scn.lo:is(.over,.won) .btn.main{font-size:max(16px,calc(var(--u)*23));padding:0 max(14px,calc(var(--u)*26))}.ov.scn.lo:is(.over,.won) .newh{font-size:14px;padding:1px 11px}
+/* results of the day */
+.ov.scn.dl h2{font-size:calc(var(--u)*46);max-width:none;white-space:nowrap}.ov.scn.dl .L{gap:calc(var(--u)*11)}
+.scn .dbig{font-size:calc(var(--u)*74);line-height:.9}.ov.scn .dtop{font-size:max(15px,calc(var(--u)*21));margin:0}.ov.scn .dpts{font-size:max(12px,calc(var(--u)*16));color:#e6d6cb}.ov.scn .dfoot{font-size:max(12px,calc(var(--u)*15))}
+.scn .wicks{justify-content:flex-start;margin-left:-6px}.scn .wicks svg{width:max(28px,calc(var(--u)*40));height:max(36px,calc(var(--u)*52))}.scn .wicks span{width:max(38px,calc(var(--u)*54));font-size:max(11px,calc(var(--u)*13))}
+.ov.scn.dl.lo .L{gap:4px}.ov.scn.dl.lo h2{font-size:calc(var(--u)*42)}.scn.dl.lo .dbig{font-size:calc(var(--u)*58)}
+/* upright: picture above, words under it. What is in .L and .pick stands in one column */
+.ov.scn.pt{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:calc(var(--u)*9);padding:0 14px max(20px,env(safe-area-inset-bottom));text-align:center}
+.scn.pt .L,.scn.pt .pick{display:contents}
+.ov.scn.pt>*,.scn.pt .L>*,.scn.pt .pick>*{flex:none;position:relative;z-index:1;order:3}
+.ov.scn.pt>.sc{position:absolute;z-index:0}.ov.scn.pt>.ver{position:absolute}
+.ov.scn.pt>.inapp{order:0;margin:8px 0 0}
+.scn.pt .newh{order:0!important;margin-top:8px!important;align-self:center!important}
+.scn.pt .hw{order:1;flex:1 0 calc(var(--u)*150)!important;max-height:calc(var(--u)*330);width:100%;align-items:end}.scn.pt .hrow{height:calc(var(--u)*150)}.scn.pt .arr{margin:0 0 calc(var(--u)*46)}
+.ov.scn.pt>.slot{order:1;flex:1 0 calc(var(--u)*210);max-height:calc(var(--u)*380);width:100%;z-index:0}
+.scn.pt h2{order:2!important}.scn.pt .story,.scn.pt .sub{order:2!important}
+.scn.pt .card{width:100%;min-height:calc(var(--u)*88);border-radius:12px}.scn.pt .cont,.scn.pt .row{order:4!important}.scn.pt .itchl,.scn.pt .links,.scn.pt .keys,.scn.pt .tk,.scn.pt .padk{order:5!important}.scn.pt .row~.note{order:5!important}
+.ov.scn.pt h2,.ov.scn.pt:is(.over,.won,.newp,.dl,.hasinapp) h2,.ov.scn.pt:has(.cont) h2{font-size:min(calc(var(--u)*46),12vw);width:auto;max-width:none;white-space:nowrap;margin:0}.ov.scn.pt:is(.over,.won) h2{font-size:min(calc(var(--u)*38),9.6vw)}
+.ov.scn.pt .story{font-size:max(13px,calc(var(--u)*15));max-width:30em}.ov.scn.pt .sub{font-size:max(13px,calc(var(--u)*16))}
+.ov.scn.pt .row{width:100%;justify-content:center;gap:8px}.scn.pt .row .btn{padding:0 max(9px,calc(var(--u)*13));font-size:max(13px,calc(var(--u)*16))}.scn.pt .btn.main{font-size:max(16px,calc(var(--u)*21))!important}
+.scn.pt .row [data-a=start].main,.scn.pt .cont,.scn.pt.newp .row .btn.main{min-width:min(100%,calc(var(--u)*250))}
+.scn.pt .way i{width:calc(var(--u)*28)}.scn.pt .st,.scn.pt .rl,.scn.pt .wicks{justify-content:center}.scn.pt .wicks{margin:0;width:100%;max-width:440px;gap:0}.scn.pt .wicks span{flex:1 1 0;min-width:0}.scn.pt .rl{--r:calc(var(--u)*42)}.scn.pt .rl.many{--r:calc(var(--u)*31)}
+.ov.scn.pt .links{line-height:2.2}.scn.pt .dbig{font-size:calc(var(--u)*56)}
+.ov.scn.pt.newp{gap:calc(var(--u)*16)}
+.ov.scn.pt:has(.cont) .story,.ov.scn.pt.hasinapp:not(.newp) .story{display:none}.ov.scn.pt.hasinapp{gap:calc(var(--u)*6);padding-bottom:14px}.ov.scn.pt.hasinapp .links{line-height:1.8}.scn.pt.hasinapp .hw{flex-basis:calc(var(--u)*94)!important}.scn.pt.hasinapp:has(.cont) .newh{display:none}.scn.pt.hasinapp .hrow{height:calc(var(--u)*94)}.ov.scn.pt.hasinapp>.slot{flex-basis:calc(var(--u)*110)}
+@media (max-height:700px){.scn.pt .inapp:has(.btn):has(.iahow:not([hidden])){gap:2px;padding-block:5px}.scn.pt .inapp:has(.btn):has(.iahow:not([hidden])) .lnk{min-height:22px}.scn.pt .inapp .lnk{position:relative}.scn.pt .inapp .lnk::after{content:"";position:absolute;inset:-2px 0 -8px}} /* the how-to line has come up as well */
+body.titled .fsbar{pointer-events:none}body.titled .fsbar *{pointer-events:auto}
+/* the note of an achievement comes up over the picture, not over the buttons */
+body.menu .toast:has(~.ov.scn:not(.pt)){left:73%}
+body.menu .toast:has(~.ov.scn.pt){top:8px;bottom:auto;transform:translate(-50%,-300%)}body.menu .toast.show:has(~.ov.scn.pt){animation-name:toastfar}
+@keyframes toastfar{0%{transform:translate(-50%,-300%);opacity:0}10%,82%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-300%);opacity:0}}
+/* where the title may take the whole height: an upright phone gives it everything under the header, not only the small game window */
+@media (pointer:coarse) and (orientation:portrait){
+ .ov.scn.menu{position:fixed;z-index:16;background:#07040a}
+ body.titled:not(.gv) .stage{display:block;position:relative;height:calc(100vh - 128px);height:calc(100svh - 128px);min-height:440px}body.titled:not(.gv) .screen{position:absolute;inset:0;aspect-ratio:auto}body.titled:not(.gv) :is(.pad,.bw){display:none}
+}

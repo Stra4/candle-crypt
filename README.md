@@ -18,6 +18,7 @@ js/daily.js     Daily      the Daily Flame: the day (UTC), its hero and first re
 js/achievements.js Ach     achievements, hero unlocks and flame colours (saved through Save)
 js/look.js      Look       paints the rooms, doors, rocks, lava, torches, plates and key hints; keeps what does not move as ready pictures
 js/icons.js     Icons      one picture for every relic and curse, by name
+js/scene.js     Scene      the big picture behind the title, the defeat, the victory and the Daily results; only paints, like Look
 js/game.js                 the game itself; uses only the objects above
 tests/                     automated Playwright tests, run with python3 tests/run_all.py (not part of the game)
 tools/make_itch_zip.py     builds dist/candle-crypt-itch-bNN.zip for itch.io (dist/ is not in git)
