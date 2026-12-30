@@ -78,7 +78,7 @@ with sync_playwright() as p:
                 F.click('[data-a=start]')
                 T="""(()=>{const P0=CanvasRenderingContext2D.prototype,f=P0.fillText,o=[];P0.fillText=function(t,x,y){o.push([String(t),y,this.globalAlpha]);return f.apply(this,arguments)};draw();P0.fillText=f;return o})()"""
                 a=ev("state='pause';banner.l=2;"+T);c=ev("banner.l=-1;"+T);has=lambda L,s:[x for x in L if s in x[0] and x[2]>0]
-                check(f'{n}: no torch line while "Floor 1" shows, there right after',has(a,'Descend to the core') and not has(a,'torches') and has(a,'move') and has(c,'torches') and has(c,'torches')[0][2]==1 and not has(c,'Descend'))
+                check(f'{n}: no torch line while "Floor 1" shows, there right after',has(a,'Descend to the core') and not has(a,'torches') and has(a,'Move') and has(c,'torches') and has(c,'torches')[0][2]==1 and not has(c,'Descend'))
             g.context.close()
 
     # ---------- 3 to 7: the CrazyGames package ----------

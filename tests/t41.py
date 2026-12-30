@@ -1,7 +1,9 @@
 # Build 41: light and colours only (Core cracks, lava, Wisp)
-# - with the same seed every floor is generated exactly as in build 40 (the Core still draws 18 cracks' random numbers)
-# - Core: 10 cracks, line #b8360f, glow rgba(255,70,20,.15); Magma Veins cracks unchanged
-# - lava: light hole(...,55,0.65), colours #ffb04a / #d8400f / #6e1606
+# - with the same seed every floor is generated exactly as in build 47; in a daily crypt the numbers the old pictures took are still taken
+# - lava: light hole(...,55,0.65)
+# Since build 48 js/look.js paints the rooms, so the cracks (now "veins") and the lava have its colours:
+# - Core and Magma Veins: 9 thin veins, dark orange with a faint glow; no other area has them
+# - lava: bright in the middle, dark at the edge, and it fills its tile
 # - Wisp: light hole(e.x,e.y,30,0.4), blue glow radius 18 with centre rgba(122,224,255,.3)
 import sys, json, os, hashlib, urllib.request
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -13,14 +15,18 @@ SEED=("window.__seed=s=>{let a=s>>>0;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t
       "t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};__seed(1234);")
 # every room of floors 5, 7, 9 and 10 for three seeds: type, place, doors, rocks, cave walls, lava, spikes, torches,
 # loot, plus a few draws from the generator after the floor is done (catches any change in how many numbers are used)
-LAYOUT="""(()=>{state='pause';const out=[];for(const seed of [11,22,33])for(const f of [5,7,9,10]){__seed(seed*100+f);floorN=f;taken=[];genFloor();
+LAYOUT="""(()=>{state='pause';const out=[];for(const seed of [11,22,33])for(const f of [5,7,9,10]){__seed(seed*100+f);floorN=f;taken=[];const B=buildBg;buildBg=()=>{B();__seed(seed*100+f)};try{genFloor()}finally{buildBg=B}
  for(const r of rooms.values())out.push([seed,f,r.type,r.x,r.y,Object.keys(r.doors).sort().join(''),r.rocks.map(k=>[k.x,k.y,!!k.wall,!!k.m]),
   r.lava.map(l=>[l.x,l.y]),r.spikes.map(k=>[k.x,k.y,!!k.timed]),r.sconces.map(q=>[Math.round(q.x),Math.round(q.y)]),r.pick.map(h=>h.k),r.chests.map(c=>c.kind),r.boss||'',r.shape||'']);
  out.push(['after',seed,f,Math.random().toFixed(9),Math.random().toFixed(9)])}
  return JSON.stringify(out)})()"""
-# fingerprint of build 40 (commit e0952b0), measured with the same seeds
-B40='2aa22d135259c1bc0183e5f66fefe1aaf45888aa'
+# the seed is set again right after the picture of the floor is prepared, because build 48 prepares it with fewer numbers.
+# fingerprint of build 47 (commit 652fe65), measured in the same way
+B47='c30fdf51436cde81a46f23653c8bbd60d53b68d1'
+# daily crypt: where the day's numbers stand after buildBg(), for each area and three seeds, in build 47
+NEXT='[[7920, 15839, 23758], [1483862144, 1362225679, 142377844], [688255019, 1745962581, 1214794653], [153092261, 132971367, 1097344936], [1781923619, 221685512, 1439011852]]'
 
+NUM="[1,3,5,7,9].map(f=>[1,2,3].map(s=>{floorN=f;let a=s*7919+f;SEED=()=>{a=(a*16807)%2147483647;return a/2147483647};try{buildBg();return a}finally{SEED=null}}))"
 # canvas spy: strokes (style, width), radial gradients (args and colour stops)
 SPY="""(()=>{const P=CanvasRenderingContext2D.prototype;window.__cv={strokes:[],grads:[]};
  const st=P.stroke;P.stroke=function(...a){__cv.strokes.push([String(this.strokeStyle),this.lineWidth]);return st.apply(this,a)};
@@ -39,28 +45,31 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(GAME);pg.wait_for_timeout(500);pg.click('#ov [data-a=start]');pg.wait_for_timeout(200)
     ev=lambda s:pg.evaluate(f"__ev({json.dumps(s)})")
-    # --- same rooms as build 40 with the same seed
+    # --- same rooms as build 47 with the same seed
     s=ev(LAYOUT);fp=hashlib.sha1(s.encode()).hexdigest()
-    check('same seed, same floors as build 40 (floors 5, 7, 9, 10)',fp==B40,fp)
-    # --- cracks drawn into the background
-    def cracks(f):
-        ev(f"__seed(42);__cv.strokes=[];floorN={f};buildBg()");st=ev("__cv.strokes");return st
-    st=cracks(9)
-    check('Core: 10 cracks with line #b8360f',sum(1 for c,w in st if c=='#b8360f' and w==2)==10,str(sum(1 for c,w in st if c=='#b8360f')))
-    check('Core: 10 crack glows rgba(255,70,20,.15)',sum(1 for c,w in st if c.replace(' ','')=='rgba(255,70,20,0.15)' and w==6)==10)
-    check('Core: no yellow cracks left',not any(c in ('#ffd36a',) or c.replace(' ','')=='rgba(255,170,40,0.25)' for c,w in st))
-    check('Core: same random numbers as 18 cracks',ev("__seed(42);floorN=9;buildBg();Math.random()")==ev("__seed(42);floorN=9;let n=0;const R=Math.random;Math.random=()=>{n++;return R()};buildBg();Math.random=R;window.__n=n;R()"))
-    st=cracks(7)
-    check('Magma Veins: its 10 cracks are unchanged',sum(1 for c,w in st if c=='#ff6a1a' and w==2)==10 and sum(1 for c,w in st if c.replace(' ','')=='rgba(255,80,20,0.22)')==10)
+    check('same seed, same floors as build 47 (floors 5, 7, 9, 10)',fp==B47,fp)
+    nx=json.dumps(ev(NUM));check('daily crypt: the pictures take the same numbers from the day as in build 47',nx==NEXT,nx)
+    # --- the veins painted into the room
+    def veins(f):
+        ev(f"__cv.strokes=[];Look.room({{id:'v{f}',area:BIOMES.filter(b=>{f}>=b.from).pop().n,seed:42,type:'normal',walls:[],torches:[]}})");return [[c.replace(' ',''),round(w,1)] for c,w in ev("__cv.strokes")]
+    for f,n in((9,'Core'),(7,'Magma Veins')):
+        st=veins(f);cnt=lambda c,w:sum(1 for x in st if x==[c,w])
+        check(f'{n}: 9 veins, dark orange and thin, with a bright thread',cnt('#c4430f',1.8)==9 and cnt('#ffb45a',.8)==9,str(st[:6]))
+        glow=[x for x in st if x[1]==8];check(f'{n}: their glow is faint (alpha under .15)',len(glow)==9 and all(float(x[0].rstrip(')').split(',')[3])<.15 for x in glow),str(glow[:2]))
+        check(f'{n}: no cracks of the old kind',not any(c in('#ffd36a','#b8360f','rgba(255,170,40,0.25)') for c,w in st))
+    check('the other areas have no veins',not any(c=='#c4430f' for f in(1,3,5) for c,w in veins(f)))
     # --- lava and Wisp in a dark room
     ev("""(()=>{__seed(7);__k.setFloor(9);const r=[...rooms.values()].find(q=>q.type==='normal');r.sconces=[];r.rocks=[];r.spikes=[];r.pick=[];r.items=[];r.chests=[];
       r.lava=[{x:48+10*48,y:48+2*48,p:0}];r.spawned=true;r.cleared=false;__k.setCur(r);r.en=[mk('wisp',300,320)];r.en[0].wake=9;P.x=120;P.y=216;banner=null;state='pause'})()""")
     ev("__cv.grads=[];draw()");G=ev("__cv.grads")
     U=lambda L:[json.loads(x) for x in dict.fromkeys(json.dumps(g) for g in L)]   # the game loop may draw the same frame again
     LX,LY=48+10*48+24,48+2*48+24
-    lava_col=[g for g in G if g['a'][:2]==[LX,LY] and g['a'][5]==24]
-    check('lava colours #ffb04a / #d8400f / #6e1606',bool(lava_col) and lava_col[0]['stops']==[[0,'#ffb04a'],[0.55,'#d8400f'],[1,'#6e1606']],str(lava_col[:1]))
-    lava_light=U([g for g in G if g['a'][:2]==[LX,LY] and g['a'][5]!=24])
+    lg=ev("(()=>{const k=Look.k;Look.scale(k===1?1.2:1);__cv.grads=[];Look.lava(ctx,T,T,1);const g=__cv.grads.slice();Look.scale(k);return g})()");lava_col=[g for g in lg if g['stops'] and g['stops'][0][1]=='#ffe08a']
+    check('lava colours, from the middle: #ffe08a / #ff9a2a / #f0500f / #c4340a',len(lava_col)>=1 and [x[1] for x in lava_col[0]['stops']]==['#ffe08a','#ff9a2a','#f0500f','#c4340a'],str(lg[:2]))
+    q=ev("""(()=>{const out=[];for(let v=0;v<4;v++){const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d'),x=T+v*T;g.scale(2,2);g.translate(24-x,24-T);Look.lava(g,x,T,1);const d=g.getImageData(0,0,192,192).data,L=(a,b)=>{const i=(b*192+a)*4;return d[i+3]<200?-1:(d[i]+d[i+1]+d[i+2])/3};
+      out.push([L(96,88),...[[54,96],[138,96],[96,54],[96,138]].map(p=>L(...p))])}return out})()""")
+    check('lava: bright in the middle, dark rim, and the pool reaches the sides of its tile',all(min(x)>=0 and x[0]>110 and max(x[1:])<x[0]*.8 for x in q),str(q))
+    lava_light=U([g for g in G if g['a'][:2]==[LX,LY] and g['stops'] and g['stops'][0][1].startswith('rgba(0,0,0')])
     check('lava light in the dark: radius 55, strength 0.65',[g['a'][5] for g in lava_light]==[55] and lava_light[0]['stops'][0]==[0,'rgba(0,0,0,0.65)'],str(lava_light))
     wx,wy=ev("[cur.en[0].x,cur.en[0].y]")
     wl=U([g for g in G if abs(g['a'][0]-wx)<0.01 and abs(g['a'][1]-wy)<0.01 and g['stops'] and g['stops'][0][1].startswith('rgba(0,0,0')])

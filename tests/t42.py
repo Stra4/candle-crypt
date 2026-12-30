@@ -119,9 +119,10 @@ with sync_playwright() as p:
     seq=[]
     for _ in range(5):fr(40,2040);seq.append(ev('dpr'))
     check('slow frames: 1.5, 1, 0.75 and no lower, one step per 2 s',seq==[1.5,1,.75,.75,.75],str(seq))
-    check('canvas, dark layer and background follow',ev('[cv.width,cv.height,lc.width,lc.height,bg.width,bg.height]')==[633,ev('Math.round(390*.75)'),633,ev('Math.round(390*.75)'),540,324],str(ev('[cv.width,cv.height,lc.width,lc.height,bg.width,bg.height]')))
+    ev('draw()');SZ='[cv.width,cv.height,lc.width,lc.height,pic.width,pic.height]'   # build 48: the darkness at half size, the room at the size it is shown
+    check('canvas, dark layer and background follow',ev(SZ)==[633,293,317,147,488,293] and abs(ev('Look.k')-.75*390/432)<.01,str(ev(SZ)))
     fr(16,12000);check('fast again: it never goes back up',ev('dpr')==.75)
-    ev("genFloor();cur.en=[]");fr(16,200);check('the next floor is drawn at the lower resolution too',ev('bg.width')==540)
+    ev("window.__pic=pic;genFloor();cur.en=[]");fr(16,200);check('the next floor is drawn at the lower resolution too',ev('pic!==__pic&&pic.width')==488)
     ev('showTitle()');fr(16,50);check('the hero picture on the title too',ev("document.getElementById('pc').width")==54);pg.context.close()
     pg,ev=play();fr=lambda ms,t:pg.evaluate(f"__frames({ms},{t})")
     fr(16,60000);check('60 fps for a minute: resolution unchanged',ev('dpr')==2 and ev('cv.width')==1688)

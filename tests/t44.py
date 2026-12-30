@@ -65,10 +65,10 @@ with sync_playwright() as p:
     g,ev=page();g.click('[data-a=start]');g.wait_for_timeout(100)
     check('first room: torches out, not lit',ev('cur.sconces.length>=1&&cur.sconces.every(q=>!q.lit)&&!roomLit()&&cur.en.length===0'))
     TXT="""(()=>{const T=[],P0=CanvasRenderingContext2D.prototype,f=P0.fillText;let dark=false;const di=P0.drawImage;P0.drawImage=function(c,...a){if(c===lc)dark=true;return di.call(this,c,...a)};
-      P0.fillText=function(t,...a){if(/torches|: (move|throw)/.test(t))T.push({t,dark,al:this.globalAlpha,c:this.fillStyle});return f.call(this,t,...a)};banner=null;fade=0;draw();P0.fillText=f;P0.drawImage=di;return T})()"""
-    t=ev(TXT);check('first room: four texts, drawn over the darkness at full strength',len(t)==4 and all(x['dark'] and x['al']==1 and x['c']=='#ffe3b3' for x in t),str([x['t'] for x in t]))
+      P0.fillText=function(t,...a){if(/torches|^(Move|Throw sparks|Throw a flare)$/.test(t))T.push({t,dark,al:this.globalAlpha,c:this.fillStyle});return f.call(this,t,...a)};banner=null;fade=0;draw();P0.fillText=f;P0.drawImage=di;return T})()"""
+    t=ev(TXT);check('first room: four texts, drawn over the darkness at full strength',len(t)==4 and all(x['dark'] and x['al']==1 and x['c']==('#ffc45a' if 'torches' in x['t'] else '#ffe3b3') for x in t),str([x['t'] for x in t]))
     lum=ev("""(()=>{banner=null;fade=0;draw();const g=cv.getContext('2d'),s=dpr*S,R=(x,y,w,h)=>{const d=g.getImageData(Math.round(OX*dpr+x*s),Math.round(OY*dpr+y*s),Math.round(w*s),Math.round(h*s)).data;let m=0,t=0;for(let i=0;i<d.length;i+=4){const v=(d[i]*.3+d[i+1]*.59+d[i+2]*.11);t+=v;m=Math.max(m,v)}return [m,t/(d.length/4)]};
-      return {text:R(CX+100,CY+4,140,18),corner:R(T+4,H-T-34,60,30),torch:cur.sconces.map(q=>R(q.x-8,q.y-20,16,20)[0])}})()""")
+      return {text:R(CX+140,CY+24,116,18),corner:R(T+4,H-T-34,60,30),torch:cur.sconces.map(q=>R(q.x-8,q.y-20,16,20)[0])}})()""")
     check('first room: corners are dark, texts are bright, the wicks can be found',lum['text'][0]>180 and lum['corner'][1]<14 and min(lum['torch'])>25,str(lum))
     check('first room: the doors are open',ev("Object.keys(cur.doors).some(d=>!cur.hid[d]&&!cur.lk[d])&&cur.en.length===0"))
     moved=ev("""(()=>{const a=cur,d=Object.keys(cur.doors).find(k=>!cur.hid[k]&&!cur.lk[k]),D={n:[CX,T+6,'KeyW'],s:[CX,H-T-6,'KeyS'],w:[T+6,CY,'KeyA'],e:[W-T-6,CY,'KeyD']}[d];P.x=D[0];P.y=D[1];window.__key=D[2];window.__a=a;return d})()""")
