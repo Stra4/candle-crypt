@@ -18,6 +18,9 @@ const TOUCHLAND=matchMedia('(pointer:coarse) and (orientation:landscape)');
 /* NOFS: a touch device where a page cannot go full screen (iPhone). Asked of the browser itself, never guessed from the device's name */
 const NOFS=!PAGEFS&&(()=>{const e=document.documentElement,d=document;return matchMedia('(pointer:coarse)').matches&&!((e.requestFullscreen&&d.fullscreenEnabled)||(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled))})();
 if(NOFS)document.body.classList.add('nofs');
+// CANFS: this page may ask for full screen itself (never on CrazyGames, not on iPhone, not in a frame that forbids it)
+const CANFS=!PAGEFS&&!NOFS&&(()=>{const e=document.documentElement,d=document;return !!((e.requestFullscreen&&d.fullscreenEnabled)||(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled))})();
+if(CANFS)document.body.classList.add('fullok');
 const inGV=()=>document.body.classList.contains('gv');
 function gvSync(){document.body.classList.toggle('gv',PORTAL||document.body.classList.contains('fs')||TOUCHLAND.matches)}
 try{TOUCHLAND.addEventListener('change',gvSync)}catch(e){try{TOUCHLAND.addListener(gvSync)}catch(_){}}
@@ -643,7 +646,7 @@ function roomThings(r){return c=>{ // what stands in it, as the draw functions a
  for(const d in r.doors)if(!r.hid[d]){const k=doorKind(r,d);if(r.lk[d])Look.door(c,d,0,0,CB.n,k,'sealed');Look.door(c,d,0,0,CB.n,k,'open');if(r.type==='normal'||r.type==='boss')Look.door(c,d,0,0,CB.n,k,'shut')}
  Look.glow(c,0,0,9,Look.area(CB.n).warm,1);if(r.sconces.length)Look.torch(c,0,T,true,0);for(const k of r.rocks)if(!k.wall)Look.rock(c,k.x,k.y,CB.n);for(const l of r.lava)Look.lava(c,l.x,l.y,0);
  if(r.type==='shop')Look.stand(c,0,0);for(const o of[...r.items,...r.shop])if(o.it){Look.stand(c,0,0);Look.glow(c,0,0,36,rgbOf(o.hidden?'#9a7ad8':o.it.c),.5);if(o.hidden)Look.cloth(c,0,0);else Icons.put(c,o.it.n,0,0)}
- if(r.type==='boss'){Look.hatch(c,0,0,false,0);Look.hatch(c,0,0,true,0);if(r.boss==='warden'||r.boss==='twin'||(r.duo&&r.duo.includes('warden'))){for(const l of['calm','mad','dazed'])Look.put(c,wardenPic(l),0,0);for(const m of[false,true])Look.put(c,wardenFist(m),0,0)}}
+ if(r.type==='boss'){Look.hatch(c,0,0,false,0);Look.hatch(c,0,0,true,0);for(const k of r.duo||[r.boss==='twin'?'warden':r.boss])if(k==='warden'){for(const l of['calm','mad','dazed'])Look.put(c,wardenPic(l),0,0);for(const m of[false,true])Look.put(c,wardenFist(m),0,0)}else if(Bosses.R[k])Bosses.parts(c,k)}
  if(r.type==='shop'||r.type==='altar'){const old=ctx,q=cur;ctx=c;cur=r;try{if(r.type==='shop')drawStall();else drawAltar()}finally{ctx=old;cur=q}}}}
 function prepStep(){if(!cur||!P)return false;const f=lookN+'|'+floorN+'|'+roomKey(cur)+'|'+Look.k+'|'+Object.keys(cur.hid).length;
  if(f!==prepFor){prepFor=f;const L=Object.keys(cur.doors).filter(d=>!cur.hid[d]),N=L.map(d=>cur.doors[d]);
@@ -785,7 +788,9 @@ function drawSlash(){const S=P.slash;if(!S)return;const k=S.l/0.16,cy=P.y-4;ctx.
  ctx.strokeStyle='#ffe7a0';ctx.lineWidth=4*k+1;ctx.beginPath();ctx.arc(P.x,cy,S.reach,S.a-S.arc,S.a+S.arc);ctx.stroke();ctx.globalAlpha=1}
 /* Build 48: a hit turns the whole body white, not a disc on top of it: the enemy is painted again on a small canvas, without its shadow, and tinted */
 const fc=document.createElement('canvas');
-function drawEnemy(e){paintEnemy(e);if(!(e.flash>0)||e.wake>0)return;const R=e.r*2.1+34,k=Look.k,n=Math.ceil(2*R*k);if(fc.width<n)fc.width=fc.height=n;const g=fc.getContext('2d'),old=ctx;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,n,n);g.setTransform(k,0,0,k,(R-e.x)*k,(R-e.y)*k);
+const reach=(e,m)=>Math.max(e.r*2.1+m,e.type==='boss'&&Bosses.R[e.kind]?Bosses.reach(e.kind)*e.r/Bosses.R[e.kind]+4:0); // how far from its middle an enemy paints
+function drawEnemy(e){if(e.kind==='devourer')return;paintEnemy(e);blink(e)} // the Hollow Wick is painted once, above the darkness: see drawDark()
+function blink(e){if(!(e.flash>0)||e.wake>0)return;const R=reach(e,34),k=Look.k,n=Math.ceil(2*R*k);if(fc.width<n)fc.width=fc.height=n;const g=fc.getContext('2d'),old=ctx;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,fc.width,fc.height);g.setTransform(k,0,0,k,(R-e.x)*k,(R-e.y)*k);
  ctx=g;noShadow=true;try{paintEnemy(e)}finally{ctx=old;noShadow=false}g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#fff6e2';g.fillRect(0,0,n,n);ctx.globalAlpha=e.type==='boss'?.36:.78;ctx.drawImage(fc,0,0,n,n,e.x-R,e.y-R,n/k,n/k);ctx.globalAlpha=1}
 function paintEnemy(e){const x=e.x,y=e.y,t=e.t;if(e.burn>0){const fl=Math.sin(now*24+x)*2;ctx.fillStyle='rgba(255,120,30,.85)';ctx.beginPath();ctx.ellipse(x,y-e.r-5,4,7+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(x,y-e.r-3,2,3.5,0,0,7);ctx.fill()}if(e.champ){const g=ctx.createRadialGradient(x,y,2,x,y,e.r+16);g.addColorStop(0,'rgba(255,60,60,.55)');g.addColorStop(1,'rgba(255,60,60,0)');ctx.fillStyle=g;ctx.fillRect(x-e.r-16,y-e.r-16,2*e.r+32,2*e.r+32)}ctx.globalAlpha=e.wake>0?0.35+0.65*(1-e.wake/0.9):1;
  if(e.type==='bat'){shadow(x,y+18,8);const f=Math.abs(Math.sin(t*16));/* Ash Moth */
@@ -877,9 +882,10 @@ function drawDark(){const dw=Math.ceil(cv.width/2),dh=Math.ceil(cv.height/2);if(
  for(const e of cur.en){if(e.wake>0||e.kind==='devourer')continue;const dd=Math.hypot(e.x-P.x,e.y-P.y),k=lim((dd-LR*0.55)/(LR*0.5),0,1);if(k<=0||lightAt(e.x,e.y))continue;
   ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=e.type==='gloom'?'#ffffff':e.type==='wisp'?'#bff2ff':e.type==='ghost'?'#e8ddff':e.type==='snuffer'?'#ffd34a':'#ff4d6d',sz=e.type==='boss'?3.5:2;
   if(e.kind==='warden'){const m=e.r/38*1.06;for(const i of[-1,1])circ(e.x+i*12*m,e.y-4.4*m,3.6*m,e.wind>0||e.ch>0?'#ff4330':'#ffb12e')} // in his own eyes
+  else if(Bosses.R[e.kind]){const m=e.r/Bosses.R[e.kind];for(const [x,y,r] of Bosses.eyes(e.kind,e.t,e.eo||0))circ(e.x+x*m,e.y+y*m,r*m,c)}
   else{circ(e.x-sz*1.8,e.y-3,sz,c);circ(e.x+sz*1.8,e.y-3,sz,c)}ctx.globalAlpha=1}
  drawEngraving();
- for(const e of cur.en)if(e.kind==='devourer')drawBoss(e);
+ for(const e of cur.en)if(e.kind==='devourer'){drawBoss(e);blink(e);if(Math.abs(P.x-e.x)<100&&P.y>e.y-110&&P.y<e.y+80)drawPlayer()} // above the darkness, and so is its white blink. Its cloak is wider than what hurts: the candle is painted again on top, never hidden
  for(const h of cur.pick){const p=0.5+0.5*Math.sin(now*3+h.x*0.1),wax=h.k==='heart'||h.k==='half';ctx.globalAlpha=0.35+0.35*p;circ(h.x,h.y+(wax?4:0),wax?3:2.4,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=0.12+0.1*p;circ(h.x,h.y+(wax?4:0),9,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=1}
  for(const c of cur.chests)if(!c.open){ctx.globalAlpha=0.3+0.2*Math.sin(now*2+c.x);circ(c.x,c.y-6,2.5,c.kind==='brown'?'#d9b25a':'#ff5a5a');ctx.globalAlpha=1}
  for(const d in cur.hid){ctx.globalAlpha=0.35+0.15*Math.sin(now*2);drawCrack(DOORC[d],'#d8b08a',1.4);ctx.globalAlpha=1}
@@ -912,41 +918,12 @@ function drawWarden(e,mad){const k=e.r/38*1.06,t=e.t,dazed=e.stun>0,look=dazed?'
  if(dazed)ctx.rotate(.13+Math.sin(now*3)*.04);Look.put(ctx,wardenPic(look),0,0,k);ctx.restore()}
 function drawBoss(e){if(e.stun>0)for(let i=0;i<5;i++){const a=now*3+i*1.2566;glowDot(e.x+Math.cos(a)*(e.r+8),e.y-e.r*0.6+Math.sin(a)*9,3,'#fff2c0','rgba(255,220,140,.4)')}if(e.inv>0){ctx.strokeStyle='rgba(255,236,200,'+(0.25+0.25*Math.sin(now*22))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r+12,0,7);ctx.stroke()}const x=e.x,y=e.y,t=e.t,mad=e.wind>0||e.ch>0;
  if(e.kind==='warden')drawWarden(e,mad);
- else if(e.kind==='brood'){const k=e.r/34;shadow(x,y+30*k,34*k);ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.strokeStyle='#1e1622';ctx.lineWidth=4;ctx.lineCap='round';
-  for(const s of[-1,1])for(let i=0;i<4;i++){const w=Math.sin(t*(mad||e.ch>0?26:10)+i*1.3)*4;ctx.beginPath();ctx.moveTo(s*10,-4+i*6);ctx.lineTo(s*34,-22+i*12+w);ctx.lineTo(s*46,-6+i*14);ctx.stroke()}
-  ctx.fillStyle='#2a2030';ctx.beginPath();ctx.ellipse(0,14,26,22,0,0,7);ctx.fill();
-  ctx.fillStyle='#c2283c';ctx.beginPath();ctx.moveTo(-6,6);ctx.lineTo(6,6);ctx.lineTo(0,14);ctx.lineTo(6,22);ctx.lineTo(-6,22);ctx.lineTo(0,14);ctx.closePath();ctx.fill();
-  circ(0,-12,17,mad?'#5a2c40':'#3a2c40');for(const [a,b,r] of [[-6,-16,3],[6,-16,3],[-11,-10,2],[11,-10,2],[-3,-8,1.8],[3,-8,1.8]])circ(a,b,r,'#ff4d6d');ctx.restore()}
- else if(e.kind==='wraith'){const al=e.app>0?0.15+0.85*(1-e.app/0.8):0.92;ctx.globalAlpha*=al;const R=e.r,yy=y+Math.sin(t*2)*4;
-  const g=ctx.createLinearGradient(0,yy-R,0,yy+R);g.addColorStop(0,'#ddd0ff');g.addColorStop(1,'#5a3f98');ctx.fillStyle=g;
-  ctx.beginPath();ctx.arc(x,yy-6,R,Math.PI,0);ctx.lineTo(x+R,yy+R*0.9);for(let i=0;i<6;i++){const xx=x+R-(i+1)*(2*R/6);ctx.quadraticCurveTo(xx+R/6,yy+R*(i%2?1.3:0.6)+Math.sin(t*6+i)*3,xx,yy+R*0.9)}ctx.closePath();ctx.fill();
-  ctx.fillStyle='#1a1030';ctx.beginPath();ctx.ellipse(x,yy-8,R*0.62,R*0.5,0,0,7);ctx.fill();
-  ctx.fillStyle='#ff5ad1';ctx.beginPath();ctx.ellipse(x-R*0.28,yy-10,R*0.12,R*0.19,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+R*0.28,yy-10,R*0.12,R*0.19,0,0,7);ctx.fill()}
- else if(e.kind==='devourer'){const ph=e.phase||1,p=0.5+0.5*Math.sin(t*2.2);
-  if(Math.random()<0.5*frameK)parts.push({x:x+rnd(-6,10),y:y-66,vx:rnd(-12,12),vy:rnd(-50,-25),l:rnd(0.9,1.5),ml:1.5,c:'rgba(20,14,22,.8)',s:rnd(8,14)});
-  for(const sd of[-1,1]){ctx.strokeStyle='rgba(30,22,34,.9)';ctx.lineWidth=10;ctx.lineCap='round';const wv=Math.sin(t*(2+ph)+sd)*16;ctx.beginPath();ctx.moveTo(x+sd*28,y-24);ctx.quadraticCurveTo(x+sd*66,y-36+wv,x+sd*92,y-6-wv);ctx.stroke()}
-  shadow(x,y+40,40);ctx.fillStyle='#120c12';ctx.fillRect(x-30,y-52,60,92);ctx.beginPath();ctx.ellipse(x,y-52,30,9,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x,y+40,30,8,0,0,7);ctx.fill();
-  ctx.fillStyle='#070407';for(const [dx,len] of [[-20,24],[-5,38],[12,18],[23,30]]){ctx.beginPath();ctx.ellipse(x+dx,y-46+len/2,4.5,len/2,0,0,7);ctx.fill()}
-  ctx.strokeStyle='#3a2a20';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-58);ctx.lineTo(x+3,y-72);ctx.stroke();circ(x+3,y-73,2.4,ph===3?'#ff3b3b':'#ff6a1a');
-  const ec=ph===3?'255,70,90':'180,140,255';circ(x-12,y-24,7,`rgba(${ec},${0.35+0.55*p})`);circ(x+12,y-24,7,`rgba(${ec},${0.35+0.55*p})`);circ(x-12,y-24,2.5,'#fff');circ(x+12,y-24,2.5,'#fff');
-  ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(x,y+2,11,6+p*7,0,0,7);ctx.fill()}
- else if(e.kind==='eclipse'){const R=e.r;e.eo=(e.eo||0)+((e.open?1:0)-(e.eo||0))*(1-Math.pow(0.85,frameK));
-  for(let i=0;i<18;i++){const a=t*0.5+i*0.349,L=R+14+Math.sin(t*4+i*1.7)*9+(e.open?0:6);ctx.fillStyle=i%2?'#7a4fd0':'#b48cff';ctx.beginPath();ctx.moveTo(x+Math.cos(a-0.12)*R,y+Math.sin(a-0.12)*R);ctx.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L);ctx.lineTo(x+Math.cos(a+0.12)*R,y+Math.sin(a+0.12)*R);ctx.fill()}
-  circ(x,y,R,'#05020a');ctx.strokeStyle='#efe6ff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,R,t*0.8,t*0.8+4.2);ctx.stroke();
-  const o=e.eo;ctx.fillStyle=o>0.5?'#ff4d8a':'#5a3f98';ctx.beginPath();ctx.ellipse(x,y,20,1.5+o*13,0,0,7);ctx.fill();if(o>0.2){circ(x,y,3+o*4,'#fff')}}
- else if(e.kind==='moth'){const fl=e.wind>0?1.15+0.1*Math.sin(t*40):0.75+0.25*Math.sin(t*(e.ch>0?14:5)),k=e.r/40;shadow(x,y+44*k,40*k);ctx.save();ctx.translate(x,y);ctx.scale(k,k);
-  for(const sd of[-1,1]){ctx.save();ctx.scale(sd*fl,1);
-   ctx.fillStyle='#3a2e3a';ctx.beginPath();ctx.moveTo(4,-6);ctx.quadraticCurveTo(70,-70,96,-24);ctx.quadraticCurveTo(84,8,8,4);ctx.fill();
-   ctx.fillStyle='#2b2230';ctx.beginPath();ctx.moveTo(4,6);ctx.quadraticCurveTo(64,20,58,58);ctx.quadraticCurveTo(26,50,6,14);ctx.fill();
-   ctx.strokeStyle='#5a4a5e';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(10,-4);ctx.quadraticCurveTo(50,-30,84,-22);ctx.stroke();
-   circ(58,-26,13,'#d9c9ff');circ(58,-26,9,'#5a3f98');circ(58,-26,4,'#05020a');circ(60,-29,1.6,'#fff');ctx.restore()}
-  ctx.fillStyle='#16101a';ctx.beginPath();ctx.ellipse(0,6,9,30,0,0,7);ctx.fill();circ(0,-22,10,'#1d1622');
-  ctx.strokeStyle='#3a2e3a';ctx.lineWidth=2;for(const sd of[-1,1]){ctx.beginPath();ctx.moveTo(sd*4,-30);ctx.quadraticCurveTo(sd*20,-58,sd*34,-56);ctx.stroke()}
-  const ec=e.hp<e.mhp/2?'#ff4d6d':'#ffcf5a';circ(-4,-24,2.4,ec);circ(4,-24,2.4,ec);ctx.restore();
-  if(Math.random()<0.4*frameK)parts.push({x:x+rnd(-60,60),y:y+rnd(-20,30),vx:rnd(-8,8),vy:rnd(15,35),l:1,ml:1,c:'rgba(230,215,180,.6)',s:2})}
- else{const R=e.r*(1+Math.sin(t*5)*0.04),g=ctx.createRadialGradient(x,y,R*0.3,x,y,R*2);g.addColorStop(0,'rgba(255,140,40,.45)');g.addColorStop(1,'rgba(255,80,0,0)');ctx.fillStyle=g;ctx.fillRect(x-R*2,y-R*2,R*4,R*4);
-  const c=ctx.createRadialGradient(x-R*0.3,y-R*0.3,2,x,y,R);c.addColorStop(0,'#fff2a8');c.addColorStop(0.45,'#ff9a2e');c.addColorStop(1,'#a8240c');ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();
-  ctx.fillStyle='#2a0e08';for(let i=0;i<6;i++){const a=t*0.6+i*1.047;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*R*0.55,y+Math.sin(a)*R*0.55);ctx.lineTo(x+Math.cos(a+0.35)*R,y+Math.sin(a+0.35)*R);ctx.lineTo(x+Math.cos(a-0.25)*R*1.02,y+Math.sin(a-0.25)*R*1.02);ctx.closePath();ctx.fill()}}}
+ else bossLook(e,mad)}
+/* Build 51: the other six are painted by js/bosses.js. Here: when each one shows its anger, all from numbers the fight already has */
+function bossLook(e,mad){const K=e.kind,k=e.r/Bosses.R[K];if(K==='wraith'){mad=!!e.mode||!!e.rg;ctx.globalAlpha*=e.app>0?0.15+0.85*(1-e.app/0.8):0.92}else if(K==='molten')mad=e.ph<.6||!!e.rg;
+ else if(K==='eclipse'&&!noShadow)e.eo=(e.eo||0)+((e.open?1:0)-(e.eo||0))*(1-Math.pow(0.85,frameK));
+ const [dy,rx]=BSHADOW[K];shadow(e.x,e.y+dy*k,rx*k);ctx.save();ctx.translate(e.x,e.y);ctx.scale(k,k);Bosses.draw(ctx,K,e.t,{mad,open:e.eo||0,ph:e.phase||1,flat:noShadow});ctx.restore()}
+const BSHADOW={brood:[40,40],wraith:[54,20],molten:[50,32],eclipse:[60,36],moth:[50,44],devourer:[48,62]}; // how far under its middle, and how wide
 function glowDot(x,y,r,c,h){circ(x,y,r*2,h);circ(x,y,r,c);circ(x-r*0.3,y-r*0.3,r*0.4,'rgba(255,255,255,.8)')}
 // the plate at the top right: the floor, and the map around you
 function minimap(){const c=ctx,w=138,h=40,bx=W-w-8,by=5,mx=bx+93,my=by+h/2,X=12.2,Y=7.4;Look.plate(c,bx,by,w,h,10);c.textAlign='left';c.font=scf(12);c.fillStyle='#b6a2b4';c.fillText('Floor',bx+11,by+15);c.font=scf(19);c.fillStyle='#ffe3b0';c.fillText(floorN,bx+11,by+33);const q=c.measureText(floorN).width;c.font=scf(12.5);c.fillStyle='#a593a5';c.fillText('/'+FINAL,bx+12+q,by+33);
@@ -1036,7 +1013,10 @@ function resume(){initAudio();if((Input.touchy||NOFS)&&!document.body.classList.
  banner={t:'Floor '+floorN,d:CB.n+' · Welcome back',l:2.4}}
 function addContinue(){const d=Save.getRun(),row=ov.querySelector('.row');if(!d||!row||ov.querySelector('[data-a=continue]'))return;
  const C=CHARS[lim(d.ci|0,0,CHARS.length-1)];const b=document.createElement('button');b.className='btn main cont';b.dataset.a='continue';b.textContent='Continue · '+C.n+' · Floor '+d.floorN;
- row.parentNode.insertBefore(b,row);const p=row.querySelector('[data-a=start]');if(p){p.classList.remove('main');p.textContent='New run'}b.focus({preventScroll:true})}
+ row.parentNode.insertBefore(b,row);const p=row.querySelector('[data-a=start]');if(p){p.classList.remove('main');p.textContent='New run'}const f=row.querySelector('[data-a=fsplay]');if(f)f.remove();b.focus({preventScroll:true})}
+/* Build 51: a new run throws the saved one away. From floor 2 on, ask first; the safe answer is the one already chosen */
+function askNew(n){show(`<h2 data-sc data-ask>Start over?</h2><p>Your run on floor ${n} will be lost.</p><div class="row"><button class="btn main" data-a="title">Keep my run</button><button class="btn" data-a="startover">Start over</button></div>`)}
+const asking=()=>!ov.hidden&&!!ov.querySelector('[data-ask]');
 const heroName=id=>(CHARS.find(c=>c.id===id)||{}).n;
 function endNotes(){const nh=Ach.newHeroes().map(heroName),got=RS.ach.got;let h='';if(nh.length)h+=`<p class="newh">New hero unlocked: ${nh.join(', ')}</p>`;
  if(got.length)h+=`<p class="note">Achievements this run: ${got.join(' · ')}</p>`;return h}
@@ -1147,7 +1127,7 @@ function scAction(a,b){if(a==='sc-export')scExport();else if(a==='sc-copy')scCop
  else if(a==='sc-no')scPaste(false,scText);else if(a==='sc-yes'){if(scRec&&Save.importData(scRec)){scRec=null;location.reload()}else scPaste(true,scText)}}
 /* Build 50: the time of the run, only here; it stands still in the pause. The line under it: while Speed Burn can still be won */
 const runTime=()=>`<b class="rt">Time ${clock(runT)}</b>`,speedNote=()=>!Ach.has('speed_burn')&&runT<Ach.SPEED_BURN?`<p class="sb">Speed Burn: finish in under ${clock(Ach.SPEED_BURN)}</p>`:'';
-function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>${daily?`Daily Flame · floor ${floorN} · ${runTime()} · ${pts(Daily.score(RS.d))} points${dayOver()?'<br>A new day has begun: this run ends if you leave it':' · progress saved'}`:`Floor ${floorN} · ${runTime()} · progress saved`}</p>${speedNote()}${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">${daily&&dayOver()?'End run':'Save &amp; quit'}</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button><button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
+function togglePause(){if(adActive)return;if(state==='play'){state='pause';saveRun();show(`<h2>Paused</h2><p>${daily?`Daily Flame · floor ${floorN} · ${runTime()} · ${pts(Daily.score(RS.d))} points${dayOver()?'<br>A new day has begun: this run ends if you leave it':' · progress saved'}`:`Floor ${floorN} · ${runTime()} · progress saved`}</p>${speedNote()}${statsHTML()}<div class="row"><button class="btn main" data-a="resume">Resume</button><button class="btn" data-a="quit">${daily&&dayOver()?'End run':'Save &amp; quit'}</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-a="sound">Sound: ${Sound.muted?'off':'on'}</button>${CANFS?'<button class="btn sm" data-a="fs">Full screen</button>':''}<button class="btn sm" data-a="howto">How to play</button><button class="btn sm" data-a="hints">Show hints again</button><button class="btn sm" data-a="achs">Achievements</button><button class="btn sm" data-a="credits">Credits</button></div>`)}
  else if(state==='pause'){playerBack();state='play';ov.hidden=true}}
 /* Build 47: the player left (another tab or window, a click outside the frame, a locked phone): pause, and no sound in any screen.
    Back again: sound at once, or on the first press if the browser says nothing; the game itself waits for Resume.
@@ -1157,13 +1137,17 @@ function playerLeft(){Sound.setAway(true);awayPause()}
 function playerBack(){if(Sound.away&&!document.hidden)Sound.setAway(false)}
 addEventListener('blur',playerLeft);addEventListener('focus',playerBack);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)playerLeft();else if(document.hasFocus())playerBack()});
-ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('ia-')){inappAction(a,b);return}if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start'){if(ov.classList.contains('newp')&&!NOFS&&matchMedia('(pointer:coarse)').matches)goFs();start()}else if(a==='continue')continueRun();else if(a==='quit'){saveRun();if(daily)showDaily();else showTitle()}else if(a==='daily'){showDaily()}else if(a==='daily-go'){dailyFs();startDaily()}else if(a==='daily-cont'){dailyFs();continueDaily()}else if(a==='daily-share')dailyShare(b);else if(a==='daily-end')dailyEnd();else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(Ads.busy)return;const a=b.dataset.a;if(a.startsWith('ia-')){inappAction(a,b);return}if(a.startsWith('sc-')){scAction(a,b);return}if(a==='savecode'){scFrom='home';show(SC_HOME());return}if(a==='start'||a==='startover'){const d=Save.getRun();if(a==='start'&&d&&d.floorN>1){askNew(d.floorN);return}if((d||ov.classList.contains('newp'))&&!NOFS&&matchMedia('(pointer:coarse)').matches)goFs();start()}else if(a==='continue')continueRun();else if(a==='quit'){saveRun();if(daily)showDaily();else showTitle()}else if(a==='daily'){showDaily()}else if(a==='daily-go'){dailyFs();startDaily()}else if(a==='daily-cont'){dailyFs();continueDaily()}else if(a==='daily-share')dailyShare(b);else if(a==='daily-end')dailyEnd();else if(a==='sound'){initAudio();Sound.setMuted(!Sound.muted);Save.set('settings',Object.assign({},Save.get('settings'),{muted:Sound.muted}));b.textContent='Sound: '+(Sound.muted?'off':'on');const hb=document.getElementById('snd');if(hb)hb.textContent='Sound: '+(Sound.muted?'off':'on')}
  else if(a==='howto')show(HOWTO());else if(a==='achs')show(ACHS(state==='title'?'title':'pauseback'));else if(a==='flame'){const fl=Ach.flames();const i=fl.findIndex(f=>f.id===flameId);flameId=fl[(i+1)%fl.length].id;Save.set('flame',flameId);renderPick()}else if(a==='credits')show(CREDITS(state==='title'?'title':'pauseback'));else if(a==='pauseback'){state='play';togglePause()}
- else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='hero')pickChar(+b.dataset.i);else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else togglePause()});
+ else if(a==='hints'){Save.set('tips',[]);b.textContent='Hints will show again';b.disabled=true}else if(a==='fsplay'){goFs();start()}else if(a==='hero')pickChar(+b.dataset.i);else if(a==='prev')selChar(-1);else if(a==='next')selChar(1);else if(a==='title')showTitle();else if(a==='revive')revive();else if(a==='retry')retry();else if(a==='title-ad')titleAfterAd();else if(a==='fs'){goFs();ov.querySelector('[data-a=resume]').focus({preventScroll:true})}else{if(a==='resume')fsAgain();togglePause()}});
 document.getElementById('pz').addEventListener('click',togglePause);
 document.getElementById('pz2').addEventListener('click',togglePause);
 let fsNative=false;
-async function goFs(){if(PAGEFS)return;document.body.classList.add('fs');gvSync();window.scrollTo(0,0);if(NOFS){fitView();return}
+/* Build 51: a phone that lost full screen (a call, another app) gets it back with Resume, as it already did with Continue,
+   but not if the player closed it with the X button (fsOff). Upright only if this visit had it before (fsHad): who plays upright without it goes on so */
+let fsOff=false,fsHad=false;
+const fsAgain=()=>{if(CANFS&&Input.touchy&&!fsOff&&(fsHad||innerWidth>innerHeight)&&!document.body.classList.contains('fs'))goFs()};
+async function goFs(){if(PAGEFS)return;fsOff=false;document.body.classList.add('fs');gvSync();window.scrollTo(0,0);if(NOFS){fitView();return}
  const el=document.documentElement;
  try{if(el.requestFullscreen&&!document.fullscreenElement){await el.requestFullscreen({navigationUI:'hide'});fsNative=true}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();fsNative=true}}catch(e){if(!Input.touchy)toast('Full screen','Not available here · the game fills the window')}
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}}
@@ -1178,12 +1162,13 @@ if(NOFS){fitView();addEventListener('resize',fitView);addEventListener('orientat
 function exitFs(){document.body.classList.remove('fs');gvSync();Input.reset();
  try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}
  try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}fsNative=false}
-const fsChange=()=>{if(fsNative&&!(document.fullscreenElement||document.webkitFullscreenElement)){fsNative=false;document.body.classList.remove('fs');gvSync()}};
+const fsChange=()=>{if(document.fullscreenElement||document.webkitFullscreenElement)fsHad=true;if(fsNative&&!(document.fullscreenElement||document.webkitFullscreenElement)){fsNative=false;document.body.classList.remove('fs');gvSync()}};
 document.addEventListener('fullscreenchange',fsChange);document.addEventListener('webkitfullscreenchange',fsChange);
 document.getElementById('fsb').addEventListener('click',goFs);
 // in a frame that does not allow full screen, the header button would do nothing useful: hide it
 if(EMBED&&!(document.fullscreenEnabled||document.webkitFullscreenEnabled))document.getElementById('fsb').hidden=true;
-for(const id of['fsx','fsx2'])document.getElementById(id).addEventListener('click',()=>{exitFs();if(state==='play')togglePause()});
+document.getElementById('fsin').addEventListener('click',goFs);
+for(const id of['fsx','fsx2'])document.getElementById(id).addEventListener('click',()=>{fsOff=true;exitFs();if(state==='play')togglePause()});
 const sb=document.getElementById('snd');sb.textContent='Sound: '+(Sound.muted?'off':'on');sb.addEventListener('click',()=>{initAudio();Sound.setMuted(!Sound.muted);sb.textContent='Sound: '+(Sound.muted?'off':'on')});
 /* input lives in js/input.js — here we only say what each action does */
 Input.bindPad(document.getElementById('padL'),Input.sticks.L);Input.bindPad(document.getElementById('padR'),Input.sticks.R);
@@ -1200,10 +1185,10 @@ Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;playerBack();const f=document
  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry();else if(state==='pause')togglePause()});
 Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.querySelector('[data-a=pauseback],[data-a=title],[data-a=resume],[data-a=sc-home],[data-a=sc-pback],[data-a=sc-no]');if(b)b.click()});
 Input.on('bomb',()=>placeBomb());
-Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;if(/^daily/.test(((document.activeElement||{}).dataset||{}).a||''))return; // Enter presses that button itself
+Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;{const f=document.activeElement;if(f&&ov.contains(f)&&(/^daily/.test((f.dataset||{}).a||'')||f.matches('.row .btn,.lnk')))return} // Enter presses that button itself
  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
-Input.on('left',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(-1);else stepRelic(-1)});
-Input.on('right',()=>{if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(1);else stepRelic(1)});
+Input.on('left',()=>{if(asking())padFocus(-1);else if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(-1);else stepRelic(-1)});
+Input.on('right',()=>{if(asking())padFocus(1);else if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(1);else stepRelic(1)});
 Input.on('blur',()=>{if(state==='play')togglePause()});
 {const v=document.getElementById('ver');if(v&&VERSION)v.textContent=VERSION}
 // on itch only: a way in for players who come from the test version
@@ -1306,12 +1291,16 @@ function heroPic(id,px,dark){px=Math.max(.5,Math.round(px*8)/8);const key=id+px+
  r={c:dark?Scene.dark(c,1.1*px):c,fl:dark?null:fl};if(heroPics.size>40)heroPics.clear();heroPics.set(key,r);return r}
 function putHero(c,id,x,y,s,q,dark){const p=heroPic(id,s*q,dark);c.drawImage(p.c,x-30*s,y-(52+FOOT[id])*s,60*s,70*s);if(p.fl)scn.live.push([x+p.fl[0]*s,y+p.fl[1]*s,p.fl[2]*s])}
 // the shape of whoever gave the last hit, big and dim behind the candle. Painted from a copy, on its own canvas, without chance and without sparks
-function foeShape(c,x,y,size,q){const e={...endBy,x:P.x,y:P.y-30,t:1.2,wind:0,ch:0,stun:0,inv:0,flash:0,burn:0,wake:0,app:0,champ:false,vx:0,vy:0,st:9},R=e.r*2.1+30,k=size/(e.type==='boss'?e.r:e.r*1.25),n=Math.ceil(2*R*k*q),o=document.createElement('canvas'),g=o.getContext('2d'),old=ctx,rnd0=Math.random,ps=parts;o.width=o.height=n;g.setTransform(k*q,0,0,k*q,(R-e.x)*k*q,(R-e.y)*k*q);
+function foeShape(c,x,y,size,q){const tall=endBy.kind==='devourer'?1:endBy.kind==='moth'?.4:0;y+=size*.36*tall;size*=1-.2*tall; // a high head or wide wings: all of it stays in the picture
+ const e={...endBy,x:P.x,y:P.y-30,t:1.2,wind:0,ch:0,stun:0,inv:0,flash:0,burn:0,wake:0,app:0,champ:false,vx:0,vy:0,st:9},R=reach(e,30),k=size/(e.type==='boss'?e.r:e.r*1.25),n=Math.ceil(2*R*k*q),o=document.createElement('canvas'),g=o.getContext('2d'),old=ctx,rnd0=Math.random,ps=parts;o.width=o.height=n;g.setTransform(k*q,0,0,k*q,(R-e.x)*k*q,(R-e.y)*k*q);
  const sc=cur.sconces,sp=Look.sprite;ctx=g;noShadow=true;parts=[];cur.sconces=[];Math.random=()=>.999;
  Look.sprite=(key,w,h,paint)=>{const z=document.createElement('canvas'),a=k*q*1.1;z.width=Math.ceil(w*a);z.height=Math.ceil(h*a);const t=z.getContext('2d');t.scale(a,a);t.translate(w/2,h/2);paint(t);return{c:z,w:z.width/a,h:z.height/a,x:w/2,y:h/2}}; // its stones as sharp as this size asks
  try{paintEnemy(e)}finally{ctx=old;noShadow=false;parts=ps;cur.sconces=sc;Math.random=rnd0;Look.sprite=sp}
  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(12,6,20,.5)';g.fillRect(0,0,n,n);const m=R*k;c.save();c.shadowColor='rgba(150,100,170,.5)';c.shadowBlur=16*q;c.drawImage(o,x-m,y-m,2*m,2*m);c.restore();
- if(e.kind==='warden')for(const s of[-1,1])Look.glow(c,x+s*12.6*k*e.r/38,y-4.4*k*e.r/38,24*k*e.r/38,'255,176,60',.8)}
+ if(e.kind==='warden')for(const s of[-1,1])Look.glow(c,x+s*12.6*k*e.r/38,y-4.4*k*e.r/38,24*k*e.r/38,'255,176,60',.8);
+ else if(Bosses.R[e.kind]){const z=k*e.r/Bosses.R[e.kind];for(const [X,Y,r] of Bosses.eyes(e.kind,e.t,e.eo||0)){const q=e.phase===3?EYEC.eclipse:EYEC[e.kind];Look.glow(c,x+X*z,y+Y*z,(2+r*3.2)*z,q,.8);circ2(c,x+X*z,y+Y*z,r*.62*z,q)}}}
+const circ2=(c,x,y,r,q)=>{c.fillStyle=`rgb(${q})`;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+const EYEC={brood:'255,176,60',wraith:'214,170,255',molten:'255,214,110',eclipse:'255,90,150',moth:'255,140,60',devourer:'180,140,255'};
 function paintScene(b,q){const {w,h,mode,pt,u}=scn,C=ov.querySelectorAll('.sc canvas'),c=C[0].getContext('2d',{alpha:false});scn.live=[];scn.ember=null;scn.done=false;
  const cx=b.x+b.w/2,B=b.y+b.h;let gy,feet,half,step=0,s=1;
  if(mode==='title'){step=b.w/CHARS.length;s=Math.min(step/42,b.h/72);feet=B-33*lim(s/2,.7,1.4);gy=feet-(pt?36:64)*u;half=Math.min(b.w*(pt?.5:.52),gy*.9,(w-cx)*(pt?.9:.82))}

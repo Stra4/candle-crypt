@@ -30,7 +30,8 @@ with sync_playwright() as p:
     vis=lambda g,s:g.locator(s).count()>0 and g.locator(s).first.is_visible()
     OLD=['#ov .pick','#cs','[data-a=prev]','[data-a=fsplay]']
     def is_new(g):return not any(vis(g,s) for s in OLD+['#ov .keys','#ov .tk','#ov .padk','#ov .copy']) and vis(g,'#ov .story') and g.locator('#ov .btn').all_inner_texts()==['Play'] and g.locator('#ov .links .lnk').all_inner_texts()==['Achievements','Save code','Feedback']
-    def is_old(g):return all(vis(g,s) for s in OLD)
+    # build 51: with a run to continue there is no Play full screen (New run opens it on a phone)
+    def is_old(g,run=False):return all(vis(g,s) for s in OLD if not(run and 'fsplay' in s)) and not(run and vis(g,'[data-a=fsplay]'))
     # --- 1. the title
     for n,k in [('desktop',{}),*[(f'{w}x{h}',dict(w=w,h=h,touch=True)) for w,h in SIZES]]:
         g,ev=page(**k);check(f'new player, {n}: name, story, Play, three links',is_new(g) and ev('isNew()'))
@@ -47,8 +48,8 @@ with sync_playwright() as p:
         hit=g.evaluate("(()=>[...ov.querySelectorAll('.btn,.lnk')].every(e=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return h===e||e.contains(h)}))()");check(f'in-app message covers no button {w}x{h}',hit);g.context.close()
     # new -> old
     g,ev=page();g.click('[data-a=start]');g.wait_for_timeout(100);ev('togglePause()');g.click('[data-a=quit]')
-    check('run in progress: the usual title with Continue',is_old(g) and vis(g,'[data-a=continue]'))
-    g.reload();g.wait_for_timeout(300);check('... after a reload too',is_old(g) and vis(g,'[data-a=continue]'))
+    check('run in progress: the usual title with Continue',is_old(g,True) and vis(g,'[data-a=continue]'))
+    g.reload();g.wait_for_timeout(300);check('... after a reload too',is_old(g,True) and vis(g,'[data-a=continue]'))
     g.click('[data-a=continue]');g.wait_for_timeout(100);check('Continue in the first room: torches still out',ev('firstDark()'))
     ev('over()');g.click('[data-a=title-ad]');check('after the first defeat: the usual title',is_old(g) and not ev('isNew()'))
     g.reload();g.wait_for_timeout(300);check('... after a reload too',is_old(g));s=json.loads(g.evaluate(f"localStorage.getItem('{KEY}')"))
