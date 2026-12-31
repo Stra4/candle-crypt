@@ -1,0 +1,133 @@
+diff --git a/css/style.css b/css/style.css
+index 9cb2789..c92c807 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -378,3 +378,9 @@ body.titled .fsbar{pointer-events:none}body.titled .fsbar *{pointer-events:auto}
+ body.menu #fsin,body.titled #fsin{visibility:hidden}
+ body.fs .ov [data-a=fs]{display:none}
+ .ico-fs{display:block;width:15px;height:15px;background:linear-gradient(var(--ink),var(--ink)) 0 0/6px 2.5px,linear-gradient(var(--ink),var(--ink)) 0 0/2.5px 6px,linear-gradient(var(--ink),var(--ink)) 100% 0/6px 2.5px,linear-gradient(var(--ink),var(--ink)) 100% 0/2.5px 6px,linear-gradient(var(--ink),var(--ink)) 0 100%/6px 2.5px,linear-gradient(var(--ink),var(--ink)) 0 100%/2.5px 6px,linear-gradient(var(--ink),var(--ink)) 100% 100%/6px 2.5px,linear-gradient(var(--ink),var(--ink)) 100% 100%/2.5px 6px;background-repeat:no-repeat}
++
++/* the flicker button */
++#flk{display:none;position:fixed;right:max(140px,calc(env(safe-area-inset-right) + 94px));top:max(var(--mapb,60px),calc(100% - 95px - 112px - 10px - 54px));z-index:12;width:56px;height:56px;border-radius:50%;border:2px solid rgba(217,207,232,.4);background:rgba(30,22,36,.5);place-items:center;touch-action:none;cursor:pointer;padding:0}
++#flk svg{width:28px;height:32px}#flk:active{transform:scale(.92)}#flk::before{content:"";position:absolute;inset:-12px -4px -8px -14px;border-radius:50%}
++@media (pointer:coarse){body.gv #flk{display:grid}}body.menu #flk,body.kbm #flk{visibility:hidden}
++body.nofs.gv #flk{right:calc(var(--sar,0px) + 140px);top:max(calc(var(--sat,0px) + var(--mapb,60px)),calc(var(--vvh,100vh) - var(--sab,0px) - 271px))}
+diff --git a/index.html b/index.html
+index 0d239e6..ee81a49 100644
+--- a/index.html
++++ b/index.html
+@@ -42,6 +42,7 @@
+   <div class="pad" id="padL"><div class="base"><div class="knob"></div></div><span>Move</span></div>
+   <div class="bw"><button id="bomb" aria-label="Flare"><svg class="fli" viewBox="-15 -21 30 40" aria-hidden="true"><g transform="rotate(28.6)"><rect x="-4.7" y="-4" width="9.4" height="19.4" rx="2.6" fill="#1a0e15"/><rect x="-3.3" y="-2.6" width="6.6" height="16.6" rx="1.8" fill="#d63a2e"/><rect x="-3.3" y="6" width="6.6" height="3.2" fill="#f3e6cc"/><polygon points="11.0,-7.0 3.5,-5.5 5.2,-1.8 1.5,-3.5 -0.0,4.0 -1.5,-3.5 -5.2,-1.8 -3.5,-5.5 -11.0,-7.0 -3.5,-8.5 -5.2,-12.2 -1.5,-10.5 0.0,-18.0 1.5,-10.5 5.2,-12.2 3.5,-8.5" fill="#ffd36a"/><circle cy="-7" r="2.9" fill="#fffbe6"/></g></svg></button><span>Flare</span></div>
+   <div class="pad" id="padR"><div class="base"><div class="knob"></div></div><span>Sparks</span></div>
++  <button id="flk" aria-label="Dodge"><svg viewBox="-16 -18 32 36" aria-hidden="true"><path d="M-9 13C-15 6-7 3-9-4C-10-9-5-13 0-15C-2-9 4-7 3-1C2 4-4 6-1 13Z" fill="#d9cfe8" stroke="#1a0e15" stroke-width="2.4" stroke-linejoin="round"/><path d="M4 13C1 8 7 5 6 0C6-3 9-6 12-7C11-3 14-1 13 4C12 8 8 9 9 13Z" fill="#a99bc4" stroke="#1a0e15" stroke-width="2.4" stroke-linejoin="round"/></svg></button>
+   <button id="bombF" aria-label="Flare"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="47.7"/><circle class="arc" cx="50" cy="50" r="47.7" pathLength="100"/></svg><svg class="fli" viewBox="-15 -21 30 40" aria-hidden="true"><g transform="rotate(28.6)"><rect x="-4.7" y="-4" width="9.4" height="19.4" rx="2.6" fill="#1a0e15"/><rect x="-3.3" y="-2.6" width="6.6" height="16.6" rx="1.8" fill="#d63a2e"/><rect x="-3.3" y="6" width="6.6" height="3.2" fill="#f3e6cc"/><polygon points="11.0,-7.0 3.5,-5.5 5.2,-1.8 1.5,-3.5 -0.0,4.0 -1.5,-3.5 -5.2,-1.8 -3.5,-5.5 -11.0,-7.0 -3.5,-8.5 -5.2,-12.2 -1.5,-10.5 0.0,-18.0 1.5,-10.5 5.2,-12.2 3.5,-8.5" fill="#ffd36a"/><circle cy="-7" r="2.9" fill="#fffbe6"/></g></svg></button>
+   <div class="fsbar"><button class="btn" id="pz2" aria-label="Pause"><i class="ico-pz"></i></button><button class="btn" id="fsx" aria-label="Exit full screen"><i class="ico-x"></i></button><button class="btn" id="fsin" aria-label="Full screen"><i class="ico-fs"></i></button></div>
+   <div class="rot"><div class="phone"></div><b>Turn your phone sideways</b><p>Full screen plays in landscape for a bigger view.</p><button class="btn" id="fsx2">Exit full screen</button></div>
+@@ -72,6 +73,7 @@
+ <script src="js/look.js"></script>
+ <script src="js/icons.js"></script>
+ <script src="js/bosses.js"></script>
++<script src="js/foes.js"></script>
+ <script src="js/scene.js"></script>
+ <script src="js/game.js"></script>
+ </body>
+diff --git a/js/game.js b/js/game.js
+index bdc97e9..b894bbc 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -503,6 +503,7 @@ function warden(e,dt,ux,uy){
+ function update(dt){/* hit-stop: the world holds still for a moment when a special enemy dies */if(hitStop>0.001){hitStop-=dt;return}hitStop=0;runT+=dt;if(RS.ach.barely&&P.hp>1)RS.ach.barely=false;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();return}}
+  const mv=Input.move(),ma=mouseAim(),av=ma?{x:ma.x,y:ma.y,m:Input.mouse.down?1:0}:Input.aim();let mx=mv.x,my=mv.y;const ax=av.x,ay=av.y,am=av.m;
+  const locked=cur.en.length>0,open=d=>cur.doors[d]&&!locked&&!cur.lk[d]&&!cur.hid[d],r=P.r;
++ if((mx||my)&&!(P.fk>0)){P.lmx=mx;P.lmy=my}if(P.fk>0){P.fk-=dt;mx=P.fkx*3.7*170/P.spd;my=P.fky*3.7*170/P.spd}
+  let nx=P.x+mx*P.spd*dt,ny=P.y+my*P.spd*dt,x0=T+r,x1=W-T-r,y0=T+r,y1=H-T-r;
+  if(Math.abs(P.y-CY)<T/2){if(open('w'))x0=-60;if(open('e'))x1=W+60}
+  if(Math.abs(P.x-CX)<T/2){if(open('n'))y0=-60;if(open('s'))y1=H+60}
+@@ -527,7 +528,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
+  // shooting
+  P.cd-=dt;
+  if(am>0.35){P.ax=ax/am;P.ay=ay/am;
+-  if(P.cd<=0){P.cd=again(P.cd,P.rate,dt);const base=Math.atan2(P.ay,P.ax);if(P.melee)swing(base);else{const offs=P.multi>=5?[-0.4,-0.2,0,0.2,0.4]:P.multi===3?[-0.2,0,0.2]:P.multi===2?[-0.09,0.09]:[0];
++  if(P.cd<=0&&!(P.out>.25)){P.cd=again(P.cd,P.rate,dt);const base=Math.atan2(P.ay,P.ax);if(P.melee)swing(base);else{const offs=P.multi>=5?[-0.4,-0.2,0,0.2,0.4]:P.multi===3?[-0.2,0,0.2]:P.multi===2?[-0.09,0.09]:[0];
+    for(const o of offs){const a=base+o;tears.push({x:P.x+Math.cos(a)*10,y:P.y-6+Math.sin(a)*10,vx:Math.cos(a)*P.ts+mx*P.spd*0.25,vy:Math.sin(a)*P.ts+my*P.spd*0.25,life:P.range,r:P.tr,dmg:dmgNow(),hits:P.pierce?new Set():null})}
+    snd(720,0.07,'triangle',0.035)}}}
+  else if(ma){P.ax=ma.x;P.ay=ma.y}else if(mx||my){P.ax=mx;P.ay=my}
+@@ -575,6 +576,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
+   for(const k of cur.rocks)if(k.wall||!['bat','ghost','wisp','eye'].includes(e.type))pushOut(e,k);unstick(e);
+   e.x=lim(e.x,T+e.r,W-T-e.r);e.y=lim(e.y,T+e.r,H-T-e.r);
+   if(d<e.r+P.r*0.8&&!(e.app>0)){hitSrc=e;hurt(e.type==='boss'?(floorN<=2||e.kind==='devourer'?1:2):1)}}
++ if(P.fkCd>0)P.fkCd-=dt;if(P.out>0){P.out-=dt;if(P.out<=0){puff(P.x,P.y-18,'#ffb12e',8);snd(700,.08,'triangle',.03)}}
+  P.flareCd=Math.max(0,P.flareCd-dt);for(const b of cur.bombs){if(b.fly>0)b.fly-=dt;b.t-=dt;if(b.t<=0){b.dead=1;explode(b)}}cur.bombs=cur.bombs.filter(b=>!b.dead);
+  cur.en=cur.en.filter(e=>!e.dead);
+  if(P.moths){P.mothA=(P.mothA||0)+3*dt;for(let i=0;i<P.moths;i++){const a=P.mothA+i*Math.PI,qx=P.x+Math.cos(a)*34,qy=P.y-6+Math.sin(a)*34;
+@@ -783,7 +785,8 @@ function drawPlayer(){const x=P.x,y=P.y;shadow(x,y+14,P.r*PSC);if(P.inv>0&&Math.
+  Look.glow(ctx,x,y-20,62,'255,180,75',.5);
+  lean=0;for(const d in cur.hid){const C=DOORC[d],dx=C.x-x,dy=C.y-y,dd=Math.hypot(dx,dy);if(dd<230){const k=(1-dd/230)*1.1;lean+=dx/dd*k+Math.abs(dy/dd)*k*0.6*Math.sin(now*14)}}lean=lim(lean,-1,1);
+  const fy=P.fly?-9+Math.sin(now*4)*2:0;if(P.fly&&Math.random()<0.25)parts.push({x:x+rnd(-8,8),y:y+10,vx:rnd(-8,8),vy:-12,l:0.6,ml:0.6,c:'rgba(210,200,220,.6)',s:3});
+- ctx.save();ctx.translate(x,y+14+fy);ctx.scale(PSC,PSC);ctx.translate(-x,-(y+14));drawBody(P.char,x,y,P.ax,P.ay);ctx.restore();lean=0}
++ ctx.save();ctx.translate(x,y+14+fy);ctx.scale(PSC,PSC);ctx.translate(-x,-(y+14));if(P.char==='candle'){const C=flameCol();ctx.translate(x+P.ax*1.6,y+P.ay*1.2);Foes.flat=1;Foes.d.candle.d(ctx,now,{w:lim(P.hp/P.maxHp,0,1),out:P.out>0,fo:C.o,fi:C.i});Foes.flat=0}else drawBody(P.char,x,y,P.ax,P.ay);ctx.restore();
++ if(P.fkCd>0&&!(P.out>0)){ctx.strokeStyle='rgba(206,196,226,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(P.x,P.y+20,6,-1.57,-1.57+6.283*(1-P.fkCd/FKCD));ctx.stroke()}lean=0}
+ function drawSlash(){const S=P.slash;if(!S)return;const k=S.l/0.16,cy=P.y-4;ctx.globalAlpha=k;ctx.fillStyle='rgba(255,190,90,.3)';ctx.beginPath();ctx.moveTo(P.x,cy);ctx.arc(P.x,cy,S.reach,S.a-S.arc,S.a+S.arc);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#ffe7a0';ctx.lineWidth=4*k+1;ctx.beginPath();ctx.arc(P.x,cy,S.reach,S.a-S.arc,S.a+S.arc);ctx.stroke();ctx.globalAlpha=1}
+ /* Build 48: a hit turns the whole body white, not a disc on top of it: the enemy is painted again on a small canvas, without its shadow, and tinted */
+@@ -792,8 +795,19 @@ const reach=(e,m)=>Math.max(e.r*2.1+m,e.type==='boss'&&Bosses.R[e.kind]?Bosses.r
+ function drawEnemy(e){if(e.kind==='devourer')return;paintEnemy(e);blink(e)} // the Hollow Wick is painted once, above the darkness: see drawDark()
+ function blink(e){if(!(e.flash>0)||e.wake>0)return;const R=reach(e,34),k=Look.k,n=Math.ceil(2*R*k);if(fc.width<n)fc.width=fc.height=n;const g=fc.getContext('2d'),old=ctx;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,fc.width,fc.height);g.setTransform(k,0,0,k,(R-e.x)*k,(R-e.y)*k);
+  ctx=g;noShadow=true;try{paintEnemy(e)}finally{ctx=old;noShadow=false}g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#fff6e2';g.fillRect(0,0,n,n);ctx.globalAlpha=e.type==='boss'?.36:.78;ctx.drawImage(fc,0,0,n,n,e.x-R,e.y-R,n/k,n/k);ctx.globalAlpha=1}
++// the small enemies are painted by js/foes.js; bosses stay with js/bosses.js
++/* the flicker: the flame goes out for a moment, a short dash, nothing can hurt you meanwhile */
++const FKCD=3.5;
++function flick(){if(state!=='play'||P.fkCd>0)return;const v=Input.move();let x=v.x,y=v.y;if(Math.hypot(x,y)<.2){x=P.lmx||P.ax;y=P.lmy||(P.lmx?0:P.ay)}const l=Math.hypot(x,y)||1;P.fk=.17;P.fkx=x/l;P.fky=y/l;P.fkCd=FKCD;P.out=.55;P.inv=Math.max(P.inv,.36);for(let i=0;i<10;i++)parts.push({x:P.x+(Math.random()-.5)*12,y:P.y-14+(Math.random()-.5)*12,vx:(Math.random()-.5)*40,vy:-10-Math.random()*40,l:.6,ml:.6,c:'rgba(196,184,214,.7)',s:4});Sound.hiss(.18,.05,2600)}
++const LOOKS={bat:'moth',slime:'blob',spider:'soot',skull:'puffer',ghost:'shade',charger:'beetle',gloom:'gloom',snuffer:'snuffer',eye:'watcher',wisp:'wisp'};
++function foeLook(e){const F=Foes.d[LOOKS[e.type]];if(!F)return false;const k=e.r/F.r,o={a:Math.atan2(P.y-e.y,P.x-e.x)};ctx.save();
++ if(e.type==='skull'||e.type==='eye')o.atk=lim(1-e.st/.5,0,1);
++ if(e.type==='charger'){o.ch=e.ch>0?1:0;if(e.ch>0)o.a=Math.atan2(e.vy,e.vx)}
++ if(e.type==='ghost'){o.lit=lightAt(e.x,e.y)?1:0;ctx.globalAlpha*=e.app>0?.25+.6*(1-e.app/.7):1}
++ if(e.type==='snuffer'){let q=null,b=1e9;for(const s of cur.sconces)if(s.lit){const d=Math.hypot(s.x-e.x,s.y-e.y);if(d<b){b=d;q=s}}if(q)o.a=Math.atan2(q.y-e.y,q.x-e.x)}
++ ctx.translate(e.x,e.y);ctx.scale(k,k);Foes.flat=noShadow;F.d(ctx,e.t,o);Foes.flat=0;ctx.restore();return true}
+ function paintEnemy(e){const x=e.x,y=e.y,t=e.t;if(e.burn>0){const fl=Math.sin(now*24+x)*2;ctx.fillStyle='rgba(255,120,30,.85)';ctx.beginPath();ctx.ellipse(x,y-e.r-5,4,7+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(x,y-e.r-3,2,3.5,0,0,7);ctx.fill()}if(e.champ){const g=ctx.createRadialGradient(x,y,2,x,y,e.r+16);g.addColorStop(0,'rgba(255,60,60,.55)');g.addColorStop(1,'rgba(255,60,60,0)');ctx.fillStyle=g;ctx.fillRect(x-e.r-16,y-e.r-16,2*e.r+32,2*e.r+32)}ctx.globalAlpha=e.wake>0?0.35+0.65*(1-e.wake/0.9):1;
+- if(e.type==='bat'){shadow(x,y+18,8);const f=Math.abs(Math.sin(t*16));/* Ash Moth */
++ if(foeLook(e)){}else if(e.type==='bat'){shadow(x,y+18,8);const f=Math.abs(Math.sin(t*16));/* Ash Moth */
+   for(const s of[-1,1]){ctx.fillStyle='#8f8168';ctx.beginPath();ctx.ellipse(x+s*9,y-3,10,4+6*f,s*0.5,0,7);ctx.fill();ctx.fillStyle='#bfae8a';ctx.beginPath();ctx.ellipse(x+s*8,y+5,6.5,3+3*f,-s*0.4,0,7);ctx.fill();
+    ctx.fillStyle='#5a4e3e';circ(x+s*10,y-3,2.2*(0.5+f*0.5),'#5a4e3e')}
+   ctx.fillStyle='#6e5f48';ctx.beginPath();ctx.ellipse(x,y+1,3.6,9,0,0,7);ctx.fill();ctx.strokeStyle='#6e5f48';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x-1,y-8);ctx.quadraticCurveTo(x-5,y-15,x-8,y-15);ctx.moveTo(x+1,y-8);ctx.quadraticCurveTo(x+5,y-15,x+8,y-15);ctx.stroke();
+@@ -850,7 +864,7 @@ function warmLight(){const A=Look.area(CB.n),w=Math.ceil(MW/4),h=Math.ceil(MH/4)
+  ctx.globalCompositeOperation='overlay';ctx.drawImage(wl,x0,y0,x1-x0,y1-y0,MX+x0*4,MY+y0*4,(x1-x0)*4,(y1-y0)*4);ctx.globalCompositeOperation='source-over'}
+ function drawGloom(e){const x=e.x,y=e.y,t=e.t;for(let i=0;i<6;i++){const a=t*1.5+i*1.05;circ(x+Math.cos(a)*7,y+Math.sin(a)*5,11,'rgba(8,4,14,.85)')}circ(x,y,13,'#07030c');circ(x-4.5,y-2,2.6,'#fff');circ(x+4.5,y-2,2.6,'#fff')}
+ const lc=document.createElement('canvas'),lx=lc.getContext('2d');
+-const lightR=()=>(70+(P.emberHeart&&P.hp<=2?10:Math.min(P.hp,10))*24)*(P.light||1)*(1+0.03*Math.sin(now*9));
++const lightR=()=>(70+(P.emberHeart&&P.hp<=2?10:Math.min(P.hp,10))*24)*(P.light||1)*(P.out>0?.34:1)*(1+0.03*Math.sin(now*9));
+ /* Build 48: the darkness is painted at half the size of the canvas. It has only soft edges, so it looks the same and costs a quarter */
+ function drawDark(){const dw=Math.ceil(cv.width/2),dh=Math.ceil(cv.height/2);if(lc.width!==dw||lc.height!==dh){lc.width=dw;lc.height=dh}
+  const L=lx;L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';L.clearRect(0,0,lc.width,lc.height);L.setTransform(dpr*S/2,0,0,dpr*S/2,dpr*OX/2,dpr*OY/2);
+@@ -1184,7 +1198,7 @@ Input.on('up',()=>padFocus(-1));Input.on('down',()=>padFocus(1));
+ Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;playerBack();const f=document.activeElement,s=ov.querySelector('.padfocus')||(f&&(f.tagName==='BUTTON'||f.tagName==='A')&&ov.contains(f)?f:null);if(s){s.click();return}if(inSC())return;
+  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry();else if(state==='pause')togglePause()});
+ Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.querySelector('[data-a=pauseback],[data-a=title],[data-a=resume],[data-a=sc-home],[data-a=sc-pback],[data-a=sc-no]');if(b)b.click()});
+-Input.on('bomb',()=>placeBomb());
++Input.on('bomb',()=>placeBomb());Input.on('flick',flick);Input.bindButton(document.getElementById('flk'),'flick');
+ Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;{const f=document.activeElement;if(f&&ov.contains(f)&&(/^daily/.test((f.dataset||{}).a||'')||f.matches('.row .btn,.lnk')))return} // Enter presses that button itself
+  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
+ Input.on('left',()=>{if(asking())padFocus(-1);else if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(-1);else stepRelic(-1)});
+diff --git a/js/input.js b/js/input.js
+index c1b8724..2487782 100644
+--- a/js/input.js
++++ b/js/input.js
+@@ -38,6 +38,7 @@
+   var ACTIONS = {
+     pause: ['KeyP', 'Escape'],
+     bomb: ['KeyE', 'Space'],
++    flick: ['ShiftLeft', 'ShiftRight', 'KeyQ'],
+     confirm: ['Enter'],
+     left: ['ArrowLeft', 'KeyA'],
+     right: ['ArrowRight', 'KeyD']
+@@ -175,7 +176,7 @@
+       var edge = function (j) { return now[j] && !pad.prev[j]; };
+       if (edge(9) || edge(8)) emit('pause');
+       if (edge(4) || edge(5) || edge(6) || edge(7)) emit('bomb');
+-      if (edge(0)) emit('padA');
++      if (edge(0)) { emit('padA'); emit('flick'); }
+       if (edge(1)) emit('padB');
+       // menus: D-pad or a hard push of the left stick, repeating while held
+       var dir = now[14] ? 'left' : now[15] ? 'right' : now[12] ? 'up' : now[13] ? 'down' : '';
