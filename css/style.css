@@ -378,3 +378,21 @@ body.titled .fsbar{pointer-events:none}body.titled .fsbar *{pointer-events:auto}
 body.menu #fsin,body.titled #fsin{visibility:hidden}
 body.fs .ov [data-a=fs]{display:none}
 .ico-fs{display:block;width:15px;height:15px;background:linear-gradient(var(--ink),var(--ink)) 0 0/6px 2.5px,linear-gradient(var(--ink),var(--ink)) 0 0/2.5px 6px,linear-gradient(var(--ink),var(--ink)) 100% 0/6px 2.5px,linear-gradient(var(--ink),var(--ink)) 100% 0/2.5px 6px,linear-gradient(var(--ink),var(--ink)) 0 100%/6px 2.5px,linear-gradient(var(--ink),var(--ink)) 0 100%/2.5px 6px,linear-gradient(var(--ink),var(--ink)) 100% 100%/6px 2.5px,linear-gradient(var(--ink),var(--ink)) 100% 100%/2.5px 6px;background-repeat:no-repeat}
+
+/* Build 52: the flicker button. Sideways: to the left of the flare, at its height, clear of both sticks. Upright: in a row of its own under the flare,
+   so that nothing else moves. Its ring is the one under the hero */
+#flk{display:none;position:relative;width:54px;height:54px;padding:0;border:0;border-radius:50%;background:rgba(30,22,36,.6);color:var(--dim);place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#flk .sm{width:27px;height:30px}#flk:active{transform:scale(.92)}
+#flk span{position:absolute;left:50%;top:100%;transform:translateX(-50%);font:500 13px/20px "Alegreya Sans UI",system-ui,sans-serif}
+#flk .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none;overflow:visible}
+#flk .ring circle{fill:none;stroke-width:4.5}#flk .trk{stroke:rgba(255,255,255,.12)}#flk .arc{stroke:#d9cfe8;stroke-linecap:round;stroke-dasharray:100 100}
+#flk:not(.cool){box-shadow:0 0 12px 2px rgba(206,190,240,.25)}#flk.cool .sm{opacity:.4}
+#flk::before{content:"";position:absolute;inset:-8px;border-radius:50%}
+@media (pointer:coarse){
+ #flk{display:grid;grid-column:1/-1;justify-self:center;margin:-24px 0 18px}
+ body.gv #flk{position:fixed;z-index:12;margin:0;right:max(152px,calc(env(safe-area-inset-right) + 106px));top:max(calc(var(--mapb,60px) + 6px),calc(100% - 277px))}
+ body.nofs.gv #flk{right:calc(var(--sar) + 152px);top:max(calc(var(--sat) + var(--mapb,60px) + 6px),calc(var(--vvh,100vh) - var(--sab) - 277px))}
+ body.gv #flk span{display:none}
+ body.titled:not(.gv) #flk{display:none}
+}
+body.menu #flk,body.kbm #flk{visibility:hidden}

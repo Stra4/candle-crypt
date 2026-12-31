@@ -74,8 +74,8 @@ with sync_playwright() as p:
     wx,wy=ev("[cur.en[0].x,cur.en[0].y]")
     wl=U([g for g in G if abs(g['a'][0]-wx)<0.01 and abs(g['a'][1]-wy)<0.01 and g['stops'] and g['stops'][0][1].startswith('rgba(0,0,0')])
     check('Wisp light in the dark: radius 30, strength 0.4',[g['a'][5] for g in wl]==[30] and wl[0]['stops'][0]==[0,'rgba(0,0,0,0.4)'],str(wl))
-    wg=U([g for g in G if g['stops'] and g['stops'][0][1].startswith('rgba(122,224,255')])
-    check('Wisp blue glow: radius 18, centre rgba(122,224,255,.3)',len(wg)==1 and wg[0]['a'][5]==18 and wg[0]['stops'][0][1].replace('0.','.') =='rgba(122,224,255,.3)',str(wg))
+    wg=ev("(()=>{const L=[],o=Look.glow;Look.glow=(c,x,y,r,rgb,a)=>{L.push([r,rgb,a]);o(c,x,y,r,rgb,a)};try{paintEnemy(cur.en[0])}finally{Look.glow=o}return L})()")
+    check('Wisp blue glow (build 52, js/foes.js): one, radius 34, 110,215,255 at half strength',wg==[[34,'110,215,255',.5]],str(wg))
     # --- two Wisps light less than the candle
     m=ev("""(()=>{cur.lava=[];cur.en=[mk('wisp',480,150),mk('wisp',520,300)];for(const e of cur.en)e.wake=9;P.x=150;P.y=216;draw();
       const g=cv.getContext('2d'),R=(x0,y0,s0=30)=>{const s=dpr*S,X=Math.round(OX*dpr+(x0-s0)*s),Y=Math.round(OY*dpr+(y0-s0)*s),d=g.getImageData(X,Y,Math.round(2*s0*s),Math.round(2*s0*s)).data;let t=0;for(let i=0;i<d.length;i+=4)t+=(d[i]+d[i+1]+d[i+2])/3;return t/(d.length/4)};

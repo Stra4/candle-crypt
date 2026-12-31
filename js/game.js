@@ -305,13 +305,13 @@ function fill(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime','spid
   if(!ok){let bd=-1;for(let c=0;c<13;c++)for(let w=0;w<7;w++){const tx=T+c*T+T/2,ty=T+w*T+T/2,dd=Math.hypot(tx-P.x,ty-P.y);if(dd>bd&&openAt(r,tx,ty,14)&&reachAt(r,tx,ty)){bd=dd;x=tx;y=ty}}}
   part('t'+i); // where it stands depends on your door (never next to you); what it is does not
   let ty=i===0&&floorN>=3&&r.sconces.length&&rand()<0.45?'snuffer':pick(types);if(ty==='wisp'&&r.en.filter(o=>o.type==='wisp').length>=2)ty=pick(types.filter(t=>t!=='wisp'));const e=mk(ty,x,y);if(e.type!=='snuffer'&&rand()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}if(SEED){e.no=i;e.luck=rand()}r.en.push(e)}}
-function go(d){const nb=cur.doors[d];cur=nb;if(firstRoom){firstRoom=false;Ads.track('first_room_done')}if(cur.type==='secret')Ach.unlock('crack_in_wall');tears=[];eb=[];booms=[];glows=[];
+function go(d){const nb=cur.doors[d];cur=nb;flk.dash=0;if(firstRoom){firstRoom=false;Ads.track('first_room_done')}if(cur.type==='secret')Ach.unlock('crack_in_wall');tears=[];eb=[];booms=[];glows=[];
  if(d==='w'){P.x=W-T-P.r-6;P.y=CY}else if(d==='e'){P.x=T+P.r+6;P.y=CY}else if(d==='n'){P.y=H-T-P.r-6;P.x=CX}else{P.y=T+P.r+6;P.x=CX}
  fade=0.55;entry={x:P.x,y:P.y};
  if(!nb.visited){nb.visited=true;RS.rooms++;if(nb.type==='secret')banner={t:'Secret room',d:'Grab whatever you find',l:2};if(nb.type==='shop')banner={t:'Shop',d:'Walk over something to buy it',l:2.4};if(nb.type==='altar')banner={t:'Wax Altar',d:'Trade your own wax for power',l:2.6}}
  if(!nb.spawned){nb.spawned=true;if(nb.type==='normal')spawnRoom(nb);
   if(nb.type==='boss'){spawnBoss(nb);snd(90,0.8,'sawtooth',0.06)}}
- if(nb.type!=='boss'&&!(banner&&banner.l>0))roomTips(nb);saveRun()}
+ if(!(nb.type==='normal'&&nb.en.length&&flickTip())&&nb.type!=='boss'&&!(banner&&banner.l>0))roomTips(nb);saveRun()}
 function mkBoss(kind,x,y,mul=1){const B=BOSS[kind],s=1+0.35*(floorN-1);const e={type:'boss',kind,x,y,t:rnd(0,6),flash:0,wake:0.9,vx:0,vy:0,n:0,r:mul<1?Math.round(B.r*0.8):B.r,hp:B.hp*s*mul,ac:1.6,ch:0,wind:0,sp:0,ph:2,app:0};
  if(kind==='devourer'){e.hp=B.hp;e.phase=1;e.st=0;e.relit=0}
  e.mhp=e.hp;if(kind==='molten'){const a=rnd(0.5,1.1)+Math.PI*ri(0,1);e.vx=Math.cos(a)*110;e.vy=Math.sin(a)*110}return e}
@@ -337,6 +337,8 @@ function boss0(r){const k=r.boss;let list;Object.assign(RS.ach,{bossHurt:false,b
  r.en.push(...list);r.bossMax=list.reduce((a,e)=>a+e.mhp,0);r.bossName=k==='twin'?'Twin Wardens':list.map(e=>BOSS[e.kind].n).join(' & ');
  banner={t:r.bossName,d:list.length>1?'Two of them this time':BOSS[k].d,l:2.6}}
 function tip(id,t,d){const seen=Save.get('tips')||[];if(seen.includes(id))return false;seen.push(id);Save.set('tips',seen);banner={t,d,l:3.6};return true}
+// the first room with enemies: there, and not in the first room, a player hears about the flicker
+const flickTip=()=>tip('flicker','Flicker',(Input.padOn?'Press A':Input.touchy?'Tap the smoke button':'Press Shift or Q')+' to dash through danger');
 function roomTips(r){if(r.en.some(e=>e.type==='ghost')&&tip('shade','Shade','It can only be hurt in the light'))return true;
  if(r.en.some(e=>e.type==='snuffer')&&tip('snuffer','Snuffer','It puts out your torches. Stop it!'))return true;
  if(r.type==='altar')return tip('altar','Wax altar','Pay with your own wax: less life, less light');if(Object.keys(r.lk).length||r.chests.some(c=>c.kind!=='brown'&&!c.open))return tip('seal','Wax seal','Melt it with embers: walk into it');
@@ -374,7 +376,7 @@ function floorDone(){const A=RS.ach;if(floorN===1)Ach.unlock('first_flicker');if
 function bossBeaten(){const A=RS.ach,k=cur.boss;if(k==='warden'||k==='twin'||(k==='duo'&&cur.duo&&cur.duo.includes('warden')))Ach.add('wardenWins');
  if(!A.bossHurt)Ach.unlock('waxproof');if(!A.bossLit)Ach.unlock('night_owl');if(k==='eclipse'&&!A.eclipseBad)Ach.unlock('total_eclipse');if(k==='moth'&&!A.mothDive)Ach.unlock('moth_to_flame')}
 function nextFloor(){floorDone();if(daily)RS.d.f++;floorN++;Save.set('tutorial',1);if(!daily&&floorN>best){best=floorN;Save.set('bestFloor',best);}
- genFloor();P.x=CX;P.y=CY;entry={x:CX,y:CY};tears=[];eb=[];booms=[];glows=[];fade=1;floorBanner();floorStart();snd(300,0.6,'triangle',0.06);saveRun();if(!daily){Ads.track('floor_reached',floorN);if(!P.revived)Ads.prepareRewarded()}}
+ genFloor();P.x=CX;P.y=CY;flk.dash=0;entry={x:CX,y:CY};tears=[];eb=[];booms=[];glows=[];fade=1;floorBanner();floorStart();snd(300,0.6,'triangle',0.06);saveRun();if(!daily){Ads.track('floor_reached',floorN);if(!P.revived)Ads.prepareRewarded()}}
 function pushOut(o,k){const i=k.wall?0:4,x0=k.x+i,y0=k.y+i,x1=k.x+T-i,y1=k.y+T-i,cx=lim(o.x,x0,x1),cy=lim(o.y,y0,y1),dx=o.x-cx,dy=o.y-cy,d=Math.hypot(dx,dy);
  if(d>=o.r)return;
  if(d===0){const l=o.x-x0,r=x1-o.x,u=o.y-y0,b=y1-o.y,m=Math.min(l,r,u,b);if(m===l)o.x=x0-o.r;else if(m===r)o.x=x1+o.r;else if(m===u)o.y=y0-o.r;else o.y=y1+o.r}
@@ -414,6 +416,15 @@ function lightAt(x,y){if(cur.sconces.length&&cur.sconces.every(q=>q.lit))return 
  for(const q of cur.sconces)if(q.lit&&Math.hypot(x-q.x,y-q.y-12)<150)return true;for(const b of booms)if(Math.hypot(x-b.x,y-b.y)<200)return true;for(const g of glows)if(Math.hypot(x-g.x,y-g.y)<105*Math.min(1,g.t/0.6))return true;for(const b of cur.bombs)if(Math.hypot(x-b.x,y-b.y)<75)return true;return false}
 function damage(e,n){if(e.dead)return;if(e.inv>0){if(Math.random()<0.3)puff(e.x,e.y-10,'#fff2d8',3);return}const lt=e.type==='ghost'?lightAt(e.x,e.y):true;if(e.type==='ghost'&&!lt){if(!P.shadowEat){if(Math.random()<0.5)puff(e.x,e.y,'#2a2238',4);e.flash=0;return}n*=0.5}
  if(P.pact)n*=roomLit()?0.7:1.35;if(e.kind==='eclipse'&&!e.open){n*=0.15;RS.ach.eclipseBad=true;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
+/* Build 52: the flicker, for every hero. The flame goes out, a short dash the way you walk (or last walked), and nothing hurts meanwhile.
+   It lives here and not in P, so none of it is ever saved with a run. Its smoke takes plain Math.random(), never the numbers of a daily crypt */
+const FLICK={dash:.17,speed:3.7*170,safe:.36,out:.55,dim:.34,quiet:.3,cool:3.5};
+let flk;const flickReset=()=>{flk={dash:0,out:0,cd:0,lit:0,dx:0,dy:0,lx:0,ly:1}};flickReset();
+function flick(){if(state!=='play'||!ov.hidden||adActive||cur.won>0||flk.cd>0)return;const v=Input.move(),still=!(v.x||v.y),x=still?flk.lx:v.x,y=still?flk.ly:v.y,l=Math.hypot(x,y)||1,R=a=>(Math.random()-.5)*a;
+ Object.assign(flk,{dash:FLICK.dash,out:FLICK.out,cd:FLICK.cool,dx:x/l,dy:y/l});P.inv=Math.max(P.inv,FLICK.safe);
+ for(let i=0;i<10;i++)parts.push({x:P.x+R(12),y:P.y-14+R(12),vx:R(40),vy:-10-Math.random()*40,l:.6,ml:.6,c:'rgba(196,184,214,.7)',s:4});Sound.hiss(.18,.05,2600)}
+function flickTick(dt){if(flk.lit>0)flk.lit-=dt;if(flk.cd>0){flk.cd-=dt;if(flk.cd<=0){flk.cd=0;flk.lit=.4}}
+ if(flk.out>0){flk.out-=dt;if(flk.out<=0){flk.out=0;puff(P.x,P.y-18,'#ffb12e',8);snd(700,.08,'triangle',.03)}}}
 let flareNo=-9;function placeBomb(){if(state!=='play'||adActive)return;if(P.flareCd>0){if(now-flareNo>0.25){flareNo=now;snd(170,0.06,'square',0.03);for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b){b.classList.remove('deny','ready');void b.offsetWidth;b.classList.add('deny')}}}return}
  P.flareCd=P.flareMax;const m=Math.hypot(P.ax,P.ay)||1,tx=lim(P.x+P.ax/m*110,T+14,W-T-14),ty=lim(P.y+P.ay/m*110,T+14,H-T-14);
  cur.bombs.push({x:tx,y:ty,sx:P.x,sy:P.y-14,fly:0.3,t:1.0});snd(500,0.15,'triangle',0.04)}
@@ -503,13 +514,16 @@ function warden(e,dt,ux,uy){
 function update(dt){/* hit-stop: the world holds still for a moment when a special enemy dies */if(hitStop>0.001){hitStop-=dt;return}hitStop=0;runT+=dt;if(RS.ach.barely&&P.hp>1)RS.ach.barely=false;if(cur.won>0){cur.won-=dt;if(cur.won<=0){win();return}}
  const mv=Input.move(),ma=mouseAim(),av=ma?{x:ma.x,y:ma.y,m:Input.mouse.down?1:0}:Input.aim();let mx=mv.x,my=mv.y;const ax=av.x,ay=av.y,am=av.m;
  const locked=cur.en.length>0,open=d=>cur.doors[d]&&!locked&&!cur.lk[d]&&!cur.hid[d],r=P.r;
- let nx=P.x+mx*P.spd*dt,ny=P.y+my*P.spd*dt,x0=T+r,x1=W-T-r,y0=T+r,y1=H-T-r;
+ if(mx||my){flk.lx=mx;flk.ly=my}
+ // a flicker goes in small steps, so that it stops at rocks and walls however slow the screen is
+ const ft=Math.min(Math.max(0,flk.dash),dt),gx=flk.dx*FLICK.speed*ft+mx*P.spd*(dt-ft),gy=flk.dy*FLICK.speed*ft+my*P.spd*(dt-ft),steps=ft>0?Math.ceil(Math.hypot(gx,gy)/5)||1:1;flk.dash-=ft;
+ for(let i=0;i<steps;i++){let nx=P.x+gx/steps,ny=P.y+gy/steps,x0=T+r,x1=W-T-r,y0=T+r,y1=H-T-r;
  if(Math.abs(P.y-CY)<T/2){if(open('w'))x0=-60;if(open('e'))x1=W+60}
  if(Math.abs(P.x-CX)<T/2){if(open('n'))y0=-60;if(open('s'))y1=H+60}
  nx=lim(nx,x0,x1);ny=lim(ny,y0,y1);
  if(nx<T+r||nx>W-T-r)ny=lim(ny,CY-T/2+r,CY+T/2-r);
  if(ny<T+r||ny>H-T-r)nx=lim(nx,CX-T/2+r,CX+T/2-r);
- P.x=nx;P.y=ny;for(const k of cur.rocks)if(!P.fly||k.wall)pushOut(P,k);if(!P.fly)for(const l of cur.lava)if(P.x>l.x+9&&P.x<l.x+T-9&&P.y>l.y+9&&P.y<l.y+T-9)hurt(1);
+ P.x=nx;P.y=ny;for(const k of cur.rocks)if(!P.fly||k.wall)pushOut(P,k);if(!P.fly)for(const l of cur.lava)if(P.x>l.x+9&&P.x<l.x+T-9&&P.y>l.y+9&&P.y<l.y+T-9)hurt(1)}
  if(P.tbT>0)P.tbT-=dt;if(P.kindle)for(const q of cur.sconces)if(!q.lit&&Math.hypot(P.x-q.x,P.y-q.y)<85)lightSc(q);
  const prevT=spikeT;spikeT+=dt;
  for(const k of cur.spikes){const st=spikeState(k);
@@ -527,7 +541,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
  // shooting
  P.cd-=dt;
  if(am>0.35){P.ax=ax/am;P.ay=ay/am;
-  if(P.cd<=0){P.cd=again(P.cd,P.rate,dt);const base=Math.atan2(P.ay,P.ax);if(P.melee)swing(base);else{const offs=P.multi>=5?[-0.4,-0.2,0,0.2,0.4]:P.multi===3?[-0.2,0,0.2]:P.multi===2?[-0.09,0.09]:[0];
+  if(P.cd<=0&&!(flk.out>FLICK.out-FLICK.quiet)){P.cd=again(P.cd,P.rate,dt);const base=Math.atan2(P.ay,P.ax);if(P.melee)swing(base);else{const offs=P.multi>=5?[-0.4,-0.2,0,0.2,0.4]:P.multi===3?[-0.2,0,0.2]:P.multi===2?[-0.09,0.09]:[0];
    for(const o of offs){const a=base+o;tears.push({x:P.x+Math.cos(a)*10,y:P.y-6+Math.sin(a)*10,vx:Math.cos(a)*P.ts+mx*P.spd*0.25,vy:Math.sin(a)*P.ts+my*P.spd*0.25,life:P.range,r:P.tr,dmg:dmgNow(),hits:P.pierce?new Set():null})}
    snd(720,0.07,'triangle',0.035)}}}
  else if(ma){P.ax=ma.x;P.ay=ma.y}else if(mx||my){P.ax=mx;P.ay=my}
@@ -575,7 +589,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
   for(const k of cur.rocks)if(k.wall||!['bat','ghost','wisp','eye'].includes(e.type))pushOut(e,k);unstick(e);
   e.x=lim(e.x,T+e.r,W-T-e.r);e.y=lim(e.y,T+e.r,H-T-e.r);
   if(d<e.r+P.r*0.8&&!(e.app>0)){hitSrc=e;hurt(e.type==='boss'?(floorN<=2||e.kind==='devourer'?1:2):1)}}
- P.flareCd=Math.max(0,P.flareCd-dt);for(const b of cur.bombs){if(b.fly>0)b.fly-=dt;b.t-=dt;if(b.t<=0){b.dead=1;explode(b)}}cur.bombs=cur.bombs.filter(b=>!b.dead);
+ flickTick(dt);P.flareCd=Math.max(0,P.flareCd-dt);for(const b of cur.bombs){if(b.fly>0)b.fly-=dt;b.t-=dt;if(b.t<=0){b.dead=1;explode(b)}}cur.bombs=cur.bombs.filter(b=>!b.dead);
  cur.en=cur.en.filter(e=>!e.dead);
  if(P.moths){P.mothA=(P.mothA||0)+3*dt;for(let i=0;i<P.moths;i++){const a=P.mothA+i*Math.PI,qx=P.x+Math.cos(a)*34,qy=P.y-6+Math.sin(a)*34;
   for(const e of cur.en){if(e.dead||e.app>0||e.wake>0)continue;if(Math.hypot(e.x-qx,e.y-qy)<e.r+7&&!(e.mcd>0)){e.mcd=0.35;damage(e,1.5+P.dmg*0.3);puff(qx,qy,'#e8dcb8',3)}}
@@ -716,6 +730,8 @@ function drawFlareMeter(x,y,show=true){const k=lim(1-P.flareCd/P.flareMax,0,1),r
   const f=document.getElementById('bombF');if(f&&was===true&&!cool){f.classList.remove('ready','deny');void f.offsetWidth;f.classList.add('ready')}}
  const kk=ready?1:Math.round(k*100)/100;if(kk!==flareKShown){flareKShown=kk;const f=document.getElementById('bombF');if(f){f.style.setProperty('--k',kk);const a=f.querySelector('.ring .arc');if(a){a.style.strokeDasharray=kk*100+' 100';a.style.opacity=kk<0.01?0:1}}}}
 let flareCoolShown=null,flareKShown=-1;
+// the flicker's button on phones: the same ring as under the hero
+let flickShown=-1;function drawFlickBtn(){const k=flk.cd>0?Math.round((1-flk.cd/FLICK.cool)*100)/100:1;if(k===flickShown)return;flickShown=k;const b=document.getElementById('flk');if(!b)return;b.classList.toggle('cool',k<1);const a=b.querySelector('.arc');a.style.strokeDasharray=k*100+' 100';a.style.opacity=k<.01?0:1}
 function waxSeal(x,y,kind,s=1){const big=kind==='gold',k=s*1.2*(big?1.12:1);ctx.fillStyle='#8a1a22';ctx.beginPath();for(let i=0;i<10;i++){const a=i*0.628,r=(i%2?10:12)*k;i?ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath();ctx.fill();
  circ(x,y,8.5*k,'#b8262e');ctx.font=scf(Math.round(15.5*s));ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.2*s;ctx.strokeStyle='#3a0a0e';ctx.strokeText(SEAL[kind],x,y+5*s);ctx.fillStyle=big?'#ffe08a':'#ffffff';ctx.fillText(SEAL[kind],x,y+5*s)}
 function drawChest(c){const x=c.x,y=c.y,col=c.kind==='brown'?'#8a5a2b':c.kind==='gold'?'#6a4a3a':'#5e4a44',dark=c.kind==='brown'?'#5a3818':'#3a2620';shadow(x,y+12,18);
@@ -765,25 +781,31 @@ function drawShop(){drawStall();
 function drawTrap(){Look.hatch(ctx,CX,CY,cur.trap.armed&&cur.trap.t<=0,now)}
 let lean=0;
 function flameCol(){const f=Ach.flame(flameId);if(f.id!=='rainbow')return f;const h=(now*90)%360;return {o:`hsl(${h},95%,58%)`,i:`hsl(${(h+50)%360},100%,86%)`}}
-function drawBody(k,x,y,ax,ay){const fl=Math.sin(now*22)*1.4+Math.sin(now*9)*0.8,FC=flameCol();
+let doused=false; // the flame of the hero in the room is out for a moment (a flicker). Heroes in menus and big pictures always burn
+function drawBody(k,x,y,ax,ay){const FC=flameCol();
  const eyes=(oy,sp=4)=>{const ex=ax*2.5,ey=ay*2;circ(x-sp+ex,y+oy+ey,2.4,'#2a1520');circ(x+sp+ex,y+oy+ey,2.4,'#2a1520')};
- const flame=(fx,fy,s=1)=>Look.flame(ctx,fx,fy+2.7*s,.86*s,now,FC.o,FC.i,lean*.9+Math.sin(now*5)*.08);
+ const flame=(fx,fy,s=1)=>doused?Foes.smoulder(ctx,fx,fy+6*s,now):Look.flame(ctx,fx,fy+2.7*s,.86*s,now,FC.o,FC.i,lean*.9+Math.sin(now*5)*.08);
  const wick=(wy,h=4)=>{ctx.strokeStyle='#3a2a20';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,wy);ctx.lineTo(x,wy-h);ctx.stroke()};
  if(k==='tallow'){ctx.fillStyle='#c8463a';rr(x-13,y-8,26,23,6);ctx.fill();ctx.fillStyle='#a8342a';rr(x+5,y-8,6,13,3);ctx.fill();ctx.fillStyle='#e8826f';ctx.fillRect(x-10,y-5,3,14);
   ctx.strokeStyle='#2a1520';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-9,y-3);ctx.lineTo(x-2,y);ctx.moveTo(x+9,y-3);ctx.lineTo(x+2,y);ctx.stroke();eyes(3,4.5);wick(y-8);flame(x,y-22,1.3)}
  else if(k==='match'){ctx.fillStyle='#e2c08a';rr(x-4,y-2,8,18,2);ctx.fill();ctx.fillStyle='#c9a46a';ctx.fillRect(x+1,y-2,3,18);
   ctx.fillStyle='#c22d2d';ctx.beginPath();ctx.ellipse(x,y-7,8,8.5,0,0,7);ctx.fill();ctx.fillStyle='#e85a4a';ctx.beginPath();ctx.ellipse(x-3,y-10,3,2.5,0,0,7);ctx.fill();eyes(-6,3.4);flame(x,y-22,0.9)}
  else if(k==='lantern'){ctx.strokeStyle='#4a4450';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y-12,6,Math.PI,0);ctx.stroke();
-  ctx.fillStyle='#3a3440';rr(x-12,y-11,24,27,4);ctx.fill();ctx.fillStyle='rgba(255,205,110,.9)';rr(x-8,y-7,16,18,3);ctx.fill();flame(x,y-1,0.55);
+  ctx.fillStyle='#3a3440';rr(x-12,y-11,24,27,4);ctx.fill();ctx.fillStyle=doused?'#3b2d38':'rgba(255,205,110,.9)';rr(x-8,y-7,16,18,3);ctx.fill();flame(x,y-1,0.55);
   ctx.fillStyle='#5a5462';ctx.fillRect(x-13,y-12,26,4);ctx.fillRect(x-13,y+13,26,4);eyes(7,4)}
  else if(k==='tealight'){ctx.fillStyle='#9aa3ad';rr(x-12,y,24,12,3);ctx.fill();ctx.fillStyle='#c9d1d9';ctx.fillRect(x-12,y,24,3);ctx.fillStyle='#f3ead8';ctx.beginPath();ctx.ellipse(x,y+1,10,3.5,0,0,7);ctx.fill();eyes(7,4);wick(y+1);flame(x,y-11,0.8)}
  else{ctx.fillStyle='#f3e6cc';rr(x-10,y-8,20,22,5);ctx.fill();ctx.fillStyle='#dcc8a4';rr(x+3,y-8,5,12,2.5);ctx.fill();ctx.fillStyle='#fffaf0';ctx.fillRect(x-7,y-5,3,13);eyes(2,4);wick(y-8);flame(x,y-19,1)}}
 const PSC=1.2; // heroes are drawn 20% bigger; the hit circle (P.r) stays the same
-function drawPlayer(){const x=P.x,y=P.y;shadow(x,y+14,P.r*PSC);if(P.inv>0&&Math.floor(P.inv*14)%2)return;
- Look.glow(ctx,x,y-20,62,'255,180,75',.5);
+function drawPlayer(){const x=P.x,y=P.y;shadow(x,y+14,P.r*PSC);if(P.inv>Math.max(0,flk.out-FLICK.out+FLICK.safe+.03)&&Math.floor(P.inv*14)%2)return; // a flicker protects too, but does not blink: the flame that went out says it
+ const out=flk.out>0,wax=lim(P.hp/P.maxHp,0,1),melts=P.char==='candle';if(!out)Look.glow(ctx,x,y-20+(melts?14*(1-wax)*PSC:0),62,'255,180,75',.5);
  lean=0;for(const d in cur.hid){const C=DOORC[d],dx=C.x-x,dy=C.y-y,dd=Math.hypot(dx,dy);if(dd<230){const k=(1-dd/230)*1.1;lean+=dx/dd*k+Math.abs(dy/dd)*k*0.6*Math.sin(now*14)}}lean=lim(lean,-1,1);
  const fy=P.fly?-9+Math.sin(now*4)*2:0;if(P.fly&&Math.random()<0.25)parts.push({x:x+rnd(-8,8),y:y+10,vx:rnd(-8,8),vy:-12,l:0.6,ml:0.6,c:'rgba(210,200,220,.6)',s:3});
- ctx.save();ctx.translate(x,y+14+fy);ctx.scale(PSC,PSC);ctx.translate(-x,-(y+14));drawBody(P.char,x,y,P.ax,P.ay);ctx.restore();lean=0}
+ ctx.save();ctx.translate(x,y+14+fy);ctx.scale(PSC,PSC);
+ if(melts){const F=flameCol();ctx.translate(0,-14);Foes.candle(ctx,now,{wax,out,ax:P.ax,ay:P.ay,o:F.o,i:F.i,lean:lean*.9+Math.sin(now*5)*.08})} // Build 52: its picture melts with its wax
+ else{ctx.translate(-x,-(y+14));doused=out;try{drawBody(P.char,x,y,P.ax,P.ay)}finally{doused=false}}ctx.restore();lean=0;
+ // the ring of the flicker: it fills under the hero, shines for a moment when it is full, and is gone
+ if(!out&&(flk.cd>0||flk.lit>0)){const k=1-flk.cd/FLICK.cool,a=flk.cd>0?.6:flk.lit/.4;ctx.lineCap='round';ctx.lineWidth=2.2;ctx.strokeStyle='rgba(12,6,18,.6)';ctx.beginPath();ctx.arc(x,y+25,6,0,7);ctx.stroke();
+  ctx.strokeStyle=`rgba(217,207,232,${a})`;ctx.beginPath();ctx.arc(x,y+25,6,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke()}}
 function drawSlash(){const S=P.slash;if(!S)return;const k=S.l/0.16,cy=P.y-4;ctx.globalAlpha=k;ctx.fillStyle='rgba(255,190,90,.3)';ctx.beginPath();ctx.moveTo(P.x,cy);ctx.arc(P.x,cy,S.reach,S.a-S.arc,S.a+S.arc);ctx.closePath();ctx.fill();
  ctx.strokeStyle='#ffe7a0';ctx.lineWidth=4*k+1;ctx.beginPath();ctx.arc(P.x,cy,S.reach,S.a-S.arc,S.a+S.arc);ctx.stroke();ctx.globalAlpha=1}
 /* Build 48: a hit turns the whole body white, not a disc on top of it: the enemy is painted again on a small canvas, without its shadow, and tinted */
@@ -792,52 +814,15 @@ const reach=(e,m)=>Math.max(e.r*2.1+m,e.type==='boss'&&Bosses.R[e.kind]?Bosses.r
 function drawEnemy(e){if(e.kind==='devourer')return;paintEnemy(e);blink(e)} // the Hollow Wick is painted once, above the darkness: see drawDark()
 function blink(e){if(!(e.flash>0)||e.wake>0)return;const R=reach(e,34),k=Look.k,n=Math.ceil(2*R*k);if(fc.width<n)fc.width=fc.height=n;const g=fc.getContext('2d'),old=ctx;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,fc.width,fc.height);g.setTransform(k,0,0,k,(R-e.x)*k,(R-e.y)*k);
  ctx=g;noShadow=true;try{paintEnemy(e)}finally{ctx=old;noShadow=false}g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#fff6e2';g.fillRect(0,0,n,n);ctx.globalAlpha=e.type==='boss'?.36:.78;ctx.drawImage(fc,0,0,n,n,e.x-R,e.y-R,n/k,n/k);ctx.globalAlpha=1}
-function paintEnemy(e){const x=e.x,y=e.y,t=e.t;if(e.burn>0){const fl=Math.sin(now*24+x)*2;ctx.fillStyle='rgba(255,120,30,.85)';ctx.beginPath();ctx.ellipse(x,y-e.r-5,4,7+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(x,y-e.r-3,2,3.5,0,0,7);ctx.fill()}if(e.champ){const g=ctx.createRadialGradient(x,y,2,x,y,e.r+16);g.addColorStop(0,'rgba(255,60,60,.55)');g.addColorStop(1,'rgba(255,60,60,0)');ctx.fillStyle=g;ctx.fillRect(x-e.r-16,y-e.r-16,2*e.r+32,2*e.r+32)}ctx.globalAlpha=e.wake>0?0.35+0.65*(1-e.wake/0.9):1;
- if(e.type==='bat'){shadow(x,y+18,8);const f=Math.abs(Math.sin(t*16));/* Ash Moth */
-  for(const s of[-1,1]){ctx.fillStyle='#8f8168';ctx.beginPath();ctx.ellipse(x+s*9,y-3,10,4+6*f,s*0.5,0,7);ctx.fill();ctx.fillStyle='#bfae8a';ctx.beginPath();ctx.ellipse(x+s*8,y+5,6.5,3+3*f,-s*0.4,0,7);ctx.fill();
-   ctx.fillStyle='#5a4e3e';circ(x+s*10,y-3,2.2*(0.5+f*0.5),'#5a4e3e')}
-  ctx.fillStyle='#6e5f48';ctx.beginPath();ctx.ellipse(x,y+1,3.6,9,0,0,7);ctx.fill();ctx.strokeStyle='#6e5f48';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x-1,y-8);ctx.quadraticCurveTo(x-5,y-15,x-8,y-15);ctx.moveTo(x+1,y-8);ctx.quadraticCurveTo(x+5,y-15,x+8,y-15);ctx.stroke();
-  circ(x-2,y-6,1.5,'#ff4d6d');circ(x+2,y-6,1.5,'#ff4d6d')}
- else if(e.type==='slime'){shadow(x,y+e.r-2,e.r);const sq=0.1*Math.sin(t*6),rx=e.r*(1+sq),ry=e.r*(1-sq);/* Wax Blob */
-  ctx.fillStyle='#7a5a1e';ctx.beginPath();ctx.ellipse(x,y+3,rx,ry,0,0,7);ctx.fill();ctx.fillStyle='#b08a34';ctx.beginPath();ctx.ellipse(x,y+1,rx*0.92,ry*0.85,0,0,7);ctx.fill();ctx.fillStyle='rgba(60,40,10,.35)';for(const [a,b,c] of [[-0.4,0.1,0.18],[0.35,-0.2,0.14],[0.1,0.45,0.12]]){ctx.beginPath();ctx.ellipse(x+a*rx,y+b*ry,rx*c,ry*c*0.8,0,0,7);ctx.fill()}
-  for(const d of[-0.55,0.1,0.6]){const dl=e.r*(0.45+0.3*Math.abs(Math.sin(t*2+d*5)));ctx.fillStyle='#6a4c18';rr(x+d*rx-2.5,y+ry*0.5,5,dl+1,2.5);ctx.fill();ctx.fillStyle='#a07c2c';rr(x+d*rx-2,y+ry*0.4,4,dl,2);ctx.fill()}
-  ctx.fillStyle='rgba(255,240,190,.3)';ctx.beginPath();ctx.ellipse(x-e.r/3,y-e.r/3,e.r/4,e.r/6,-0.5,0,7);ctx.fill();
-  if(!e.small){ctx.strokeStyle='#2a1a12';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-ry+2);ctx.lineTo(x+2,y-ry-5);ctx.stroke();if(Math.random()<0.05)parts.push({x:x+2,y:y-ry-6,vx:rnd(-6,6),vy:-22,l:0.7,ml:0.7,c:'#6a6070',s:2})}
-  const ew=e.r/3.2,eh=e.r/6;for(const s of[-1,1]){const ex=x+s*e.r*0.32,ey=y+1;ctx.fillStyle='#2a1406';ctx.beginPath();ctx.moveTo(ex-ew*0.6,ey-eh*1.6*(s>0?0.4:1));ctx.lineTo(ex+ew*0.6,ey-eh*1.6*(s>0?1:0.4));ctx.lineTo(ex+ew*0.5,ey+eh);ctx.lineTo(ex-ew*0.5,ey+eh);ctx.closePath();ctx.fill();circ(ex,ey+eh*0.1,Math.max(1.2,e.r/10),'#ff3b3b')}}
- else if(e.type==='spider'){shadow(x,y+12,10);/* Soot Crawler */ctx.strokeStyle='#141014';ctx.lineWidth=2;
-  for(const s of[-1,1])for(let i=0;i<3;i++){const k=Math.sin(t*22+i)*2.5;ctx.beginPath();ctx.moveTo(x,y+2);ctx.lineTo(x+s*12,y+i*4+k);ctx.stroke()}
-  ctx.fillStyle='#1a1418';ctx.beginPath();for(let i=0;i<14;i++){const a=i/14*6.283,rr2=(i%2?7.5:10.5)+Math.sin(t*9+i)*0.8;i?ctx.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2):ctx.moveTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2)}ctx.closePath();ctx.fill();
-  circ(x-3,y-1,2.6,'#fff');circ(x+3,y-1,2.6,'#fff');circ(x-2.6,y-0.6,1.3,'#ff4d6d');circ(x+3.4,y-0.6,1.3,'#ff4d6d')}
- else if(e.type==='skull'){shadow(x,y+17,12);const glow=e.st<0.5,b=1+0.06*Math.sin(t*4);/* Smoke Puffer */
-  for(const [dx,dy,r] of [[-8,-4,8],[7,-6,9],[0,4,10],[-9,5,7],[9,4,7]])circ(x+dx*b,y+dy*b,r*b,'#5e5666');circ(x-3,y-6,6,'#7a7282');
-  circ(x-4,y-2,2.4,'#120a16');circ(x+4,y-2,2.4,'#120a16');circ(x,y+5,glow?4.2:3,glow?'#c47dff':'#1b1020');if(glow){ctx.globalAlpha*=0.5;circ(x,y+5,8,'#c47dff');ctx.globalAlpha=e.wake>0?0.35+0.65*(1-e.wake/0.9):1}}
- else if(e.type==='ghost'){const lit=lightAt(x,y),a=(e.app>0?0.25+0.6*(1-e.app/0.7):1)*(lit?0.95:0.28);ctx.globalAlpha*=a;const fy=Math.sin(t*3)*3,yy=y+fy;/* Shade */
-  ctx.fillStyle=lit?'#3a2d52':'#140e1e';ctx.beginPath();ctx.moveTo(x,yy-18);ctx.quadraticCurveTo(x+16,yy-14,x+14,yy+2);for(let i=0;i<5;i++){const xx=x+14-(i+1)*5.6;ctx.quadraticCurveTo(xx+2.8+Math.sin(t*6+i)*2,yy+(i%2?18:11),xx,yy+12)}ctx.quadraticCurveTo(x-16,yy-14,x,yy-18);ctx.closePath();ctx.fill();
-  ctx.fillStyle=lit?'#5a4a7a':'#221a30';ctx.beginPath();ctx.ellipse(x,yy-6,9,8,0,0,7);ctx.fill();ctx.fillStyle='#07030c';ctx.beginPath();ctx.ellipse(x,yy-5,6.5,6,0,0,7);ctx.fill();
-  circ(x-2.8,yy-6,1.7,'#e8ddff');circ(x+2.8,yy-6,1.7,'#e8ddff');if(lit&&Math.random()<0.15)parts.push({x:x+rnd(-8,8),y:yy+rnd(-4,10),vx:rnd(-8,8),vy:-20,l:0.5,ml:0.5,c:'#2a2040',s:2.5})}
- else if(e.type==='charger'){shadow(x,y+13,13);const a=e.ch>0?Math.atan2(e.vy,e.vx):Math.atan2(P.y-y,P.x-x);ctx.save();ctx.translate(x,y);ctx.rotate(a);/* Snuff Beetle */
-  ctx.strokeStyle='#1e1410';ctx.lineWidth=2;for(const s of[-1,1])for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*5,s*6);ctx.lineTo(i*5+Math.sin(t*25+i)*2,s*14);ctx.stroke()}
-  ctx.fillStyle=e.ch>0?'#4a3a2e':'#3a2e26';ctx.beginPath();ctx.ellipse(0,0,14,11,0,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(8,0);ctx.stroke();
-  ctx.fillStyle='#2a201a';ctx.beginPath();ctx.ellipse(10,0,6,7,0,0,7);ctx.fill();
-  ctx.fillStyle='#c9a046';ctx.beginPath();ctx.moveTo(13,-6);ctx.lineTo(27,-3);ctx.lineTo(27,3);ctx.lineTo(13,6);ctx.closePath();ctx.fill();ctx.fillStyle='#8a6a26';ctx.fillRect(25,-4,3,8);
-  circ(11,-4,1.6,'#ff4d6d');circ(11,4,1.6,'#ff4d6d');ctx.restore()}
- else if(e.type==='eye'){const yy=y+Math.sin(t*2)*3;shadow(x,y+18,10);/* Watcher: an eye in a dead lantern */
-  ctx.strokeStyle='#4a4450';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,yy-17,5,Math.PI,0);ctx.stroke();ctx.fillStyle='#3a3440';rr(x-14,yy-14,28,28,4);ctx.fill();
-  ctx.fillStyle='#120a10';rr(x-10,yy-10,20,20,3);ctx.fill();
-  const la=Math.atan2(P.y-yy,P.x-x),ix=x+Math.cos(la)*3,iy=yy+Math.sin(la)*3;circ(x,yy,8.5,'#e9dcc4');circ(ix,iy,5,e.st<0.5?'#ff3b3b':'#b8862a');circ(ix,iy,2.4,'#120608');circ(ix-1.4,iy-1.4,1,'#fff');
-  ctx.strokeStyle='#5a5462';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,yy-14);ctx.lineTo(x,yy+14);ctx.moveTo(x-14,yy);ctx.lineTo(x-9,yy);ctx.moveTo(x+9,yy);ctx.lineTo(x+14,yy);ctx.stroke();ctx.fillStyle='#5a5462';ctx.fillRect(x-15,yy-15,30,4);ctx.fillRect(x-15,yy+11,30,4)}
- else if(e.type==='snuffer'){shadow(x,y+15,12);const bob=Math.sin(t*8)*1.5,yy=y+bob,lit=cur.sconces.filter(q=>q.lit);let ta=Math.atan2(P.y-y,P.x-x);
-  if(lit.length){let q=lit[0],qd=1e9;for(const o of lit){const dd=Math.hypot(o.x-x,o.y-y);if(dd<qd){qd=dd;q=o}}ta=Math.atan2(q.y-y,q.x-x)}/* Snuffer */
-  const px=x+Math.cos(ta)*8,py=yy-4,ex=px+Math.cos(ta)*20,ey=py+Math.sin(ta)*20-10;ctx.strokeStyle='#6b4423';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(px,py+8);ctx.lineTo(ex,ey);ctx.stroke();
-  ctx.save();ctx.translate(ex,ey);ctx.rotate(ta);ctx.fillStyle='#c9a046';ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(9,-6);ctx.lineTo(9,6);ctx.closePath();ctx.fill();ctx.restore();
-  ctx.fillStyle='#2e2830';ctx.beginPath();ctx.moveTo(x-12,yy+14);ctx.quadraticCurveTo(x-13,yy-6,x,yy-16);ctx.quadraticCurveTo(x+13,yy-6,x+12,yy+14);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#4a4048';ctx.beginPath();ctx.moveTo(x-7,yy-2);ctx.quadraticCurveTo(x,yy-14,x+7,yy-2);ctx.closePath();ctx.fill();ctx.fillStyle='#0a060c';ctx.beginPath();ctx.ellipse(x,yy-4,5.5,4.5,0,0,7);ctx.fill();
-  circ(x-2.2,yy-4,1.4,'#ffd34a');circ(x+2.2,yy-4,1.4,'#ffd34a')}
- else if(e.type==='wisp'){const fl=Math.sin(t*14)*2,g=ctx.createRadialGradient(x,y,1,x,y,18);g.addColorStop(0,'rgba(122,224,255,.3)');g.addColorStop(1,'rgba(122,224,255,0)');ctx.fillStyle=g;ctx.fillRect(x-18,y-18,36,36);
-  ctx.fillStyle='#3fa8d8';ctx.beginPath();ctx.moveTo(x-9,y+4);ctx.quadraticCurveTo(x-10,y-8,x,y-18-fl);ctx.quadraticCurveTo(x+10,y-8,x+9,y+4);ctx.arc(x,y+4,9,0,Math.PI);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#bff2ff';ctx.beginPath();ctx.ellipse(x,y+3,5,7,0,0,7);ctx.fill();circ(x-2.5,y+2,1.5,'#0b3550');circ(x+2.5,y+2,1.5,'#0b3550')}
- else if(e.type==='gloom')drawGloom(e);
- else drawBoss(e);
+/* Build 52: the ten small enemies are painted by js/foes.js. Here is only what they are doing: where they look, and whether they are about to strike */
+function foeAim(e){if(e.look!==undefined)return e.look;if(e.type==='charger'&&e.ch>0)return Math.atan2(e.vy,e.vx);
+ let q=P;if(e.type==='snuffer'){let m=1e9;for(const o of cur.sconces)if(o.lit){const d=Math.hypot(o.x-e.x,o.y-e.y);if(d<m){m=d;q=o}}} // its pole points at the nearest burning torch
+ return Math.atan2(q.y-e.y,q.x-e.x)}
+function drawFoe(e){const k=e.r/Foes.R[e.type],shoots=e.type==='skull'||e.type==='eye';ctx.save();if(e.type==='ghost'&&e.app>0)ctx.globalAlpha*=.25+.6*(1-e.app/.7);
+ ctx.translate(e.x,e.y);ctx.scale(k,k);
+ Foes.draw(ctx,e.type,e.t,{a:foeAim(e),mad:shoots?lim(1-e.st/.5,0,1):e.ch>0?1:0,lit:e.type!=='ghost'||lightAt(e.x,e.y),small:!!e.small,flat:noShadow});ctx.restore()}
+function paintEnemy(e){const x=e.x,y=e.y,t=e.t;const fire=()=>{const fl=Math.sin(now*24+x)*2;ctx.fillStyle='rgba(255,120,30,.85)';ctx.beginPath();ctx.ellipse(x,y-e.r-5,4,7+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(x,y-e.r-3,2,3.5,0,0,7);ctx.fill()};if(e.burn>0&&e.type==='boss')fire();if(e.champ){const g=ctx.createRadialGradient(x,y,2,x,y,e.r+16);g.addColorStop(0,'rgba(255,60,60,.55)');g.addColorStop(1,'rgba(255,60,60,0)');ctx.fillStyle=g;ctx.fillRect(x-e.r-16,y-e.r-16,2*e.r+32,2*e.r+32)}ctx.globalAlpha=e.wake>0?0.35+0.65*(1-e.wake/0.9):1;
+ if(e.type==='boss')drawBoss(e);else{drawFoe(e);if(e.burn>0)fire()} // on their heads: some are taller than their fire
  ctx.globalAlpha=1}
 function drawSconce(q){Look.torch(ctx,q.x,q.y,q.lit,now);if(q.lit&&Math.random()<0.08*frameK)parts.push({x:q.x+rnd(-3,3),y:q.y-26,vx:rnd(-10,10),vy:rnd(-50,-25),l:0.6,ml:0.6,c:'#ffb12e',s:1.6})}
 /* Build 48: fire is warm on the stones. The lights are gathered on a small canvas (a quarter of the size, they are soft anyway) and go on
@@ -848,9 +833,8 @@ function warmLight(){const A=Look.area(CB.n),w=Math.ceil(MW/4),h=Math.ceil(MH/4)
  wx.setTransform(1,0,0,1,0,0);wx.clearRect(0,0,w,h);wx.setTransform(.25,0,0,.25,-MX/4,-MY/4);g(P.x,P.y-12,Math.min(330,lightR()*1.02),.76);for(const q of cur.sconces)if(q.lit)g(q.x,q.y+4,210,.54);for(const b of glows)g(b.x,b.y,150,.6);for(const l of cur.lava)g(l.x+T/2,l.y+T/2,70,.5);
  x0=lim(Math.floor((x0-MX)/4)-1,0,w);y0=lim(Math.floor((y0-MY)/4)-1,0,h);x1=lim(Math.ceil((x1-MX)/4)+1,0,w);y1=lim(Math.ceil((y1-MY)/4)+1,0,h);if(x1<=x0||y1<=y0)return;
  ctx.globalCompositeOperation='overlay';ctx.drawImage(wl,x0,y0,x1-x0,y1-y0,MX+x0*4,MY+y0*4,(x1-x0)*4,(y1-y0)*4);ctx.globalCompositeOperation='source-over'}
-function drawGloom(e){const x=e.x,y=e.y,t=e.t;for(let i=0;i<6;i++){const a=t*1.5+i*1.05;circ(x+Math.cos(a)*7,y+Math.sin(a)*5,11,'rgba(8,4,14,.85)')}circ(x,y,13,'#07030c');circ(x-4.5,y-2,2.6,'#fff');circ(x+4.5,y-2,2.6,'#fff')}
 const lc=document.createElement('canvas'),lx=lc.getContext('2d');
-const lightR=()=>(70+(P.emberHeart&&P.hp<=2?10:Math.min(P.hp,10))*24)*(P.light||1)*(1+0.03*Math.sin(now*9));
+const lightR=()=>(70+(P.emberHeart&&P.hp<=2?10:Math.min(P.hp,10))*24)*(P.light||1)*(flk.out>0?FLICK.dim:1)*(1+0.03*Math.sin(now*9));
 /* Build 48: the darkness is painted at half the size of the canvas. It has only soft edges, so it looks the same and costs a quarter */
 function drawDark(){const dw=Math.ceil(cv.width/2),dh=Math.ceil(cv.height/2);if(lc.width!==dw||lc.height!==dh){lc.width=dw;lc.height=dh}
  const L=lx;L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';L.clearRect(0,0,lc.width,lc.height);L.setTransform(dpr*S/2,0,0,dpr*S/2,dpr*OX/2,dpr*OY/2);
@@ -880,10 +864,10 @@ function drawDark(){const dw=Math.ceil(cv.width/2),dh=Math.ceil(cv.height/2);if(
  // what still shows in the dark: eye glints, the final boss, enemy shots
  const LR=lightR();
  for(const e of cur.en){if(e.wake>0||e.kind==='devourer')continue;const dd=Math.hypot(e.x-P.x,e.y-P.y),k=lim((dd-LR*0.55)/(LR*0.5),0,1);if(k<=0||lightAt(e.x,e.y))continue;
-  ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=e.type==='gloom'?'#ffffff':e.type==='wisp'?'#bff2ff':e.type==='ghost'?'#e8ddff':e.type==='snuffer'?'#ffd34a':'#ff4d6d',sz=e.type==='boss'?3.5:2;
+  ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=e.type==='gloom'?'#ffffff':e.type==='wisp'?'#bff2ff':e.type==='ghost'?'#e8ddff':e.type==='snuffer'?'#ffd34a':'#ff4d6d';
   if(e.kind==='warden'){const m=e.r/38*1.06;for(const i of[-1,1])circ(e.x+i*12*m,e.y-4.4*m,3.6*m,e.wind>0||e.ch>0?'#ff4330':'#ffb12e')} // in his own eyes
   else if(Bosses.R[e.kind]){const m=e.r/Bosses.R[e.kind];for(const [x,y,r] of Bosses.eyes(e.kind,e.t,e.eo||0))circ(e.x+x*m,e.y+y*m,r*m,c)}
-  else{circ(e.x-sz*1.8,e.y-3,sz,c);circ(e.x+sz*1.8,e.y-3,sz,c)}ctx.globalAlpha=1}
+  else{const m=e.r/Foes.R[e.type];for(const [x,y,r] of Foes.eyes(e.type,e.t,foeAim(e)))circ(e.x+x*m,e.y+y*m,Math.max(1.4,r*m),c)}ctx.globalAlpha=1}
  drawEngraving();
  for(const e of cur.en)if(e.kind==='devourer'){drawBoss(e);blink(e);if(Math.abs(P.x-e.x)<100&&P.y>e.y-110&&P.y<e.y+80)drawPlayer()} // above the darkness, and so is its white blink. Its cloak is wider than what hurts: the candle is painted again on top, never hidden
  for(const h of cur.pick){const p=0.5+0.5*Math.sin(now*3+h.x*0.1),wax=h.k==='heart'||h.k==='half';ctx.globalAlpha=0.35+0.35*p;circ(h.x,h.y+(wax?4:0),wax?3:2.4,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=0.12+0.1*p;circ(h.x,h.y+(wax?4:0),9,wax?'#fff2d8':'#ff9a3e');ctx.globalAlpha=1}
@@ -933,7 +917,7 @@ function minimap(){const c=ctx,w=138,h=40,bx=W-w-8,by=5,mx=bx+93,my=by+h/2,X=12.
 /* Build 48: the readings sit on plates in the corners: wax top left, floor and map top right, embers and flare bottom left, a boss at the bottom.
    In the game view on a phone the flare button itself shows the recharge, so the ring is not drawn twice */
 function hud(){const c=ctx,gp=Input.padOn,tch=Input.touchy&&!Input.mouse.on&&!gp,ring=!(tch&&inGV()),y=H-23;drawWaxBar();c.font=scf(19);const nw=c.measureText(P.coins).width,kw=tch?0:gp?34:26;Look.plate(c,8,H-39,nw+42+(ring?32+(kw?kw+4:0):0),32,10);coin(26,y,1.12);c.font=scf(19);c.textAlign='left';c.fillStyle='#ffe9c8';c.fillText(P.coins,39,y+6.4);
- const x=39+nw+27;if(ring){c.fillStyle='rgba(255,230,200,.1)';c.fillRect(x-19,H-32,1.2,18);if(kw)(!gp&&Input.mouse.on)?(c.save(),c.translate(x+17+kw/2,y+.4),c.scale(.78,.78),Look.key(c,0,0,'mouse-right'),c.restore()):Look.key(c,x+17+kw/2,y+1,gp?'RT':'E','700 14px '+SCF,gp?30:22)}drawFlareMeter(x,y,ring);minimap();
+ const x=39+nw+27;if(ring){c.fillStyle='rgba(255,230,200,.1)';c.fillRect(x-19,H-32,1.2,18);if(kw)(!gp&&Input.mouse.on)?(c.save(),c.translate(x+17+kw/2,y+.4),c.scale(.78,.78),Look.key(c,0,0,'mouse-right'),c.restore()):Look.key(c,x+17+kw/2,y+1,gp?'RT':'E','700 14px '+SCF,gp?30:22)}drawFlareMeter(x,y,ring);drawFlickBtn();minimap();
  const bs=cur.en.filter(e=>e.type==='boss'),b=bs.length?{hp:bs.reduce((a,e)=>a+Math.max(0,e.hp),0),mhp:cur.bossMax||1}:null;
  if(b){const w=330,x=CX-w/2,y=H-44,bw=w-28,k=lim(b.hp/b.mhp,0,1);Look.plate(c,x,y,w,39,10,.96);c.font=scf(16);c.textAlign='center';c.fillStyle='#ffe3b0';c.fillText(cur.bossName||'',CX,y+16);Look.fill(c,x+14,y+21.4,bw,11,4,'#07040a');
   if(k>0){const g=c.createLinearGradient(0,y+21,0,y+33);g.addColorStop(0,'#ff6a5a');g.addColorStop(.5,'#d32a3c');g.addColorStop(1,'#8a1426');Look.fill(c,x+15,y+22.4,Math.max(6,(bw-2)*k),9,3.4,g);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(x+19,y+23.8,Math.max(0,(bw-10)*k),1.6)}c.fillStyle='rgba(0,0,0,.45)';for(let i=1;i<4;i++)c.fillRect(x+14+bw*i/4,y+22,1.4,10)}
@@ -976,7 +960,7 @@ function show(h){scn=null;document.body.classList.remove('titled');ov.classList.
 const menuSync=()=>{document.body.classList.toggle('menu',!ov.hidden);if(ov.hidden)document.body.classList.remove('titled')};menuSync();new MutationObserver(menuSync).observe(ov,{attributes:true,attributeFilter:['hidden']});
 function start(){leaveDaily();if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}begin(isNew())}
 let firstRoom=false;
-function begin(first,relic){sendEnd();firstRoom=!!first&&!daily;if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS=newRS();taken=[];endBy=null;P=newPlayer(CHARS[ci]);if(relic){relic.f(P);taken.push(relic.n);Ach.addTo('relics',relic.n)}genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun();if(!daily){Ads.track('run_start');Ads.prepareRewarded()}}
+function begin(first,relic){sendEnd();firstRoom=!!first&&!daily;if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS=newRS();taken=[];endBy=null;P=newPlayer(CHARS[ci]);flickReset();if(relic){relic.f(P);taken.push(relic.n);Ach.addTo('relics',relic.n)}genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun();if(!daily){Ads.track('run_start');Ads.prepareRewarded()}}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
    If you left mid-fight you come back at that room's door and its enemies return in full.
@@ -1000,7 +984,7 @@ function loadRun(){const d=daily?Save.getDailyRun():Save.getRun();if(!d)return f
   // a run saved before build 44 may hold a relic too many: swap it for one that is still allowed
   for(const r of rooms.values()){const over=o=>o.it&&copies(o.it.n)>(o.it.max||1);
    for(const l of [r.items,r.shop])for(const o of [...l])if(over(o)){const it=(o.it.curse&&nextCurse())||nextItem();if(it)o.it=it;else l.splice(l.indexOf(o),1)}}
-  cur=rooms.get(d.cur);if(!cur)throw 0;quiet=false;P=Object.assign(newPlayer(CHARS[ci]),d.P);
+  cur=rooms.get(d.cur);if(!cur)throw 0;quiet=false;P=Object.assign(newPlayer(CHARS[ci]),d.P);flickReset();
   buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;hitStop=0;
   if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
   firstPic();return true}catch(e){if(daily)Save.clearDailyRun();else Save.clearRun();return false}}
@@ -1059,6 +1043,7 @@ function statsHTML(){const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n
  return `<div class="pst"><span>Damage <b>${dmgNow().toFixed(1)}</b></span><span>Fire rate <b>${(1/P.rate).toFixed(1)}/s${P.multi>1?' ×'+P.multi:''}</b></span><span>Range <b>${Math.round(P.melee?40+28*P.range:P.range*P.ts)}</b></span><span>Speed <b>${Math.round(P.spd)}</b></span></div>${items?`<div class="pit">${items}</div>`:''}`}
 const HOWTO=()=>{const g=Input.padOn,t=!g&&Input.touchy;return `<h2>How to play</h2><ul class="howto">
 <li>${g?'<b>Move</b>: left stick · <b>Throw sparks</b>: right stick · <b>Flare</b>: RT or RB · <b>Pause</b>: Start · <b>Menus</b>: D-pad, A, B':`<b>Move</b>: ${t?'left stick':'WASD'} · <b>Throw sparks</b>: ${t?'right stick':'arrow keys, or aim with the mouse and hold the left button'} · <b>Flare</b>: ${t?'flare button':'Space, E or right click'} · <b>Pause</b>: ${t?'Pause':'P'}`}</li>
+<li><b>Flicker</b> (${g?'A':t?'smoke button':'Shift or Q'}): your flame goes out for a moment and you dash the way you move. Nothing can hurt you.</li>
 <li>Your <b>wax is your life and your light</b>. The less wax you have, the less you see.</li>
 <li>Hit <b>torches</b> to light them. Light every torch in a room and the dark lifts.</li>
 <li><b>Shades</b> can only be hurt in the light. <b>Snuffers</b> put your torches out.</li>
@@ -1181,10 +1166,11 @@ function ovButtons(){return [...ov.querySelectorAll('button:not([disabled]):not(
 function padFocus(d){if(ov.hidden||Ads.busy)return;const bs=ovButtons();if(!bs.length)return;let i=bs.findIndex(b=>b.classList.contains('padfocus'));if(i<0)i=bs.indexOf(document.activeElement);
  bs.forEach(b=>b.classList.remove('padfocus'));i=i<0?0:(i+d+bs.length)%bs.length;bs[i].classList.add('padfocus');bs[i].focus({preventScroll:true})}
 Input.on('up',()=>padFocus(-1));Input.on('down',()=>padFocus(1));
-Input.on('padA',()=>{if(ov.hidden||Ads.busy)return;playerBack();const f=document.activeElement,s=ov.querySelector('.padfocus')||(f&&(f.tagName==='BUTTON'||f.tagName==='A')&&ov.contains(f)?f:null);if(s){s.click();return}if(inSC())return;
+Input.on('padA',()=>{if(ov.hidden&&!Ads.busy)flick();if(ov.hidden||Ads.busy)return; // one press does one thing: the A that closes a menu is not a flicker
+ playerBack();const f=document.activeElement,s=ov.querySelector('.padfocus')||(f&&(f.tagName==='BUTTON'||f.tagName==='A')&&ov.contains(f)?f:null);if(s){s.click();return}if(inSC())return;
  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry();else if(state==='pause')togglePause()});
 Input.on('padB',()=>{if(ov.hidden||Ads.busy||state==='over')return;const b=ov.querySelector('[data-a=pauseback],[data-a=title],[data-a=resume],[data-a=sc-home],[data-a=sc-pback],[data-a=sc-no]');if(b)b.click()});
-Input.on('bomb',()=>placeBomb());
+Input.on('bomb',()=>placeBomb());Input.on('flick',flick);Input.bindButton(document.getElementById('flk'),'flick');
 Input.on('confirm',()=>{if(ov.hidden||Ads.busy||inSC())return;{const f=document.activeElement;if(f&&ov.contains(f)&&(/^daily/.test((f.dataset||{}).a||'')||f.matches('.row .btn,.lnk')))return} // Enter presses that button itself
  if(state==='title'){if(Save.getRun())continueRun();else start()}else if(state==='over')retry()});
 Input.on('left',()=>{if(asking())padFocus(-1);else if(state==='title'&&!ov.hidden&&!inSC()&&!ov.classList.contains('newp'))selChar(-1);else stepRelic(-1)});
@@ -1205,7 +1191,7 @@ function selChar(d){pickChar((ci+d+CHARS.length)%CHARS.length)}
 function pickChar(i){ci=i;Save.set('charIndex',ci);renderPick();snd(600,0.05,'triangle',0.03)}
 /* Build 38: behind the title there is always a quiet, empty first room, never what is left of the last run */
 let quiet=false;
-function quietRoom(){floorN=1;taken=[];RS=newRS();P=newPlayer(CHARS[ci]);genFloor();if(isNew())snuffStart();entry={x:CX,y:CY};
+function quietRoom(){floorN=1;taken=[];RS=newRS();P=newPlayer(CHARS[ci]);flickReset();genFloor();if(isNew())snuffStart();entry={x:CX,y:CY};
  tears=[];eb=[];parts=[];booms=[];glows=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
 /* Build 44: the title of a player who has not finished a run yet: name, story, one big Play, three small links */
 function newTitle(){if(!isNew())return;ov.querySelectorAll('.pick,.keys,.tk,.padk,.itchl,.copy,[data-a=fsplay],[data-a=daily]').forEach(e=>e.remove());ov.classList.add('newp');
@@ -1290,9 +1276,9 @@ function heroPic(id,px,dark){px=Math.max(.5,Math.round(px*8)/8);const key=id+px+
  ctx=g;Look.flame=(a,x,y,s)=>{fl=[x-30,y-52-FOOT[id],s]};try{drawBody(id,30,52,0,.1)}finally{ctx=old;Look.flame=fire}
  r={c:dark?Scene.dark(c,1.1*px):c,fl:dark?null:fl};if(heroPics.size>40)heroPics.clear();heroPics.set(key,r);return r}
 function putHero(c,id,x,y,s,q,dark){const p=heroPic(id,s*q,dark);c.drawImage(p.c,x-30*s,y-(52+FOOT[id])*s,60*s,70*s);if(p.fl)scn.live.push([x+p.fl[0]*s,y+p.fl[1]*s,p.fl[2]*s])}
-// the shape of whoever gave the last hit, big and dim behind the candle. Painted from a copy, on its own canvas, without chance and without sparks
+// the shape of whoever gave the last hit, big and dim behind the candle (a long horn or pole points aside, not into it). Painted from a copy, on its own canvas, without chance and without sparks
 function foeShape(c,x,y,size,q){const tall=endBy.kind==='devourer'?1:endBy.kind==='moth'?.4:0;y+=size*.36*tall;size*=1-.2*tall; // a high head or wide wings: all of it stays in the picture
- const e={...endBy,x:P.x,y:P.y-30,t:1.2,wind:0,ch:0,stun:0,inv:0,flash:0,burn:0,wake:0,app:0,champ:false,vx:0,vy:0,st:9},R=reach(e,30),k=size/(e.type==='boss'?e.r:e.r*1.25),n=Math.ceil(2*R*k*q),o=document.createElement('canvas'),g=o.getContext('2d'),old=ctx,rnd0=Math.random,ps=parts;o.width=o.height=n;g.setTransform(k*q,0,0,k*q,(R-e.x)*k*q,(R-e.y)*k*q);
+ const e={...endBy,x:P.x,y:P.y-30,t:1.2,wind:0,ch:0,stun:0,inv:0,flash:0,burn:0,wake:0,app:0,champ:false,vx:0,vy:0,st:9,look:{charger:2.45,snuffer:2.9}[endBy.type]},R=reach(e,30),k=size/(e.type==='boss'?e.r:e.r*1.25),n=Math.ceil(2*R*k*q),o=document.createElement('canvas'),g=o.getContext('2d'),old=ctx,rnd0=Math.random,ps=parts;o.width=o.height=n;g.setTransform(k*q,0,0,k*q,(R-e.x)*k*q,(R-e.y)*k*q);
  const sc=cur.sconces,sp=Look.sprite;ctx=g;noShadow=true;parts=[];cur.sconces=[];Math.random=()=>.999;
  Look.sprite=(key,w,h,paint)=>{const z=document.createElement('canvas'),a=k*q*1.1;z.width=Math.ceil(w*a);z.height=Math.ceil(h*a);const t=z.getContext('2d');t.scale(a,a);t.translate(w/2,h/2);paint(t);return{c:z,w:z.width/a,h:z.height/a,x:w/2,y:h/2}}; // its stones as sharp as this size asks
  try{paintEnemy(e)}finally{ctx=old;noShadow=false;parts=ps;cur.sconces=sc;Math.random=rnd0;Look.sprite=sp}

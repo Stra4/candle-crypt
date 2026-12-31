@@ -19,6 +19,7 @@ js/achievements.js Ach     achievements, hero unlocks and flame colours (saved t
 js/look.js      Look       paints the rooms, doors, rocks, lava, torches, plates and key hints; keeps what does not move as ready pictures; paints the next rooms in small steps (prepStep() in js/game.js)
 js/icons.js     Icons      one picture for every relic and curse, by name
 js/bosses.js    Bosses     the look of six bosses (the Warden is in js/game.js), their eyes and how far they paint; only paints, like Look
+js/foes.js      Foes       the look of the ten small enemies, their eyes in the dark, and the Candle that melts with its wax; only paints, like Look
 js/scene.js     Scene      the big picture behind the title, the defeat, the victory and the Daily results; only paints, like Look
 js/game.js                 the game itself; uses only the objects above
 tests/                     automated Playwright tests, run with python3 tests/run_all.py (not part of the game)
@@ -50,6 +51,7 @@ that will drop later are chosen when the floor is made (`planFloor()`). Normal r
 | Move | WASD | | left stick | left stick |
 | Throw sparks | arrow keys | aim with the cursor, hold the left button | right stick | right stick |
 | Flare | E or Space | right click | RT, RB, LT or LB | flare button |
+| Flicker (a short dash without harm, every 3.5 seconds) | Shift or Q | | A | smoke button |
 | Pause | P or Esc | | Start | Pause |
 | Menus | Enter, A/D | click | D-pad, A, B | tap |
 
@@ -148,8 +150,8 @@ deletes it, so a run can't be replayed from a save. The title shows "Continue" w
 
 ## Controls
 
-- Keyboard: WASD move, arrows attack, E or Space flare, P or Esc pause.
-- Touch: left stick moves, right stick attacks, flare button. In landscape (and in full screen) the sticks float under the thumbs.
+- Keyboard: WASD move, arrows attack, E or Space flare, Shift or Q flicker, P or Esc pause.
+- Touch: left stick moves, right stick attacks, flare button, smoke button for the flicker (left of the flare; under it when the phone is upright). In landscape (and in full screen) the sticks float under the thumbs.
 - New input methods (e.g. a gamepad) only need to write into `Input.sticks`.
 
 ## License
