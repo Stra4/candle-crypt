@@ -92,7 +92,7 @@ def ends(open_,errs):
     x=die("shotBy=mk('eye',90,90);P.inv=1;hurt(1);P.inv=0;hurt(1)");check('a hit that did nothing is forgotten',x.startswith('over|Candle fell in '),x)
     ev(RUN%(FOUR,5,"'boss'")+"cur.boss='twin';endBy=mkBoss('warden',200,200);over()");check('Twin Wardens: one of them',ev(SUB).startswith('One of the Twin Wardens'),ev(SUB))
     r=ev("""(()=>{const out=[];const R=Math.random;let k=0;for(const t of [...Object.keys(FOES),...Object.keys(BOSS)]){"""+RUN%(FOUR,4,"'normal'")+"""endBy=FOES[t]?mk(t,200,200):mkBoss(t,300,200);const b=JSON.stringify([P.x,P.y,parts.length]);k=0;state='over';over('x',true);Math.random=()=>{k++;return R()};scn.key='';sceneTick();sceneTick();Math.random=R;out.push([t,!!foeName(endBy),k,b===JSON.stringify([P.x,P.y,parts.length])])}return out})()""")
-    check('every enemy and boss has a name and a shape, painted without chance and without touching the run',len(r)==17 and all(x[1] and x[2]==0 and x[3] for x in r),r)
+    check('every enemy and boss has a name and a shape, painted without chance and without touching the run',len(r)==26 and all(x[1] and x[2]==0 and x[3] for x in r),r)
     ev(RUN%(FOUR,2,"'boss'")+"best=4;over()");w=ev("[...ov.querySelectorAll('.way i')].map(i=>i.className)");check('ten floors: two burned, the best marked',len(w)==10 and [i for i,c in enumerate(w) if 'on' in c]==[0,1] and [i for i,c in enumerate(w) if 'b' in c.split()]==[3],w)
     s=ev("ov.textContent");check('the numbers of the run',all(x in s for x in('3:42','31Enemies','9Rooms','1Boss','24Embers')),s[:200])
     s=ev(SEE+"('.btn')");check('defeat: every button is there',s[0]=='Rekindle (once per run)' and s[1]=='Try again' and s[-1]=='Change character' and any(x.startswith("Today") for x in s),s)

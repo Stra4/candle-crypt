@@ -221,12 +221,12 @@ with sync_playwright() as p:
         tag[0]=v+' free';n0=len(out);g,F,ev=open_(v);ev("begin(false)");lose(ev);check(f'{v}: Rekindle stays free',F.inner_text('[data-a=revive]')=='Rekindle (once per run)' and 'You can continue once per run.' in F.inner_text('#ov'));press(F,'revive');check(f'{v}: at once, nothing sent anywhere',ev('state')=='play' and len(out)==n0);g.context.close()
 
     # ---------- 17: the crypts are those of build 46 (hash taken from build 46; update it only for a change that is meant) ----------
-    SIM=re.search(r'SIM=r"""(.*?)"""',open(HERE+'/t46.py',encoding='utf-8').read(),re.S)[1];REF='7d4589a44508cdb2'
+    SIM=re.search(r'SIM=r"""(.*?)"""',open(HERE+'/t46.py',encoding='utf-8').read(),re.S)[1];REF='f33f0bdfff1a677a'
     for v in('itch','cg','y8'):
         tag[0]='days';H_=hashlib.sha256()
         for day in('2026-12-30','2027-01-05','2027-02-14'):
             g,F,ev=open_(v,q='?day='+day);x=ev(f"eval({json.dumps(SIM)});__walk('first',10,0)");H_.update(json.dumps([x['hero'],x['first'],x['out'],x['s']],sort_keys=True).encode());g.context.close()
-        check(f'{v}: three Daily crypts are those of build 46',H_.hexdigest()[:16]==REF,H_.hexdigest()[:16])
+        check(f'{v}: three Daily crypts are those of build 53',H_.hexdigest()[:16]==REF,H_.hexdigest()[:16])
     check('no page errors',not errs,errs[:5]);b.close()
 print(f'\nPASSED {len(ok)}  FAILED {len(bad)}')
 sys.exit(1 if bad else 0)

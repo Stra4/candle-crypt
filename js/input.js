@@ -38,7 +38,7 @@
   var ACTIONS = {
     pause: ['KeyP', 'Escape'],
     bomb: ['KeyE', 'Space'],
-    flick: ['ShiftLeft', 'ShiftRight', 'KeyQ'],
+    flick: ['KeyF', 'ShiftLeft', 'ShiftRight'],
     confirm: ['Enter'],
     left: ['ArrowLeft', 'KeyA'],
     right: ['ArrowRight', 'KeyD']
