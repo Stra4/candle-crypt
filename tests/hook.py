@@ -13,7 +13,7 @@ window.__k={get s(){return{P,cur,rooms,state,floorN}},setP:o=>Object.assign(P,o)
  noBanner:()=>{banner=null},start};
 window.__bot=(o)=>{o=o||{};const P=__k.s.P,cur=__k.s.cur,S=Input.sticks;
  const es=cur.en.filter(e=>!e.dead&&!(e.app>0)&&!(e.wake>0));let t=null,bd=1e9;
- for(const e of es){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;t=e}}
+ for(const e of es){const d=Math.hypot(e.x-P.x,e.y-P.y)||.01;if(d<bd){bd=d;t=e}}
  let ax=0,ay=0,mx=0,my=0;
  if(o.aim){const dx=o.aim[0]-P.x,dy=o.aim[1]-P.y,d=Math.hypot(dx,dy)||1;ax=dx/d;ay=dy/d}
  else if(t){ax=(t.x-P.x)/bd;ay=(t.y-P.y)/bd}

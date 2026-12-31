@@ -62,7 +62,7 @@ def cover(open_,errs,sizes):
                     ('victory',"begin(false);taken=ALLITEMS.slice(0,6).map(i=>i.n);win()"),('Daily',"startDaily();RS.d={f:3,b:3,k:88,w:0};endBy=null;over()")):
                     ev(js);ev(f"toastQ.length=0;toastOn=false;toast('Secret achievement','{note}');(()=>{{const a=toastEl.getAnimations()[0];a.pause();a.currentTime=1600}})()")
                     g.wait_for_timeout(40);r=ev(HIT)
-                    if k=='title' and ev("toastEl.classList.contains('wait')"):continue # a title full of news on the smallest phone: the note waits for the next screen
+                    if (k=='title' or k=='how to play' and h>w) and ev("toastEl.classList.contains('wait')"):continue # a title full of news, or the long How to play on an upright phone: the note waits, hidden, for the next screen
                     if r['hit'] or not r['seen'] or not r['inside']:res[k]=r
                 check(f'{nm}: "{note[:12]}" can be read and covers no word and no button',not res,res)
             # in the room: never on the banner

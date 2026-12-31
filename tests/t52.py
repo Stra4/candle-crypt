@@ -86,7 +86,7 @@ def flicker(open_,errs):
     # never in menus
     r=ev("""(()=>{const O=[];__room();togglePause();flick();O.push(flk.cd);ov.hidden=true;state='play';ov.hidden=false;flick();O.push(flk.cd);ov.hidden=true;adActive=true;flick();O.push(flk.cd);adActive=false;state='title';flick();O.push(flk.cd);state='play';flick();O.push(flk.cd);return O})()""");check('not in the pause, in a menu, in an ad or on the title',r==[0,0,0,0,3.5],r)
     # keys
-    for key,name in(('ShiftLeft','left Shift'),('ShiftRight','right Shift'),('KeyQ','Q')):ev("__room();P.x=CX;P.y=200");g.keyboard.down('KeyD');g.keyboard.press(key);r=ev("[flk.cd,flk.dx,flk.dy]");g.keyboard.up('KeyD');check(name+': a flicker the way you walk',r==[3.5,1,0],r)
+    for key,name in(('ShiftLeft','left Shift'),('ShiftRight','right Shift'),('KeyF','F')):ev("__room();P.x=CX;P.y=200");g.keyboard.down('KeyD');g.keyboard.press(key);r=ev("[flk.cd,flk.dx,flk.dy]");g.keyboard.up('KeyD');check(name+': a flicker the way you walk',r==[3.5,1,0],r)
     # saves
     r=ev("""(()=>{__room();flick();__run(.1);cur.spawned=true;saveRun();const s=localStorage.getItem('candlecrypt.run.v1');return [/flick|"flk"|"dash"/.test(s),!!s]})()""");check('nothing of the flicker goes into the saved run',r==[False,True],r)
     # chance and the daily crypt
@@ -119,14 +119,14 @@ def touch(open_,errs):
     g,ev=open_();ev("begin(false)");check('computer: no touch button',ev(R)['#flk'] is None);g.context.close()
 
 def teach(open_,errs):
-    for nm,touch,init,txt in(('keys',False,'','Press Shift or Q to dash through danger'),('phone',True,'','Tap the smoke button to dash through danger')):
+    for nm,touch,init,txt in(('keys',False,'','Press F or Shift to dash through danger'),('phone',True,'','Tap the smoke button to dash through danger')):
         g,ev=open_(844 if touch else 1024,390 if touch else 576,touch,init=init)
         if touch:g.touchscreen.tap(400,60)
         ev("begin(false)")
         first=ev("JSON.stringify(banner||{})");r=ev("""(()=>{const L=[];for(const n of[0,1]){floorN=2;genFloor();banner=null;const r=[...rooms.values()].find(q=>q.type==='normal'&&q!==cur&&Object.values(q.doors).length),d=Object.keys(r.doors)[0];cur=r.doors[d];r.spawned=false;const o=Object.keys(cur.doors).find(k=>cur.doors[k]===r);tears=[];go(o);L.push(JSON.stringify(banner||{}))}return L})()""")
         check(nm+': the first room with enemies says it, once; the first room does not','licker' not in first and txt in r[0] and 'Flicker' in r[0] and txt not in r[1],[first[:80],r]);g.context.close()
-    g,ev=open_();ev("begin(false)");ev("showTitle()");t=g.content();h=ev('HOWTO()');w=[('<b>Flicker</b>' in h),*(x in t for x in('Shift or Q: flicker','A: flicker','Smoke button: flicker','<li><b>Flicker</b>'))];check('How to play and the controls of the page name it',all(w),w)
-    check('build 52, players see v1.4 test',g.get_attribute('#version','data-build')=='52' and g.inner_text('#version')=='v1.4 test');g.context.close()
+    g,ev=open_();ev("begin(false)");ev("showTitle()");t=g.content();h=ev('HOWTO()');w=[('<b>Flicker</b>' in h),*(x in t for x in('F or Shift: flicker','A: flicker','Smoke button: flicker','<li><b>Flicker</b>'))];check('How to play and the controls of the page name it',all(w),w)
+    check('build 52 or later, players see v1.4 test',int(g.get_attribute('#version','data-build'))>=52 and g.inner_text('#version')=='v1.4 test');g.context.close()
     D=tempfile.mkdtemp()
     for t in('itch','crazygames','y8'):  # only looked at, never opened in a browser here
         subprocess.run([sys.executable,f'{ROOT}/tools/make_{t}_zip.py','--out',f'{D}/{t}.zip'],check=True,stdout=subprocess.DEVNULL);z=zipfile.ZipFile(f'{D}/{t}.zip');h=z.read('index.html').decode();check(t+' package: js/foes.js is in it and in its page',z.read('js/foes.js')==open(ROOT+'/js/foes.js','rb').read() and h.index('js/look.js')<h.index('js/foes.js')<h.index('js/game.js'))

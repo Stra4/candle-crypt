@@ -59,7 +59,7 @@ const rnd=(a,b)=>a+rand()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.
 const lim=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const DIRS={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]},OPP={n:'s',s:'n',e:'w',w:'e'};
 const DOORC={n:{x:CX,y:T/2},s:{x:CX,y:H-T/2},w:{x:T/2,y:CY},e:{x:W-T/2,y:CY}};
-const ECOL={bat:'#bfae8a',slime:'#b08a34',skull:'#8a8090',boss:'#8a8290',spider:'#2a2428',ghost:'#5a4a7a',charger:'#5a4a3a',gloom:'#3a2a4a',eye:'#c9a46a',wisp:'#7ae0ff',snuffer:'#4a4048'};
+const ECOL={bat:'#bfae8a',slime:'#b08a34',skull:'#8a8090',boss:'#8a8290',spider:'#2a2428',ghost:'#5a4a7a',charger:'#5a4a3a',gloom:'#3a2a4a',eye:'#c9a46a',wisp:'#7ae0ff',snuffer:'#4a4048',rat:'#a89a94',mimic:'#c78a4a',draft:'#bfe8da',glass:'#bff2ff',mirror:'#7fb0ff',squib:'#d8321c',toad:'#8d5148',taper:'#7a4ab0',gulper:'#8a6878'};
 const BIOMES=[
  {n:'The Crypt',from:1,wall:[285,13,14],floor:['#4f3d48','#2a1f28'],rock:[285,9,33],bg:'#140c17',dark:'6,3,10',da:.72,deco:null},
  {n:'The Caverns',from:3,wall:[24,24,14],floor:['#5c4733','#2a1d12'],rock:[28,20,32],bg:'#140c06',dark:'8,5,2',da:.72,deco:'roots'},
@@ -132,6 +132,8 @@ let hitSrc=null;
 /* Build 49: who gave the last hit, only for the picture and the words of the defeat screen. foe: the enemy that moves right now, so that its
    shots remember it. shotBy: whose shot this hit is (apart from hitSrc, which counts for achievements). Null when nobody did it: lava, spikes */
 let foe=null,shotBy=null,endBy=null;
+// Build 53, only in the room you are in and never saved: fires left by a Cinder Toad, holes of the Tallow Rats, and the moment after a spark was thrown
+let fires=[],holes=[],shotT=0;
 let RS=newRS(),adActive=false,wasPlaying=false,runT=0,coinLeft=10,FL={gold:true,silver:true},state='title',floorN=1,rooms,cur,P,tears=[],eb=[],parts=[],booms=[],glows=[],flashT=0,hitStop=0,banner=null,shake=0,fade=0,taken=[],best=1,now=0,hintCd=0,bombCd=0;
 Save.load();best=Save.get('bestFloor')||1;
 
@@ -193,7 +195,7 @@ const canCoin=()=>daily&&!genning?(cur.coins>0?(cur.coins--,true):false):coinLef
 function addLoot(r){if(planning)return;let k=pick(['coin','coin','coin','coin','coin','half','half']);if(k==='coin'&&!canCoin()){if(rand()<0.7)return;k='half'}addPick(r,k)}
 const SLOTS=[-60,60,-180,180,-240,240,-90,90,-150,150,-210,210];
 function addPick(r,k){const i=r.slot++;r.pick.push({x:CX+SLOTS[i%12],y:CY+(i>=12?(i%2?-T:T):0),k})}
-function addChest(r,kind){const used=r.chests.map(c=>c.x);const x=[CX,CX-120,CX+120].find(v=>!used.includes(v))??CX;r.chests.push({x,y:CY,kind,open:false})}
+function addChest(r,kind,mim){const used=r.chests.map(c=>c.x);const x=[CX,CX-120,CX+120].find(v=>!used.includes(v))??CX;r.chests.push({x,y:CY,kind,open:false,...(mim?{mim}:{})})}
 function genFloor(){if(!daily){makeFloor();firstPic();return}genning=true;try{inDay('floor',makeFloor)}finally{genning=false}planFloor();firstPic()}
 /* The daily crypt: the relics that chests, veined rocks, cleared rooms and the boss of this floor will drop are chosen now, room by
    room, and kept in r.plan. Chosen when they drop, the same relic could turn up in another room for a player who took another way. */
@@ -204,6 +206,10 @@ function planFloor(){planning=true;
   r.chests.forEach((c,i)=>{c.id='c'+i;if(chestItem(r,c))keep(r,c.id,()=>placeItem(r,c.x,c.y))});
   for(const k of r.rocks)if(k.m&&roll(r,rockKey(k))>=0.95)keep(r,rockKey(k),()=>placeMystery(r,k.x+T/2,k.y+T/2));
   if(clearMystery(r))keep(r,'clear',()=>placeMystery(r,CX,CY-96));
+  // the chests that will turn up here (cleared room, veined rock) and are Mimics: the relic some of them give
+  const mim=key=>{const m=isMimic(r,key);if(m&&mimicItem(r,m))keep(r,m,()=>placeMystery(r,CX,CY))};
+  if(r.type==='normal'){const q=roll(r,'clear');if(q>=0.43&&q<0.52)mim('clear')}
+  for(const k of r.rocks)if(k.m){const q=roll(r,rockKey(k));if(q>=0.8&&q<0.95)mim(rockKey(k))}
   if(r.type==='boss'&&floorN<FINAL&&bossItem(r))keep(r,'boss',()=>placeItem(r,CX,CY-92,true))}
  planning=false;
  const fights=inDay('embers',()=>sift([...rooms.values()].filter(r=>r.type==='normal'||r.type==='boss')));for(const r of rooms.values())r.coins=0;
@@ -212,6 +218,8 @@ function planFloor(){planning=true;
 // chances asked twice in the daily: when the floor is planned and when the thing happens
 const rockKey=k=>'rock'+k.x+','+k.y,chestItem=(r,c)=>c.kind==='gold'||(c.kind==='silver'&&roll(r,'seal'+(c.id||''))<0.25);
 const clearMystery=r=>r.type==='normal'&&floorN>=2&&roll(r,'clearq')<0.04,bossItem=r=>roll(r,'bossq')<0.5;
+// Build 53: 16% of the brown chests are a Wax Mimic, from floor 2 on. The name of the Mimic (kept in chest.mim), or '' for an ordinary chest
+const isMimic=(r,key)=>floorN>=2&&roll(r,'mim'+key)<0.16?'mim'+key:'',mimicItem=(r,m)=>roll(r,m+'q')<0.35;
 // something drops a relic: the planned one in the daily crypt, a new one in a normal run
 function drop(r,key,live,x,y){if(!daily||!r.plan||!(key in r.plan)){live();return}const l=r.plan[key];delete r.plan[key];if(!l.length){addLoot(r);addLoot(r);return}
  if(x!==undefined&&l.length===1){l[0].x=x;l[0].y=y}r.items.push(...l)}
@@ -264,6 +272,19 @@ function makeFloor(){
 }
 
 /* ---------- entities ---------- */
+/* Build 53: the nine new small enemies. Health (s: the health step of the floor), size and the clocks they start with. What they do is in NEWAI */
+const NEWFOE={rat:s=>({r:10,hp:3.2*s,spd:128+floorN*3,face:1}),mimic:s=>({r:14,hp:11*s,jt:.2,st:1.2,opn:0}),draft:s=>({r:13,hp:5*s,st:rnd(1.4,2.6),blow:0,ba:0}),glass:s=>({r:14,hp:7*s,spd:52,ct:rnd(1.6,2.6),shut:0}),
+ mirror:s=>({r:12,hp:8*s,sc:0}),squib:s=>({r:12,hp:3*s,lit:0,wt:0,wa:rnd(0,6.28)}),toad:s=>({r:15,hp:9*s,jt:rnd(.8,1.6),air:0}),taper:s=>({r:12,hp:7*s}),gulper:s=>({r:15,hp:12*s,spd:46+floorN,fed:0,full:0,dz:0})};
+/* Who lives where: one list for each area, [who, how often, from which floor]. ONLY: at most so many in one room.
+   The Snuffer is not here: it comes first in some rooms, see fill(). The Mimic neither: it is a chest */
+const ROSTER=[[['bat',3],['slime',3],['spider',2],['skull',2],['rat',2],['ghost',2,2]],
+ [['draft',2.4],['rat',1.4],['charger',2],['spider',2],['ghost',1],['slime',1],['gloom',1],['eye',1,4]],
+ [['wisp',2],['glass',2],['eye',2],['mirror',1.4],['ghost',1],['bat',1],['skull',1]],
+ [['squib',2],['toad',2],['charger',1.4],['spider',1.4],['gloom',1],['eye',1],['rat',1]],
+ [['gulper',2],['taper',1.2],['toad',1],['wisp',1.2],['ghost',1.2],['squib',1],['draft',1],['charger',1]]];
+const ONLY={mirror:1,taper:1,wisp:2,draft:2,gulper:2,glass:3,eye:2,gloom:2};
+function pickFoe(have){const L=ROSTER[BIOMES.indexOf(CB)].filter(([k,,from])=>floorN>=(from||1)&&!(have.filter(o=>o.type===k).length>=ONLY[k]));
+ let q=rand()*L.reduce((a,o)=>a+o[1],0);for(const [k,often] of L)if((q-=often)<=0)return k;return L[0][0]}
 function mk(type,x,y,small){const s=1+0.35*(floorN-1);const e={type,x,y,t:rnd(0,6),flash:0,wake:0.6,vx:0,vy:0,n:0,small};
  if(type==='bat')Object.assign(e,{r:11,hp:3*s,spd:80+floorN*8});
  if(type==='slime')Object.assign(e,small?{r:10,hp:2.5*s,jt:rnd(0.2,0.6),wake:0.25}:{r:15,hp:7*s,jt:rnd(0.4,1.2)});
@@ -275,6 +296,7 @@ function mk(type,x,y,small){const s=1+0.35*(floorN-1);const e={type,x,y,t:rnd(0,
  if(type==='spider')Object.assign(e,{r:10,hp:3*s,jt:rnd(0.3,0.8),dt:0});
  if(type==='ghost')Object.assign(e,{r:13,hp:6*s,tt:rnd(1.5,2.5),app:0});
  if(type==='snuffer')Object.assign(e,{r:13,hp:7*s,spd:70+floorN*5,sn:0});
+ if(NEWFOE[type])Object.assign(e,NEWFOE[type](s));
  if(type==='boss')Object.assign(e,{r:38,hp:60+25*(floorN-1),ac:1.6,ch:0,wind:0,wake:0.9});
  e.mhp=e.hp;return e}
 /* Build 38: open floor? Inside the room, clear of rocks, cave walls and lava (with a margin r). */
@@ -291,21 +313,20 @@ const reachAt=(rm,x,y)=>reachable(rm).has(tileOf(x,y));
 function openNear(e,d){const a0=rnd(0,6.28);for(const k of [1,0.8,1.2,0.65,1.35])for(let i=0;i<16;i++){const a=a0+i*Math.PI/8,x=P.x+Math.cos(a)*d*k,y=P.y+Math.sin(a)*d*k;if(openAt(cur,x,y,e.r)&&reachAt(cur,x,y))return {x,y}}return null}
 /* safety net: an enemy that walks (or the slow Watcher) never stays in a pocket closed off by rocks.
    It moves to the nearest open tile the player can walk to. Flyers that chase you cross rocks freely and are left alone. */
-function unstick(e){if(e.type==='boss'||['bat','ghost','wisp'].includes(e.type))return;const k=tileOf(e.x,e.y);
+function unstick(e){if(e.type==='boss'||['bat','ghost','wisp','draft','mirror'].includes(e.type)||e.air>0)return;const k=tileOf(e.x,e.y);
  if(reachable(cur).has(k)||cur.rocks.some(r=>tileOf(r.x+T/2,r.y+T/2)===k))return;
  let best=null,bd=1e9;for(const t of reachable(cur)){const [c,w]=t.split(',').map(Number),x=T+c*T+T/2,y=T+w*T+T/2,d=Math.hypot(x-e.x,y-e.y)+(openAt(cur,x,y,e.r)?0:500);if(d<bd){bd=d;best={x,y}}}
  if(best){e.x=best.x;e.y=best.y}}
 function spawnRoom(r){inDay('en'+roomKey(r),()=>fill(r))}
-function fill(r){const n=ri(3,4)+Math.min(floorN-1,5),types=['bat','slime','spider','bat','slime','skull'];
- if(floorN>=2)types.push('skull','ghost','spider');if(floorN>=3)types.push('charger','charger','gloom');if(floorN>=4)types.push('eye','eye');if(floorN>=5)types.push('wisp');
+function fill(r){const n=ri(3,4)+Math.min(floorN-1,5);
  const champ=floorN>=3?Math.min(0.35,0.07*(floorN-2)):0;
  const part=k=>{if(SEED)SEED=Daily.stream(daily.day+'|'+floorN+'|'+roomKey(r)+k)};
  for(let i=0;i<n;i++){let x=CX,y=CY,ok=false,tr=0;part('p'+i);
   while(!ok&&tr++<80){x=rnd(T+30,W-T-30);y=rnd(T+30,H-T-30);ok=Math.hypot(x-P.x,y-P.y)>180&&openAt(r,x,y,22)&&reachAt(r,x,y)}
   if(!ok){let bd=-1;for(let c=0;c<13;c++)for(let w=0;w<7;w++){const tx=T+c*T+T/2,ty=T+w*T+T/2,dd=Math.hypot(tx-P.x,ty-P.y);if(dd>bd&&openAt(r,tx,ty,14)&&reachAt(r,tx,ty)){bd=dd;x=tx;y=ty}}}
   part('t'+i); // where it stands depends on your door (never next to you); what it is does not
-  let ty=i===0&&floorN>=3&&r.sconces.length&&rand()<0.45?'snuffer':pick(types);if(ty==='wisp'&&r.en.filter(o=>o.type==='wisp').length>=2)ty=pick(types.filter(t=>t!=='wisp'));const e=mk(ty,x,y);if(e.type!=='snuffer'&&rand()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}if(SEED){e.no=i;e.luck=rand()}r.en.push(e)}}
-function go(d){const nb=cur.doors[d];cur=nb;flk.dash=0;if(firstRoom){firstRoom=false;Ads.track('first_room_done')}if(cur.type==='secret')Ach.unlock('crack_in_wall');tears=[];eb=[];booms=[];glows=[];
+  const ty=i===0&&floorN>=3&&r.sconces.length&&rand()<0.45?'snuffer':pickFoe(r.en);const e=mk(ty,x,y);if(e.type!=='snuffer'&&rand()<champ){e.champ=true;e.hp*=2;e.mhp=e.hp;e.r+=3}if(SEED){e.no=i;e.luck=rand()}r.en.push(e)}}
+function go(d){const nb=cur.doors[d];cur=nb;flk.dash=0;if(firstRoom){firstRoom=false;Ads.track('first_room_done')}if(cur.type==='secret')Ach.unlock('crack_in_wall');tears=[];eb=[];booms=[];glows=[];fires=[];holes=[];
  if(d==='w'){P.x=W-T-P.r-6;P.y=CY}else if(d==='e'){P.x=T+P.r+6;P.y=CY}else if(d==='n'){P.y=H-T-P.r-6;P.x=CX}else{P.y=T+P.r+6;P.x=CX}
  fade=0.55;entry={x:P.x,y:P.y};
  if(!nb.visited){nb.visited=true;RS.rooms++;if(nb.type==='secret')banner={t:'Secret room',d:'Grab whatever you find',l:2};if(nb.type==='shop')banner={t:'Shop',d:'Walk over something to buy it',l:2.4};if(nb.type==='altar')banner={t:'Wax Altar',d:'Trade your own wax for power',l:2.6}}
@@ -338,7 +359,7 @@ function boss0(r){const k=r.boss;let list;Object.assign(RS.ach,{bossHurt:false,b
  banner={t:r.bossName,d:list.length>1?'Two of them this time':BOSS[k].d,l:2.6}}
 function tip(id,t,d){const seen=Save.get('tips')||[];if(seen.includes(id))return false;seen.push(id);Save.set('tips',seen);banner={t,d,l:3.6};return true}
 // the first room with enemies: there, and not in the first room, a player hears about the flicker
-const flickTip=()=>tip('flicker','Flicker',(Input.padOn?'Press A':Input.touchy?'Tap the smoke button':'Press Shift or Q')+' to dash through danger');
+const flickTip=()=>tip('flicker','Flicker',(Input.padOn?'Press A':Input.touchy?'Tap the smoke button':'Press F or Shift')+' to dash through danger');
 function roomTips(r){if(r.en.some(e=>e.type==='ghost')&&tip('shade','Shade','It can only be hurt in the light'))return true;
  if(r.en.some(e=>e.type==='snuffer')&&tip('snuffer','Snuffer','It puts out your torches. Stop it!'))return true;
  if(r.type==='altar')return tip('altar','Wax altar','Pay with your own wax: less life, less light');if(Object.keys(r.lk).length||r.chests.some(c=>c.kind!=='brown'&&!c.open))return tip('seal','Wax seal','Melt it with embers: walk into it');
@@ -376,7 +397,7 @@ function floorDone(){const A=RS.ach;if(floorN===1)Ach.unlock('first_flicker');if
 function bossBeaten(){const A=RS.ach,k=cur.boss;if(k==='warden'||k==='twin'||(k==='duo'&&cur.duo&&cur.duo.includes('warden')))Ach.add('wardenWins');
  if(!A.bossHurt)Ach.unlock('waxproof');if(!A.bossLit)Ach.unlock('night_owl');if(k==='eclipse'&&!A.eclipseBad)Ach.unlock('total_eclipse');if(k==='moth'&&!A.mothDive)Ach.unlock('moth_to_flame')}
 function nextFloor(){floorDone();if(daily)RS.d.f++;floorN++;Save.set('tutorial',1);if(!daily&&floorN>best){best=floorN;Save.set('bestFloor',best);}
- genFloor();P.x=CX;P.y=CY;flk.dash=0;entry={x:CX,y:CY};tears=[];eb=[];booms=[];glows=[];fade=1;floorBanner();floorStart();snd(300,0.6,'triangle',0.06);saveRun();if(!daily){Ads.track('floor_reached',floorN);if(!P.revived)Ads.prepareRewarded()}}
+ genFloor();P.x=CX;P.y=CY;flk.dash=0;entry={x:CX,y:CY};tears=[];eb=[];booms=[];glows=[];fires=[];holes=[];fade=1;floorBanner();floorStart();snd(300,0.6,'triangle',0.06);saveRun();if(!daily){Ads.track('floor_reached',floorN);if(!P.revived)Ads.prepareRewarded()}}
 function pushOut(o,k){const i=k.wall?0:4,x0=k.x+i,y0=k.y+i,x1=k.x+T-i,y1=k.y+T-i,cx=lim(o.x,x0,x1),cy=lim(o.y,y0,y1),dx=o.x-cx,dy=o.y-cy,d=Math.hypot(dx,dy);
  if(d>=o.r)return;
  if(d===0){const l=o.x-x0,r=x1-o.x,u=o.y-y0,b=y1-o.y,m=Math.min(l,r,u,b);if(m===l)o.x=x0-o.r;else if(m===r)o.x=x1+o.r;else if(m===u)o.y=y0-o.r;else o.y=y1+o.r}
@@ -405,17 +426,77 @@ function settleLoot(){const all=[...cur.pick,...cur.items,...cur.chests].filter(
 function kill(e){if(e.dead)return;
  if(e.kind==='devourer'&&!e.relit){e.relit=1;e.hp=e.mhp;e.inv=3;e.flash=0;eb=[];for(const q of cur.sconces)if(q.lit&&snuff(q))puff(q.x,q.y,'#5a3f98',14)
   cur.en=cur.en.filter(o=>o===e||o.type!=='gloom');cur.pick.push({x:Math.min(W-T-40,Math.max(T+40,2*CX-e.x)),y:Math.min(H-T-40,Math.max(T+40,2*CY-e.y+60)),k:'half'});banner={t:'The Hollow Wick rekindles',d:'It will not go out so easily. Hold on to your flame',l:3};shake=0.9;puff(e.x,e.y,'#2a1a3a',60);snd(55,1.4,'sawtooth',0.09);snd(40,1.6,'sine',0.08);return}e.dead=1;e.hp=0;RS.kills++;if(daily&&e.no!==undefined&&!(cur.ks||(cur.ks=[])).includes(e.no)){cur.ks.push(e.no);RS.d.k++} // points once each, also after Continue
- if(e.type==='snuffer'){Ach.add('snuffers');/* the light it stole bursts out of it */booms.push({x:e.x,y:e.y-8,l:0.35,R:80,warm:1});sparkBurst(e.x,e.y-8,30,['#ffe38a','#ffb12e','#ff8a3e','#fff2c0']);puff(e.x,e.y-4,'#ffb12e',12);shake=Math.max(shake,0.3);hitStop=0.1;Sound.hiss(0.35,0.1,2200);snd(880,0.35,'triangle',0.05);Input.rumble(90,0.35)}P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;
+ if(e.type==='snuffer'){Ach.add('snuffers');/* the light it stole bursts out of it */booms.push({x:e.x,y:e.y-8,l:0.35,R:80,warm:1});sparkBurst(e.x,e.y-8,30,['#ffe38a','#ffb12e','#ff8a3e','#fff2c0']);puff(e.x,e.y-4,'#ffb12e',12);shake=Math.max(shake,0.3);hitStop=0.1;Sound.hiss(0.35,0.1,2200);snd(880,0.35,'triangle',0.05);Input.rumble(90,0.35)}P.flareCd=Math.max(0,P.flareCd-1);if(e.type==='boss')RS.bosses++;if(e.hole)e.hole.gone=1;
+ for(let i=0;i<(e.got||0);i++)cur.pick.push({x:e.x+i*12-6,y:e.y,k:'coin',back:1}); // what a Rat stole: counted once already
  if(P.leech){P.kills++;if(P.kills%12===0&&P.hp<P.maxHp){P.hp++;puff(P.x,P.y,'#ff4d6d',10);snd(880,0.15,'sine',0.05)}}puff(e.x,e.y,ECOL[e.type],e.type==='boss'?50:18);snd(160,0.25,'sawtooth',0.05);
  if(e.type==='boss'){shake=0.6;for(let i=0;i<3;i++)if(canCoin())cur.pick.push({x:e.x+rnd(-30,30),y:e.y+rnd(-20,20),k:'coin'})}
  else if((e.champ||(daily?e.luck:Math.random())<0.3)&&canCoin())cur.pick.push({x:e.x,y:e.y,k:'coin'});
- if(e.type==='snuffer')cur.pick.push({x:e.x,y:e.y,k:'coin'});if(e.type==='slime'&&!e.small)for(const s of[-1,1]){const m=mk('slime',e.x+s*12,e.y,true);if(daily)m.luck=(e.luck*7+0.3*s+1)%1;cur.en.push(m)}}
+ if(e.type==='snuffer')cur.pick.push({x:e.x,y:e.y,k:'coin'});if(e.type==='slime'&&!e.small)for(const s of[-1,1]){const m=mk('slime',e.x+s*12,e.y,true);if(daily)m.luck=(e.luck*7+0.3*s+1)%1;cur.en.push(m)}
+ if(e.type==='mimic')mimicLoot(e);if(e.type==='squib')bang(e)}
 /* is this spot lit? your own flame, a burning torch, a flare, or a fully lit room */
 const roomLit=()=>cur.sconces.length>0&&cur.sconces.every(q=>q.lit);
 function lightAt(x,y){if(cur.sconces.length&&cur.sconces.every(q=>q.lit))return true;if(Math.hypot(x-P.x,y-P.y+12)<lightR()*0.62)return true;
  for(const q of cur.sconces)if(q.lit&&Math.hypot(x-q.x,y-q.y-12)<150)return true;for(const b of booms)if(Math.hypot(x-b.x,y-b.y)<200)return true;for(const g of glows)if(Math.hypot(x-g.x,y-g.y)<105*Math.min(1,g.t/0.6))return true;for(const b of cur.bombs)if(Math.hypot(x-b.x,y-b.y)<75)return true;return false}
 function damage(e,n){if(e.dead)return;if(e.inv>0){if(Math.random()<0.3)puff(e.x,e.y-10,'#fff2d8',3);return}const lt=e.type==='ghost'?lightAt(e.x,e.y):true;if(e.type==='ghost'&&!lt){if(!P.shadowEat){if(Math.random()<0.5)puff(e.x,e.y,'#2a2238',4);e.flash=0;return}n*=0.5}
- if(P.pact)n*=roomLit()?0.7:1.35;if(e.kind==='eclipse'&&!e.open){n*=0.15;RS.ach.eclipseBad=true;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
+ if(P.pact)n*=roomLit()?0.7:1.35;if(e.kind==='eclipse'&&!e.open){n*=0.15;RS.ach.eclipseBad=true;if(Math.random()<0.3)puff(e.x+rnd(-30,30),e.y+rnd(-30,30),'#b48cff',3)}if(e.shield>0)n*=0.35;if(e.shut)n*=0.25;if(e.type==='squib')lightFuse(e);e.hp-=n;e.flash=0.1;if(e.hp<=0)kill(e)}
+/* ---------- Build 53: what the nine new enemies do ----------
+   Everything here happens in a fight, so its chance is plain Math.random() also in the daily crypt (SEED is empty by then) */
+/* A brown chest that is a Mimic (chest.mim) stays a chest: it is saved, painted and stood on the floor like one, and keeps no door shut.
+   Come close or hit it, and it becomes an enemy. home: the chest it was, so that a run saved in between has the chest again */
+function wakeMimic(c){const {x,y,mim}=c;c.gone=true;const e=mk('mimic',x,y);Object.assign(e,{wake:0,opn:1.5,no:mim,home:{x,y,kind:'brown',open:false,mim}});cur.en.push(e);banner={t:'Wax Mimic',d:'That was no chest',l:2.2};snd(150,.4,'sawtooth',.07);return e}
+const mimics=(x,y,r)=>cur.chests.filter(c=>c.mim&&!c.gone&&Math.hypot(c.x-x,c.y-y)<r+16);
+function mimicLoot(e){const m=e.no;inDay('loot'+m+roomKey(cur),()=>{addLoot(cur);addLoot(cur);if(mimicItem(cur,m))drop(cur,m,()=>placeMystery(cur,e.x,e.y),e.x,e.y)})}
+function lightFuse(e){if(e.lit>0||e.dead)return;e.lit=1.5;snd(1400,.5,'sawtooth',.02);puff(e.x,e.y-20,'#ffe38a',8)}
+// a Squib never just dies, it goes off: on you, on every other enemy near it, on torches and sleeping Mimics
+function bang(e){booms.push({x:e.x,y:e.y,l:.35,R:64,warm:1});sparkBurst(e.x,e.y,34,['#ffe38a','#ffb12e','#ff6a3e','#fff2c0']);shake=Math.max(shake,.3);Sound.hiss(.4,.12,1300);snd(120,.35,'sawtooth',.07);
+ if(Math.hypot(P.x-e.x,P.y-e.y)<58+P.r){hitSrc=e;hurt(1)}
+ for(const o of [...cur.en])if(o!==e&&!o.dead&&!(o.app>0)&&Math.hypot(o.x-e.x,o.y-e.y)<82+o.r){if(o.type==='squib'){lightFuse(o);o.lit=Math.min(o.lit,.18)}else damage(o,7*(1+.35*(floorN-1)))}
+ for(const c of mimics(e.x,e.y,82))wakeMimic(c);for(const q of cur.sconces)if(Math.hypot(q.x-e.x,q.y-e.y)<90)lightSc(q)}
+/* A spark (b) or Tallow's swing (no b) reaches an enemy that has its own way with it. True: that was all, no damage and nothing else */
+function soaks(e,b){if(e.type==='squib'){lightFuse(e);puff(e.x,e.y-8,'#ffe38a',3);return true}
+ if(e.type==='gulper'&&!(e.dz>0)){if(e.full>0)return true;e.fed++;damage(e,(b?b.dmg:dmgNow())*.35);puff(e.x,e.y,'#ffb12e',3);snd(500+e.fed*60,.06,'sine',.03);if(e.fed>=6&&!e.dead){e.full=.75;snd(240,.7,'sine',.05)}return true}
+ if(e.type!=='glass'||!e.shut)return false;snd(1500,.08,'triangle',.03);if(!b){puff(e.x,e.y,'#dff8ff',5);return false} // a swing still hurts it, a little
+ puff(b.x,b.y,'#dff8ff',5);if(e.rf>now)return true;e.rf=now+.22; // as from a mirror: rb is who sent it back, dm what it does to the others
+ const l=Math.hypot(b.x-e.x,b.y-e.y)||1,X=(b.x-e.x)/l,Y=(b.y-e.y)/l,q=Math.min(0,2*(b.vx*X+b.vy*Y));shoot(e.x+X*(e.r+5),e.y+Y*(e.r+5),Math.atan2(b.vy-q*Y,b.vx-q*X),215,'#bff2ff');Object.assign(eb[eb.length-1],{by:e,rb:e,dm:b.dmg});return true}
+/* Where a Rat gets away: a hole in the wall far from you, never at a door or under a torch, and the way there from tile to tile around the rocks */
+function ratHole(e){const L=[],R=reachable(cur),mid=t=>{const [c,w]=t.split(',').map(Number);return {x:T+c*T+T/2,y:T+w*T+T/2}};
+ for(const w of [1,2,4]){L.push({t:'0,'+w,x:T+13,a:-Math.PI/2});L.push({t:'12,'+w,x:W-T-13,a:Math.PI/2})}for(const c of [2,3,4,8,9,10])L.push({t:c+',6',y:H-T-13,a:Math.PI});
+ const free=L.filter(o=>R.has(o.t)),all=(free.length?free:[...R].map(t=>({t,a:null}))).map(o=>({...mid(o.t),...o}));let h=null,m=-1;for(const o of all){const d=Math.hypot(o.x-P.x,o.y-P.y);if(d>m){m=d;h=o}}
+ const from=tileOf(e.x,e.y),next=new Map([[h.t,null]]),q=[h.t];while(q.length&&!next.has(from)){const t=q.shift(),[c,w]=t.split(',').map(Number);for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(c+i)+','+(w+j);if(R.has(k)&&!next.has(k)){next.set(k,t);q.push(k)}}}
+ e.way=[];for(let t=next.get(from);t&&t!==h.t;t=next.get(t))e.way.push(mid(t));e.hole={x:h.x,y:h.y,a:h.a,t:2};holes.push(e.hole)}
+// is this spot in the wind of a Draft? 0, or how strong
+function inWind(e,x,y,m=1){const c=Math.cos(e.ba),s=Math.sin(e.ba),X=x-e.x,Y=y-e.y,l=X*c+Y*s;return l>0&&l<280&&Math.abs(Y*c-X*s)<(24+l*.34)*m?1-l/360:0}
+// dx, dy: from it to you; d: how far; ux, uy: that way
+const NEWAI={
+ rat(e,dt,dx,dy,d,ux,uy){const run=(x,y,v)=>{e.x+=x*v*dt;e.y+=y*v*dt;e.face=x<0?-1:1};
+  if(e.hole){let to=e.way[0]||e.hole,X=to.x-e.x,Y=to.y-e.y,l=Math.hypot(X,Y)||1;e.ht=(e.ht||0)+dt;
+   if(e.way.length&&l<14){e.way.shift();return}
+   if((!e.way.length&&l<16)||e.ht>9){e.dig=(e.dig||0)+dt;if(Math.random()<dt*24)puff(e.x,e.y,'#8a7a6a',1);if(e.dig>.7){e.dead=1;e.hole.gone=1;puff(e.x,e.y,'#cbb594',10);snd(720,.12,'sine',.05);snd(480,.16,'sine',.05)}return} // gone, with your embers
+   const w=Math.sin(e.t*9)*.3;run(X/l-Y/l*w,Y/l+X/l*w,132)}
+  else if(e.fl>0){e.fl-=dt;const a=Math.atan2(-uy,-ux)+Math.sin(e.t*4)*.5;let x=Math.cos(a),y=Math.sin(a);if(e.x<T+e.r+3||e.x>W-T-e.r-3)y=e.y<CY?1:-1;if(e.y<T+e.r+3||e.y>H-T-e.r-3)x=e.x<CX?1:-1;run(x,y,170)}
+  else{const w=Math.sin(e.t*7)*.7,v=e.spd*(roomLit()?.8:1);run(ux-uy*w,uy+ux*w,v);
+   if(d<e.r+P.r+2&&P.inv<=0){const n=Math.min(P.coins,2);if(n){P.coins-=n;e.got=n;ratHole(e);snd(900,.1,'square',.03);puff(P.x,P.y-6,'#ffb12e',6)}else e.fl=1.2}}},
+ mimic(e,dt,dx,dy,d,ux,uy){if(e.opn>0){const was=e.opn;e.opn-=dt;if(was>1&&e.opn<=1){snd(210,.25,'sawtooth',.06);puff(e.x,e.y-8,'#f3e6cc',14);shake=Math.max(shake,.15)}return}
+  e.jt-=dt;e.st-=dt;if(e.jt<=0){e.vx=ux*290;e.vy=uy*290;e.jt=.85;snd(200,.08,'square',.03)}const f=Math.pow(.02,dt);e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=f;e.vy*=f;
+  if(e.st<=0){e.st=2.3;const a=Math.atan2(dy,dx);for(let i=-1;i<=1;i++)shoot(e.x,e.y,a+i*.3,150+floorN*8,'#ffb12e');snd(260,.15,'sawtooth',.04)}},
+ draft(e,dt,dx,dy,d,ux,uy){const k=d>185?1:d<135?-1:0,w=30*Math.sin(e.t*.7);e.x+=(ux*k*46-uy*w)*dt;e.y+=(uy*k*46+ux*w)*dt;
+  if(!(e.blow>0)){e.st-=dt;if(e.st<=.6&&!e.aim){e.aim=1;snd(300,.5,'sine',.03)}if(!e.aim)e.ba=Math.atan2(dy,dx);if(e.st<=0){e.blow=1.15;Sound.hiss(.9,.06,900)}return}
+  e.blow-=dt;const c=Math.cos(e.ba),s=Math.sin(e.ba),q=inWind(e,P.x,P.y);
+  if(q&&!P.fly&&!(flk.dash>0)){P.x=lim(P.x+c*190*q*dt,T+P.r,W-T-P.r);P.y=lim(P.y+s*190*q*dt,T+P.r,H-T-P.r);for(const k of cur.rocks)pushOut(P,k)}
+  for(const b of tears){const g=inWind(e,b.x,b.y);b.vx+=c*900*g*dt;b.vy+=s*900*g*dt}
+  for(const g of cur.sconces)if(g.lit&&inWind(e,g.x,g.y+12,.8)&&(e.sn=(e.sn||0)+dt)>.5){e.sn=0;if(snuff(g))puff(g.x,g.y-20,'#8a8090',12)}
+  if(e.blow<=0){e.aim=0;e.st=rnd(2.6,3.6)}},
+ glass(e,dt,dx,dy,d,ux,uy){e.ct-=dt;if(e.ct<=0){e.shut=e.shut?0:1;e.ct=e.shut?1.5:rnd(2,2.8);snd(e.shut?900:600,.1,'triangle',.03)}if(!e.shut){e.x+=ux*e.spd*dt;e.y+=uy*e.spd*dt;e.face=ux<0?-1:1}},
+ mirror(e,dt){const X=2*CX-P.x-e.x,Y=2*CY-P.y-e.y,l=Math.hypot(X,Y)||1,v=Math.min(l*6,P.spd*.92);e.x+=X/l*v*dt;e.y+=Y/l*v*dt;e.sc-=dt;if(shotT>0&&e.sc<=0){e.sc=Math.max(.5,P.rate*1.5);shoot(e.x,e.y-6,Math.atan2(-P.ay,-P.ax),190+floorN*6,'#7fb0ff')}},
+ squib(e,dt,dx,dy,d,ux,uy){if(e.lit>0){e.lit-=dt;const v=132+floorN*3;e.x+=ux*v*dt;e.y+=uy*v*dt;if(e.lit<=0||d<e.r+P.r+4)kill(e);return}
+  e.wt-=dt;if(e.wt<=0){e.wa=rnd(0,6.28);e.wt=rnd(.8,1.8)}e.x+=Math.cos(e.wa)*34*dt;e.y+=Math.sin(e.wa)*34*dt;if(d<96)lightFuse(e)},
+ toad(e,dt,dx,dy,d,ux,uy){if(e.air>0){e.air-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.air>0)return;
+   fires.push({x:e.x,y:e.y+8,r:30,t:3.4,by:e});for(let i=0;i<6;i++)shoot(e.x,e.y,i*Math.PI/3+e.t,118+floorN*5,'#ff9a3a');shake=Math.max(shake,.12);snd(90,.25,'square',.05);puff(e.x,e.y+8,'#ff8a3e',12);e.jt=rnd(1.4,2.1);return}
+  e.jt-=dt;if(e.jt>0)return;let l=Math.min(200,d);while(l>10&&!(openAt(cur,e.x+ux*l,e.y+uy*l,e.r)&&reachAt(cur,e.x+ux*l,e.y+uy*l)))l-=20;l=Math.max(0,l); // over rocks, never down onto one
+  e.air=.56;e.vx=ux*l/.56;e.vy=uy*l/.56;snd(330,.15,'triangle',.04)},
+ taper(e){for(const o of cur.en)if(!o.dead&&o.type!=='taper'&&o.type!=='boss'&&Math.hypot(o.x-e.x,o.y-e.y)<185)o.shield=.12},
+ gulper(e,dt,dx,dy,d,ux,uy){if(e.full>0){e.full-=dt;if(e.full<=0){for(let i=0;i<12;i++)shoot(e.x,e.y,i*Math.PI/6,150+floorN*5,'#ffb12e');snd(180,.4,'sawtooth',.06);puff(e.x,e.y,'#ffb12e',22);e.dz=1.8;e.fed=0}}
+  else if(e.dz>0)e.dz-=dt;else{e.x+=ux*e.spd*dt;e.y+=uy*e.spd*dt}}};
 /* Build 52: the flicker, for every hero. The flame goes out, a short dash the way you walk (or last walked), and nothing hurts meanwhile.
    It lives here and not in P, so none of it is ever saved with a run. Its smoke takes plain Math.random(), never the numbers of a daily crypt */
 const FLICK={dash:.17,speed:3.7*170,safe:.36,out:.55,dim:.34,quiet:.3,cool:3.5};
@@ -428,12 +509,12 @@ function flickTick(dt){if(flk.lit>0)flk.lit-=dt;if(flk.cd>0){flk.cd-=dt;if(flk.c
 let flareNo=-9;function placeBomb(){if(state!=='play'||adActive)return;if(P.flareCd>0){if(now-flareNo>0.25){flareNo=now;snd(170,0.06,'square',0.03);for(const id of['bomb','bombF']){const b=document.getElementById(id);if(b){b.classList.remove('deny','ready');void b.offsetWidth;b.classList.add('deny')}}}return}
  P.flareCd=P.flareMax;const m=Math.hypot(P.ax,P.ay)||1,tx=lim(P.x+P.ax/m*110,T+14,W-T-14),ty=lim(P.y+P.ay/m*110,T+14,H-T-14);
  cur.bombs.push({x:tx,y:ty,sx:P.x,sy:P.y-14,fly:0.3,t:1.0});snd(500,0.15,'triangle',0.04)}
-function explode(b){const R=P.blast?125:90;booms.push({x:b.x,y:b.y,l:0.35,R});glows.push({x:b.x,y:b.y,t:2.2,a:rnd(-0.7,0.7)});flashT=0.16;sparkBurst(b.x,b.y,40);shake=0.16;Sound.hiss(0.45,0.13,1600);snd(1500,0.3,'sine',0.045);snd(330,0.35,'triangle',0.05);Input.rumble(140,0.45);
+function explode(b){const R=P.blast?125:90;for(const c of mimics(b.x,b.y,R))wakeMimic(c);booms.push({x:b.x,y:b.y,l:0.35,R});glows.push({x:b.x,y:b.y,t:2.2,a:rnd(-0.7,0.7)});flashT=0.16;sparkBurst(b.x,b.y,40);shake=0.16;Sound.hiss(0.45,0.13,1600);snd(1500,0.3,'sine',0.045);snd(330,0.35,'triangle',0.05);Input.rumble(140,0.45);
  let fk=0;for(const e of cur.en)if(Math.hypot(e.x-b.x,e.y-b.y)<R+e.r&&!(e.app>0)){const was=e.dead;damage(e,P.blast?20:12);if(!was&&e.dead){fk++;if(e.type==='ghost')Ach.unlock('shadow_boxer')}}if(fk>=5)Ach.unlock('pyromaniac');
  cur.rocks=cur.rocks.filter(k=>{if(k.wall)return true;if(Math.hypot(k.x+T/2-b.x,k.y+T/2-b.y)<R+16){puff(k.x+T/2,k.y+T/2,'#6d6070',14);const kx=k.x+T/2,ky=k.y+T/2;
   if(k.m){puff(kx,ky,'#ffcc33',18);snd(1100,0.25,'triangle',0.05);inDay(rockKey(k)+roomKey(cur),()=>{const q=rand();
    if(q<0.4){for(let i=0;i<ri(2,3);i++)if(canCoin())cur.pick.push({x:kx+rnd(-12,12),y:ky+rnd(-10,10),k:'coin'})}
-   else if(q<0.65)cur.pick.push({x:kx,y:ky,k:'half'});else if(q<0.8)cur.pick.push({x:kx,y:ky,k:'half'});else if(q<0.95)cur.chests.push({x:kx,y:ky,kind:'brown',open:false});else drop(cur,rockKey(k),()=>placeMystery(cur,kx,ky))})}
+   else if(q<0.65)cur.pick.push({x:kx,y:ky,k:'half'});else if(q<0.8)cur.pick.push({x:kx,y:ky,k:'half'});else if(q<0.95){const m=isMimic(cur,rockKey(k));cur.chests.push({x:kx,y:ky,kind:'brown',open:false,...(m?{mim:m}:{})})}else drop(cur,rockKey(k),()=>placeMystery(cur,kx,ky))})}
   else if((daily?roll(cur,rockKey(k)):Math.random())<0.2&&canCoin())cur.pick.push({x:kx,y:ky,k:'coin'});return false}return true});
  for(const q of cur.sconces)if(Math.hypot(q.x-b.x,q.y-b.y)<R+20)lightSc(q);
  for(const d in cur.hid){if(dist(b,DOORC[d])<R+40){const nb=cur.doors[d];delete cur.hid[d];delete nb.hid[OPP[d]];puff(DOORC[d].x,DOORC[d].y,'#8a7a84',24);banner={t:'Secret door!',d:'Something was hidden behind the wall',l:2.2};setTimeout(()=>snd(660,0.5,'triangle',0.06),150)}}}
@@ -451,8 +532,9 @@ function snuff(q){if(P.capped){puff(q.x,q.y-20,'#9aa0aa',6);return false}q.lit=f
 function lightSc(q){if(q.lit)return;q.lit=true;Ach.add('torches');cur.litByMe=(cur.litByMe||0)+1;if(cur.type==='boss')RS.ach.bossLit=true;if(P.bearer){P.tbT=6;puff(P.x,P.y-16,'#ffcf5a',10)}puff(q.x,q.y,'#ffb12e',12);snd(880,0.2,'triangle',0.04);
  if(cur.sconces.every(o=>o.lit)&&!cur.allLit){cur.allLit=true;if(cur.litByMe>=cur.sconces.length)Ach.add('roomsLit');if((cur.type==='normal'||cur.type==='secret')&&canCoin())addPick(cur,'coin');hint('Room lit',P.pact?'Every torch is burning · your Dark Pact weakens':'Every torch is burning')}}
 function swing(a){const reach=40+28*P.range+(P.tr-6)*2,arc=P.multi>=5?1.75:P.multi===3?1.5:P.multi===2?1.2:0.95,cy=P.y-4;P.slash={a,l:0.16,reach,arc};
- const inArc=(x,y,extra)=>{const dx=x-P.x,dy=y-cy,d=Math.hypot(dx,dy);if(d>reach+extra)return false;let da=Math.atan2(dy,dx)-a;da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)<=arc||d<extra+P.r};
- let hit=false;for(const e of cur.en){if(e.dead||e.app>0||e.wake>0)continue;if(!inArc(e.x,e.y,e.r))continue;hit=true;damage(e,dmgNow());if(P.burn)e.burn=2;if(e.type!=='boss'){e.x+=Math.cos(a)*18;e.y+=Math.sin(a)*18}puff(e.x,e.y,'#ffd27a',6)}
+ shotT=.12;const inArc=(x,y,extra)=>{const dx=x-P.x,dy=y-cy,d=Math.hypot(dx,dy);if(d>reach+extra)return false;let da=Math.atan2(dy,dx)-a;da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)<=arc||d<extra+P.r};
+ let hit=false;for(const c of cur.chests)if(c.mim&&!c.gone&&inArc(c.x,c.y,14))wakeMimic(c);
+ for(const e of cur.en){if(e.dead||e.app>0||e.wake>0)continue;if(!inArc(e.x,e.y,e.r))continue;hit=true;if(!soaks(e)){damage(e,dmgNow());if(P.burn)e.burn=2}if(e.type!=='boss'){e.x+=Math.cos(a)*18;e.y+=Math.sin(a)*18}puff(e.x,e.y,'#ffd27a',6)}
  eb=eb.filter(b=>{if(!inArc(b.x,b.y,b.r))return true;puff(b.x,b.y,'#d59bff',4);return false});
  for(const q of cur.sconces)if(!q.lit&&inArc(q.x,q.y,16))lightSc(q);
  snd(hit?150:220,0.12,'sawtooth',0.04)}
@@ -530,7 +612,7 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
   if(k.timed){const per=spikePer(),was=(prevT+k.ph)%per,is=(spikeT+k.ph)%per;if(was<per-0.9&&is>=per-0.9&&Math.hypot(P.x-k.x-T/2,P.y-k.y-T/2)<260)snd(900,0.05,'square',0.03)}
   if(st!==2)continue;
   if(!P.fly&&P.x>k.x+8&&P.x<k.x+T-8&&P.y>k.y+8&&P.y<k.y+T-8)hurt(1);
-  for(const e of cur.en){if(e.dead||e.wake>0||['bat','ghost','wisp','eye','boss'].includes(e.type)||e.scd>0)continue;
+  for(const e of cur.en){if(e.dead||e.wake>0||['bat','ghost','wisp','eye','draft','mirror','boss'].includes(e.type)||e.air>0||e.scd>0)continue;
    if(e.x>k.x+4&&e.x<k.x+T-4&&e.y>k.y+4&&e.y<k.y+T-4){e.scd=0.6;damage(e,2+floorN*0.5);puff(e.x,e.y,'#c9c2cc',5)}}}
  if(P.x<T-16)return go('w');if(P.x>W-T+16)return go('e');if(P.y<T-16)return go('n');if(P.y>H-T+16)return go('s');
  // coloured locks
@@ -539,9 +621,9 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
   if(P.coins>=SEAL[c]){P.coins-=SEAL[c];Ach.add('seals');delete cur.lk[d];delete cur.doors[d].lk[OPP[d]];puff(DOORC[d].x,DOORC[d].y,'#c2283c',24);puff(DOORC[d].x,DOORC[d].y,'#ffb12e',12);snd(780,0.35,'triangle',0.06)}
   else hint('Sealed with wax','Melt the '+SEALNAME[c]+' with '+SEAL[c]+' embers')}
  // shooting
- P.cd-=dt;
+ P.cd-=dt;shotT-=dt;
  if(am>0.35){P.ax=ax/am;P.ay=ay/am;
-  if(P.cd<=0&&!(flk.out>FLICK.out-FLICK.quiet)){P.cd=again(P.cd,P.rate,dt);const base=Math.atan2(P.ay,P.ax);if(P.melee)swing(base);else{const offs=P.multi>=5?[-0.4,-0.2,0,0.2,0.4]:P.multi===3?[-0.2,0,0.2]:P.multi===2?[-0.09,0.09]:[0];
+  if(P.cd<=0&&!(flk.out>FLICK.out-FLICK.quiet)){P.cd=again(P.cd,P.rate,dt);shotT=.12;const base=Math.atan2(P.ay,P.ax);if(P.melee)swing(base);else{const offs=P.multi>=5?[-0.4,-0.2,0,0.2,0.4]:P.multi===3?[-0.2,0,0.2]:P.multi===2?[-0.09,0.09]:[0];
    for(const o of offs){const a=base+o;tears.push({x:P.x+Math.cos(a)*10,y:P.y-6+Math.sin(a)*10,vx:Math.cos(a)*P.ts+mx*P.spd*0.25,vy:Math.sin(a)*P.ts+my*P.spd*0.25,life:P.range,r:P.tr,dmg:dmgNow(),hits:P.pierce?new Set():null})}
    snd(720,0.07,'triangle',0.035)}}}
  else if(ma){P.ax=ma.x;P.ay=ma.y}else if(mx||my){P.ax=mx;P.ay=my}
@@ -552,12 +634,13 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
   const wall=b.x<T||b.x>W-T||b.y<T||b.y>H-T;
   if(wall&&P.bounce&&!b.bounced&&b.life>0){if(b.x<T||b.x>W-T)b.vx*=-1;if(b.y<T||b.y>H-T)b.vy*=-1;b.x=lim(b.x,T,W-T);b.y=lim(b.y,T,H-T);b.bounced=1;b.life+=0.15;puff(b.x,b.y,'#7fe0f0',4)}
   else if(b.life<=0||wall||cur.rocks.some(k=>inRock(b.x,b.y,k))){b.dead=1;puff(b.x,b.y,'#ffb12e',5);continue}
+  for(const c of cur.chests)if(c.mim&&!c.gone&&dist(b,c)<14+b.r){damage(wakeMimic(c),b.dmg);puff(b.x,b.y,'#ffd27a',4);b.dead=1}if(b.dead)continue;
   for(const e of cur.en){if(e.dead||(e.app>0)||(b.hits&&b.hits.has(e))||b.ign===e)continue;
-   if(dist(b,e)<e.r+b.r){damage(e,b.dmg);if(P.burn)e.burn=2;
+   if(dist(b,e)<e.r+b.r){if(soaks(e,b)){b.dead=1;break}damage(e,b.dmg);if(P.burn)e.burn=2;
     if(P.split&&!b.child){const a=Math.atan2(b.vy,b.vx),sp=Math.hypot(b.vx,b.vy);for(const o of[-0.7,0.7])tears.push({x:b.x,y:b.y,vx:Math.cos(a+o)*sp,vy:Math.sin(a+o)*sp,life:0.3,r:Math.max(3,b.r*0.7),dmg:b.dmg*0.5,hits:null,child:1,ign:e})}if(e.type!=='boss'){e.x+=b.vx*0.03;e.y+=b.vy*0.03}
     puff(b.x,b.y,'#ffd27a',4);snd(300,0.05,'square',0.025);if(b.hits)b.hits.add(e);else{b.dead=1;break}}}}
  tears=tears.filter(b=>!b.dead);
- for(const e of cur.en){if(e.dead)continue;foe=e;e.t+=dt;e.flash-=dt;if(e.mcd>0)e.mcd-=dt;if(e.scd>0)e.scd-=dt;
+ for(const e of cur.en){if(e.dead)continue;foe=e;e.t+=dt;e.flash-=dt;if(e.mcd>0)e.mcd-=dt;if(e.scd>0)e.scd-=dt;if(e.shield>0)e.shield-=dt;
   if(e.burn>0){e.burn-=dt;e.bt=(e.bt||0)-dt;if(e.bt<=0){e.bt=0.5;damage(e,0.6+P.dmg*0.15);puff(e.x,e.y-6,'#ff8a1e',3)}if(e.dead)continue}
   if(e.wake>0){e.wake-=dt;continue}
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
@@ -585,10 +668,13 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
   else if(e.type==='ghost'){e.tt-=dt;
    if(e.app>0){e.app-=dt;if(e.app<=0){for(let i=0;i<4;i++)shoot(e.x,e.y,i*Math.PI/2,150+floorN*10);snd(520,0.2,'sine',0.04)}}
    else{e.x+=ux*35*dt;e.y+=uy*35*dt;if(e.tt<=0){const q=openNear(e,170);if(q){e.x=q.x;e.y=q.y}e.app=0.7;e.tt=rnd(2.6,3.4)}}}
+  else if(NEWAI[e.type]){NEWAI[e.type](e,dt,dx,dy,d,ux,uy);if(e.dead)continue}
   else bossAI(e,dt,ux,uy);
-  for(const k of cur.rocks)if(k.wall||!['bat','ghost','wisp','eye'].includes(e.type))pushOut(e,k);unstick(e);
+  for(const k of cur.rocks)if(k.wall||!(['bat','ghost','wisp','eye','draft','mirror'].includes(e.type)||e.air>0))pushOut(e,k);unstick(e);
   e.x=lim(e.x,T+e.r,W-T-e.r);e.y=lim(e.y,T+e.r,H-T-e.r);
-  if(d<e.r+P.r*0.8&&!(e.app>0)){hitSrc=e;hurt(e.type==='boss'?(floorN<=2||e.kind==='devourer'?1:2):1)}}
+  if(d<e.r+P.r*0.8&&!(e.app>0)&&e.type!=='squib'&&!(e.air>0)&&!(e.opn>0)){ // a Squib only hurts when it goes off, a Toad not in the air, a Mimic not before it is open
+   hitSrc=e;hurt(e.type==='boss'?(floorN<=2||e.kind==='devourer'?1:2):1)}}
+ for(const f of fires){f.t-=dt;if(!P.fly&&Math.hypot(P.x-f.x,(P.y-f.y)*1.5)<f.r-6){shotBy=f.by;hurt(1)}}fires=fires.filter(f=>f.t>0);for(const h of holes)if(h.gone)h.t-=dt;holes=holes.filter(h=>h.t>0);
  flickTick(dt);P.flareCd=Math.max(0,P.flareCd-dt);for(const b of cur.bombs){if(b.fly>0)b.fly-=dt;b.t-=dt;if(b.t<=0){b.dead=1;explode(b)}}cur.bombs=cur.bombs.filter(b=>!b.dead);
  cur.en=cur.en.filter(e=>!e.dead);
  if(P.moths){P.mothA=(P.mothA||0)+3*dt;for(let i=0;i<P.moths;i++){const a=P.mothA+i*Math.PI,qx=P.x+Math.cos(a)*34,qy=P.y-6+Math.sin(a)*34;
@@ -597,14 +683,15 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
   cur.en=cur.en.filter(e=>!e.dead)}
  for(const b of eb){b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(b.x<T||b.x>W-T||b.y<T||b.y>H-T||cur.rocks.some(k=>inRock(b.x,b.y,k))){b.dead=1;puff(b.x,b.y,'#b46cff',4);continue}
+  if(b.rb){const o=cur.en.find(o=>o!==b.rb&&!o.dead&&!(o.app>0)&&!(o.wake>0)&&dist(b,o)<b.r+o.r);if(o){b.dead=1;damage(o,b.dm);puff(b.x,b.y,'#dff8ff',6);continue}} // sent back by a Glassback: it hits the others too
   if(dist(b,P)<b.r+P.r-2){b.dead=1;shotBy=b.by;hurt(1)}}
- eb=eb.filter(b=>!b.dead);
+ eb=eb.filter(b=>!b.dead);cur.en=cur.en.filter(e=>!e.dead);
  if(state!=='play')return;
  // room cleared
  if(cur.spawned&&!cur.cleared&&cur.en.length===0){cur.cleared=true;if(cur.type==='normal'||cur.type==='boss')RS.ach.cleared++;if(cur.type==='boss'){bossBeaten();if(daily)RS.d.b++}
   for(const k of cur.reward)addPick(cur,k);cur.reward=[];
   if(cur.type==='normal'){snd(520,0.3,'triangle',0.05);inDay('clear'+roomKey(cur),()=>{const q=rand();
-   if(q<0.25){const n=ri(1,3);for(let i=0;i<n;i++)if(canCoin())addPick(cur,'coin')}else if(q<0.33)addPick(cur,'half');else if(q<0.35)addPick(cur,'heart');else if(q<0.43){if(canCoin())addPick(cur,'coin')}else if(q<0.52)addChest(cur,'brown');if(clearMystery(cur))drop(cur,'clear',()=>placeMystery(cur,CX,CY-96))})}
+   if(q<0.25){const n=ri(1,3);for(let i=0;i<n;i++)if(canCoin())addPick(cur,'coin')}else if(q<0.33)addPick(cur,'half');else if(q<0.35)addPick(cur,'heart');else if(q<0.43){if(canCoin())addPick(cur,'coin')}else if(q<0.52)addChest(cur,'brown',isMimic(cur,'clear'));if(clearMystery(cur))drop(cur,'clear',()=>placeMystery(cur,CX,CY-96))})}
   if(cur.type==='boss'&&floorN>=FINAL){cur.won=2.8;eb=[];for(const q of cur.sconces)q.lit=true;banner={t:'The Hollow Wick falls',d:'The heart of the world begins to burn...',l:2.8};shake=0.8;snd(300,1.2,'triangle',0.08)}
   else if(cur.type==='boss'){cur.trap={t:1.2,armed:false};addPick(cur,'heart');if(bossItem(cur))drop(cur,'boss',()=>placeItem(cur,CX,CY-92,true));else inDay('bossloot',()=>{addLoot(cur);addLoot(cur)});eb=[];banner={t:'Victory!',d:'The trapdoor in the middle leads deeper',l:2.6};snd(520,0.6,'triangle',0.06)}
   saveRun()}
@@ -614,11 +701,12 @@ function update(dt){/* hit-stop: the world holds still for a moment when a speci
   if(P.magnet&&want&&d<150&&d>1){h.x+=(P.x-h.x)/d*240*dt;h.y+=(P.y-h.y)/d*240*dt}
   if(d>=P.r+10||!want)return true;
   if(h.k==='heart'||h.k==='half'){P.hp=Math.min(P.maxHp,P.hp+(h.k==='half'?1:2));snd(880,0.15,'sine',0.05);puff(h.x,h.y,'#ff4d6d',10)}
-  else if(h.k==='coin'){P.coins++;RS.embers++;snd(1200,0.08,'square',0.03)}
+  else if(h.k==='coin'){P.coins++;if(!h.back)RS.embers++;snd(1200,0.08,'square',0.03)}
   else if(h.k==='bomb'){P.bombs++;snd(400,0.12,'square',0.04)}
   else{const c=h.k.slice(4);P.keys[c]++;banner={t:(c==='gold'?'Gold':'Silver')+' key',d:'Opens the '+c+' lock on this floor',l:2.4};snd(990,0.3,'triangle',0.05);puff(h.x,h.y,KCOL[c],14)}
   return false});
- for(const c of cur.chests){if(c.open||dist(c,P)>=P.r+16)continue;
+ for(const c of cur.chests)if(c.mim&&!c.gone&&dist(c,P)<74)wakeMimic(c);
+ for(const c of cur.chests){if(c.open||c.gone||dist(c,P)>=P.r+16)continue;
   if(c.kind==='brown'||P.coins>=SEAL[c.kind]){if(c.kind!=='brown'){P.coins-=SEAL[c.kind];Ach.add('seals')}c.open=true;snd(700,0.3,'triangle',0.05);puff(c.x,c.y,c.kind==='brown'?'#c78a4a':KCOL[c.kind],16);loot(c)}
   else hint('Sealed chest','Melt the '+SEALNAME[c.kind]+' with '+SEAL[c.kind]+' embers')}
  cur.chests=cur.chests.filter(c=>!c.gone);
@@ -815,12 +903,21 @@ function drawEnemy(e){if(e.kind==='devourer')return;paintEnemy(e);blink(e)} // t
 function blink(e){if(!(e.flash>0)||e.wake>0)return;const R=reach(e,34),k=Look.k,n=Math.ceil(2*R*k);if(fc.width<n)fc.width=fc.height=n;const g=fc.getContext('2d'),old=ctx;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,fc.width,fc.height);g.setTransform(k,0,0,k,(R-e.x)*k,(R-e.y)*k);
  ctx=g;noShadow=true;try{paintEnemy(e)}finally{ctx=old;noShadow=false}g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#fff6e2';g.fillRect(0,0,n,n);ctx.globalAlpha=e.type==='boss'?.36:.78;ctx.drawImage(fc,0,0,n,n,e.x-R,e.y-R,n/k,n/k);ctx.globalAlpha=1}
 /* Build 52: the ten small enemies are painted by js/foes.js. Here is only what they are doing: where they look, and whether they are about to strike */
-function foeAim(e){if(e.look!==undefined)return e.look;if(e.type==='charger'&&e.ch>0)return Math.atan2(e.vy,e.vx);
+function foeAim(e){if(e.look!==undefined)return e.look;if(e.type==='charger'&&e.ch>0)return Math.atan2(e.vy,e.vx);if(e.face)return e.face<0?Math.PI:0;
  let q=P;if(e.type==='snuffer'){let m=1e9;for(const o of cur.sconces)if(o.lit){const d=Math.hypot(o.x-e.x,o.y-e.y);if(d<m){m=d;q=o}}} // its pole points at the nearest burning torch
  return Math.atan2(q.y-e.y,q.x-e.x)}
-function drawFoe(e){const k=e.r/Foes.R[e.type],shoots=e.type==='skull'||e.type==='eye';ctx.save();if(e.type==='ghost'&&e.app>0)ctx.globalAlpha*=.25+.6*(1-e.app/.7);
- ctx.translate(e.x,e.y);ctx.scale(k,k);
- Foes.draw(ctx,e.type,e.t,{a:foeAim(e),mad:shoots?lim(1-e.st/.5,0,1):e.ch>0?1:0,lit:e.type!=='ghost'||lightAt(e.x,e.y),small:!!e.small,flat:noShadow});ctx.restore()}
+const foeMad=e=>{switch(e.type){case 'skull':case 'eye':return lim(1-e.st/.5,0,1);case 'mimic':return e.opn>1?0:1;case 'draft':return e.blow>0?1:0;case 'squib':return e.lit>0?1:0;
+ case 'toad':return e.air>0?Math.sin(lim(1-e.air/.56,0,1)*Math.PI):0;case 'gulper':return e.full>0?1:Math.min(1,e.fed/6)*.6;default:return e.ch>0?1:0}};
+function drawFoe(e){const k=e.r/Foes.R[e.type];ctx.save();if(e.type==='ghost'&&e.app>0)ctx.globalAlpha*=.25+.6*(1-e.app/.7);
+ ctx.translate(e.x+(e.opn>1?Math.sin(now*60)*1.6:0),e.y);ctx.scale(k,k); // a Mimic shakes before it opens
+ Foes.draw(ctx,e.type,e.t,{a:foeAim(e),mad:foeMad(e),lit:e.type!=='ghost'||lightAt(e.x,e.y),small:!!e.small,got:e.got,shut:!!e.shut,flat:noShadow});ctx.restore();
+ if(e.dz>0&&!noShadow)Foes.stars(ctx,e.x,e.y-e.r-13,now,Math.min(1,e.dz*3))}
+// Build 53, on the floor under everyone: rat holes, fires, and the threads of a Black Taper
+function drawTraces(){for(const h of holes)if(h.a!==null)Foes.hole(ctx,h.a===Math.PI?h.x:h.x<CX?T-1:W-T+1,h.a===Math.PI?H-T+1:h.y,h.a);
+ for(const f of fires)Foes.blaze(ctx,f.x,f.y,f.r,Math.min(1,f.t*2),now);
+ drawThreads(true)}
+// a thread to someone in the light lies on the floor, one to someone in the dark is drawn over the darkness, or it would be lost
+function drawThreads(lit){for(const e of cur.en)if(e.type==='taper'&&!e.dead&&!(e.wake>0))for(const o of cur.en)if(o.shield>0&&lightAt(o.x,o.y)===lit)Foes.thread(ctx,e.x,e.y,o.x,o.y,o.r)}
 function paintEnemy(e){const x=e.x,y=e.y,t=e.t;const fire=()=>{const fl=Math.sin(now*24+x)*2;ctx.fillStyle='rgba(255,120,30,.85)';ctx.beginPath();ctx.ellipse(x,y-e.r-5,4,7+fl,0,0,7);ctx.fill();ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(x,y-e.r-3,2,3.5,0,0,7);ctx.fill()};if(e.burn>0&&e.type==='boss')fire();if(e.champ){const g=ctx.createRadialGradient(x,y,2,x,y,e.r+16);g.addColorStop(0,'rgba(255,60,60,.55)');g.addColorStop(1,'rgba(255,60,60,0)');ctx.fillStyle=g;ctx.fillRect(x-e.r-16,y-e.r-16,2*e.r+32,2*e.r+32)}ctx.globalAlpha=e.wake>0?0.35+0.65*(1-e.wake/0.9):1;
  if(e.type==='boss')drawBoss(e);else{drawFoe(e);if(e.burn>0)fire()} // on their heads: some are taller than their fire
  ctx.globalAlpha=1}
@@ -833,6 +930,7 @@ function warmLight(){const A=Look.area(CB.n),w=Math.ceil(MW/4),h=Math.ceil(MH/4)
  wx.setTransform(1,0,0,1,0,0);wx.clearRect(0,0,w,h);wx.setTransform(.25,0,0,.25,-MX/4,-MY/4);g(P.x,P.y-12,Math.min(330,lightR()*1.02),.76);for(const q of cur.sconces)if(q.lit)g(q.x,q.y+4,210,.54);for(const b of glows)g(b.x,b.y,150,.6);for(const l of cur.lava)g(l.x+T/2,l.y+T/2,70,.5);
  x0=lim(Math.floor((x0-MX)/4)-1,0,w);y0=lim(Math.floor((y0-MY)/4)-1,0,h);x1=lim(Math.ceil((x1-MX)/4)+1,0,w);y1=lim(Math.ceil((y1-MY)/4)+1,0,h);if(x1<=x0||y1<=y0)return;
  ctx.globalCompositeOperation='overlay';ctx.drawImage(wl,x0,y0,x1-x0,y1-y0,MX+x0*4,MY+y0*4,(x1-x0)*4,(y1-y0)*4);ctx.globalCompositeOperation='source-over'}
+const GLINT={gloom:'#ffffff',wisp:'#bff2ff',ghost:'#e8ddff',snuffer:'#ffd34a',rat:'#ffce7a',draft:'#bff5e4',glass:'#9fe4ff',mirror:'#8fbcff',toad:'#ffa04a',taper:'#b78aff',gulper:'#ffb12e',squib:'#ffd27a'}; // their eyes in the dark
 const lc=document.createElement('canvas'),lx=lc.getContext('2d');
 const lightR=()=>(70+(P.emberHeart&&P.hp<=2?10:Math.min(P.hp,10))*24)*(P.light||1)*(flk.out>0?FLICK.dim:1)*(1+0.03*Math.sin(now*9));
 /* Build 48: the darkness is painted at half the size of the canvas. It has only soft edges, so it looks the same and costs a quarter */
@@ -855,7 +953,8 @@ function drawDark(){const dw=Math.ceil(cv.width/2),dh=Math.ceil(cv.height/2);if(
  for(const g of glows)hole(g.x,g.y-4,(150+Math.sin(now*23+g.x)*8)*Math.min(1,g.t/0.6),0.9);
  for(const b of cur.bombs)hole(b.x,b.y,70,0.8);
  if(cur.trap)hole(CX,CY,60,0.6);if(cur.type==='shop')hole(CX,T+44,90,0.8);if(cur.type==='altar')hole(CX,CY,130,0.85);
- for(const e of cur.en){if(e.type==='wisp')hole(e.x,e.y,30,0.4);else if(e.kind==='molten')hole(e.x,e.y,170,0.9)}
+ for(const e of cur.en){if(e.type==='wisp')hole(e.x,e.y,30,0.4);else if(e.kind==='molten')hole(e.x,e.y,170,0.9);else if(e.type==='mirror'||e.type==='gulper'||e.lit>0)hole(e.x,e.y,44,0.6)}
+ for(const f of fires)hole(f.x,f.y,54,0.7*Math.min(1,f.t*2));
  if(CB.deco==='crystal')for(const k of cur.rocks)if(!k.wall)hole(k.x+T/2,k.y+T/2,30,0.16);
  L.globalCompositeOperation='source-over';
  const blob=(x,y,r,k)=>{const g=L.createRadialGradient(x,y,r*0.2,x,y,r);g.addColorStop(0,`rgba(${CB.dark},${k})`);g.addColorStop(1,`rgba(${CB.dark},0)`);L.fillStyle=g;L.fillRect(x-r,y-r,2*r,2*r)};
@@ -863,8 +962,8 @@ function drawDark(){const dw=Math.ceil(cv.width/2),dh=Math.ceil(cv.height/2);if(
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(lc,0,0,lc.width*2,lc.height*2);ctx.restore();warmLight();
  // what still shows in the dark: eye glints, the final boss, enemy shots
  const LR=lightR();
- for(const e of cur.en){if(e.wake>0||e.kind==='devourer')continue;const dd=Math.hypot(e.x-P.x,e.y-P.y),k=lim((dd-LR*0.55)/(LR*0.5),0,1);if(k<=0||lightAt(e.x,e.y))continue;
-  ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=e.type==='gloom'?'#ffffff':e.type==='wisp'?'#bff2ff':e.type==='ghost'?'#e8ddff':e.type==='snuffer'?'#ffd34a':'#ff4d6d';
+ for(const e of cur.en){if(e.wake>0||e.kind==='devourer'||e.shut||e.opn>1)continue;const dd=Math.hypot(e.x-P.x,e.y-P.y),k=lim((dd-LR*0.55)/(LR*0.5),0,1);if(k<=0||lightAt(e.x,e.y))continue;
+  ctx.globalAlpha=k*(e.app>0?0.2:0.85);const c=GLINT[e.type]||'#ff4d6d';
   if(e.kind==='warden'){const m=e.r/38*1.06;for(const i of[-1,1])circ(e.x+i*12*m,e.y-4.4*m,3.6*m,e.wind>0||e.ch>0?'#ff4330':'#ffb12e')} // in his own eyes
   else if(Bosses.R[e.kind]){const m=e.r/Bosses.R[e.kind];for(const [x,y,r] of Bosses.eyes(e.kind,e.t,e.eo||0))circ(e.x+x*m,e.y+y*m,r*m,c)}
   else{const m=e.r/Foes.R[e.type];for(const [x,y,r] of Foes.eyes(e.type,e.t,foeAim(e)))circ(e.x+x*m,e.y+y*m,Math.max(1.4,r*m),c)}ctx.globalAlpha=1}
@@ -879,6 +978,9 @@ function drawDark(){const dw=Math.ceil(cv.width/2),dh=Math.ceil(cv.height/2);if(
  for(const b of eb)glowDot(b.x,b.y,b.r,b.c||'#d59bff',b.c?b.c+'4d':'rgba(160,80,255,.3)')}
 /* charge warnings are drawn above the darkness: a warning you cannot see is not a warning */
 function drawTele(){if(P.nightEyes)for(const e of cur.en){if(e.dead||e.wake>0||lightAt(e.x,e.y))continue;ctx.strokeStyle='rgba(190,170,255,.45)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(e.x,e.y,e.r+3,0,7);ctx.stroke()}
+ for(const e of cur.en){if(e.dead||e.wake>0)continue;if(e.blow>0||e.aim){ctx.save();ctx.translate(e.x,e.y);Foes.wind(ctx,e.ba,e.blow>0,now);ctx.restore()}
+  if(e.lit>0){ctx.strokeStyle=`rgba(255,110,50,${.35+.3*Math.sin(now*30)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,60,0,7);ctx.stroke()}} // the wind of a Draft, and how far a lit Squib reaches
+ ctx.globalAlpha=.7;drawThreads(false);ctx.globalAlpha=1;
  for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;if(e.wind>0){const a=Math.atan2(P.y-e.y,P.x-e.x),len=Math.min(260,Math.hypot(P.x-e.x,P.y-e.y)+30),pu=0.35+0.3*Math.sin(now*24);
   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.fillStyle=`rgba(255,70,60,${pu*0.45})`;ctx.fillRect(e.r*0.6,-e.r*0.55,len-e.r*0.6,e.r*1.1);
   ctx.fillStyle=`rgba(255,120,90,${pu+0.2})`;ctx.beginPath();ctx.moveTo(len+14,0);ctx.lineTo(len-8,-16);ctx.lineTo(len-8,16);ctx.closePath();ctx.fill();ctx.restore()}}}
@@ -941,6 +1043,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07040a';ctx.fillRe
  for(const c of cur.chests)drawChest(c);for(const h of cur.pick)drawPick(h);{let nb=null,nd=110;for(const o of cur.items){const d=dist(o,P);if(d<nd){nd=d;nb=o}}for(const o of cur.items)drawItem(o,o===nb);
   if(cur.items.some(o=>o.g)){const g=cur.items.find(o=>o.g);LABELS.push([CX,g.y+52,'Choose one'])}}
  for(const b of cur.bombs)drawFlare(b);for(const g of glows)drawGlow(g);
+ drawTraces();
  const ents=[...cur.en.map(e=>({y:e.y,f:()=>drawEnemy(e)})),...(state==='title'&&ov.classList.contains('newp')?[]:[{y:P.y,f:drawPlayer}])].sort((a,b)=>a.y-b.y);for(const o of ents)o.f();
  drawSlash();drawMoths();
  for(const b of tears)glowDot(b.x,b.y,b.r,P.homing?'#b8ffd2':'#ffcf5a','rgba(255,160,40,.3)');
@@ -960,21 +1063,23 @@ function show(h){scn=null;document.body.classList.remove('titled');ov.classList.
 const menuSync=()=>{document.body.classList.toggle('menu',!ov.hidden);if(ov.hidden)document.body.classList.remove('titled')};menuSync();new MutationObserver(menuSync).observe(ov,{attributes:true,attributeFilter:['hidden']});
 function start(){leaveDaily();if(!Ach.heroOpen(CHARS[ci].id)){if(state==='title')renderPick();return}begin(isNew())}
 let firstRoom=false;
-function begin(first,relic){sendEnd();firstRoom=!!first&&!daily;if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS=newRS();taken=[];endBy=null;P=newPlayer(CHARS[ci]);flickReset();if(relic){relic.f(P);taken.push(relic.n);Ach.addTo('relics',relic.n)}genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun();if(!daily){Ads.track('run_start');Ads.prepareRewarded()}}
+function begin(first,relic){sendEnd();firstRoom=!!first&&!daily;if(NOFS)goFs();initAudio();quiet=false;entry={x:CX,y:CY};floorN=1;runT=0;RS=newRS();taken=[];endBy=null;P=newPlayer(CHARS[ci]);flickReset();if(relic){relic.f(P);taken.push(relic.n);Ach.addTo('relics',relic.n)}genFloor();if(first)snuffStart();tears=[];eb=[];parts=[];booms=[];glows=[];fires=[];holes=[];shake=0;hitStop=0;state='play';ov.hidden=true;floorBanner();fade=1;floorStart();saveRun();if(!daily){Ads.track('run_start');Ads.prepareRewarded()}}
 /* ---------- the run in progress: saved on its own, resumed from the title ----------
    Saved on entering a room, clearing it, a new floor, pause and when the page is hidden.
    If you left mid-fight you come back at that room's door and its enemies return in full.
    Dying or winning deletes it, so one run can only be played once. */
 const ROOMKEYS=['x','y','type','lk','hid','rocks','lava','spikes','sconces','en','pick','items','chests','shop','reward','trap','slot','spawned','visited','cleared','boss','duo','allLit','shape','bossMax','bossName','coins','ks']; // the last two, and plan: daily only
 function saveRun(){if(!P||!rooms||!cur||cur.won>0||(state!=='play'&&state!=='pause'))return;
- const fight=cur.en.length>0,rs=[];
+ /* Build 53: a Mimic that woke up is saved as the chest it was, and alone in a cleared room it does not bring the others back.
+    Embers in the mouth of a Rat are yours again, since the Rat starts over */
+ const mims=cur.en.filter(e=>e.home),fight=cur.en.length>mims.length||(mims.length>0&&!cur.cleared),rs=[];
  for(const r of rooms.values()){const o={};for(const k of ROOMKEYS)if(r[k]!==undefined)o[k]=r[k];
   o.doors={};for(const d in r.doors)o.doors[d]=r.doors[d].x+','+r.doors[d].y;
   o.items=r.items.map(i=>({...i,it:i.it.n}));o.shop=r.shop.map(w=>w.it?{...w,it:w.it.n}:w);
   if(r.plan){o.plan={};for(const k in r.plan)o.plan[k]=r.plan[k].map(i=>({...i,it:i.it.n}))}
   if(r===cur&&fight){o.en=[];o.spawned=false;o.cleared=false}else o.en=[];
-  rs.push(o)}
- const p={...P,slash:null,inv:0};if(fight){p.x=entry.x;p.y=entry.y}
+  if(r===cur&&mims.length)o.chests=[...r.chests.filter(c=>!c.gone),...mims.map(e=>e.home)];rs.push(o)}
+ const p={...P,slash:null,inv:0,coins:P.coins+cur.en.reduce((a,e)=>a+(e.got||0),0)};if(cur.en.length){p.x=entry.x;p.y=entry.y}
  try{(daily?Save.setDailyRun:Save.setRun)({...(daily?{day:daily.day}:{}),ci,floorN,runT,RS,taken,coinLeft,FL,spikeT,cur:cur.x+','+cur.y,entry,P:p,rooms:JSON.parse(JSON.stringify(rs))})}catch(e){}}
 function loadRun(){const d=daily?Save.getDailyRun():Save.getRun();if(!d)return false;
  try{const find=n=>ALLITEMS.find(i=>i.n===n);
@@ -985,7 +1090,7 @@ function loadRun(){const d=daily?Save.getDailyRun():Save.getRun();if(!d)return f
   for(const r of rooms.values()){const over=o=>o.it&&copies(o.it.n)>(o.it.max||1);
    for(const l of [r.items,r.shop])for(const o of [...l])if(over(o)){const it=(o.it.curse&&nextCurse())||nextItem();if(it)o.it=it;else l.splice(l.indexOf(o),1)}}
   cur=rooms.get(d.cur);if(!cur)throw 0;quiet=false;P=Object.assign(newPlayer(CHARS[ci]),d.P);flickReset();
-  buildBg();tears=[];eb=[];parts=[];booms=[];shake=0;hitStop=0;
+  buildBg();tears=[];eb=[];parts=[];booms=[];fires=[];holes=[];shake=0;hitStop=0;
   if(!cur.spawned){cur.spawned=true;if(cur.type==='normal')spawnRoom(cur);if(cur.type==='boss')spawnBoss(cur)}
   firstPic();return true}catch(e){if(daily)Save.clearDailyRun();else Save.clearRun();return false}}
 /* numbers for a portal's statistics (Ads.track: goes nowhere on itch, GitHub and CrazyGames).
@@ -1009,7 +1114,8 @@ const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const relicRow=()=>taken.length?`<div class="rl${taken.length>9?' many':''}" role="list" aria-label="Relics of this run">${taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span role="listitem" class="${it.curse?'cu':it.t?'tr':''}" data-n="${n}" data-d="${it.d||''}" aria-label="${n}: ${it.d||''}"><img src="${Icons.url(n)}" alt="" draggable="false"></span>`}).join('')}<div class="tip" hidden></div></div>`:'';
 const floorRow=()=>`<div class="way" role="img" aria-label="Floor ${floorN} of ${FINAL}. Best: floor ${best}">${Array.from({length:FINAL},(_,i)=>`<i class="${i<floorN?'on':''}${i+1===best?' b':''}"></i>`).join('')}</div>`;
 const runNumbers=()=>`<div class="st">${[[clock(runT),'Time'],[RS.kills,RS.kills===1?'Enemy':'Enemies'],[RS.rooms,RS.rooms===1?'Room':'Rooms'],[RS.bosses,RS.bosses===1?'Boss':'Bosses'],[RS.embers,RS.embers===1?'Ember':'Embers']].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join('')}</div>`;
-const FOES={bat:'An Ash Moth',slime:'A Wax Blob',spider:'A Soot Crawler',skull:'A Smoke Puffer',ghost:'A Shade',charger:'A Snuff Beetle',eye:'A Watcher',snuffer:'A Snuffer',wisp:'A Cold Wisp',gloom:'A Gloom'};
+const FOES={bat:'An Ash Moth',slime:'A Wax Blob',spider:'A Soot Crawler',skull:'A Smoke Puffer',ghost:'A Shade',charger:'A Snuff Beetle',eye:'A Watcher',snuffer:'A Snuffer',wisp:'A Cold Wisp',gloom:'A Gloom',
+ rat:'A Tallow Rat',mimic:'A Wax Mimic',draft:'A Draft',glass:'A Glassback',mirror:'Your Reflection',squib:'A Squib',toad:'A Cinder Toad',taper:'A Black Taper',gulper:'An Ember Gulper'};
 // the name of whoever gave the last hit, or '' when we do not know it: lava and spikes have no name
 const foeName=e=>!e?'':e.type==='boss'?(cur.boss==='twin'?'One of the Twin Wardens':(BOSS[e.kind]||{}).n||''):FOES[e.type]||'';
 const fellTo=()=>{const n=foeName(endBy);return n?`${n} snuffed you out in ${CB.n}.`:`${CHARS[ci].n} fell in ${CB.n}.`};
@@ -1029,7 +1135,7 @@ function over(note,again){if(RS.ach.cleared<3)Ach.unlock('burnt_out');if(floorN>
 /* rewarded: continue the same run once, on the same floor and room */
 /* Rekindle: half your wax, 2.5 s untouchable, shots cleared, bosses thrown back.
    The Hollow Wick (4 s) and the Molten Heart (2 s) are blinded by your new flame: no attacks, but you can hit them. */
-function rekindle(){endMin=null;Ads.track('rekindle');P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2.5;eb=[];state='play';ov.hidden=true;
+function rekindle(){endMin=null;Ads.track('rekindle');P.revived=true;P.hp=Math.max(2,Math.ceil(P.maxHp/2));P.inv=2.5;eb=[];fires=[];state='play';ov.hidden=true;
   for(const e of cur.en){if(e.type!=='boss'||e.dead)continue;let dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d<1){dx=0;dy=-1;d=1}
    if(d<260){const k=260/d;e.x=lim(P.x+dx*k,T+e.r,W-T-e.r);e.y=lim(P.y+dy*k,T+e.r,H-T-e.r);if(Math.hypot(e.x-P.x,e.y-P.y)<200){e.x=lim(2*CX-P.x,T+e.r,W-T-e.r);e.y=lim(2*CY-P.y,T+e.r,H-T-e.r)}}
    e.vx=0;e.vy=0;e.ch=0;e.wind=0;if(e.kind==='devourer')e.stun=4;if(e.kind==='molten')e.stun=2}
@@ -1041,12 +1147,16 @@ function retry(){Ads.showInterstitial(()=>{if(daily)startDaily();else start();se
 function titleAfterAd(){Ads.showInterstitial(()=>showTitle(),'title')}
 function statsHTML(){const items=taken.map(n=>{const it=ALLITEMS.find(i=>i.n===n)||{};return `<span class="${it.curse?'cu':it.t?'tr':''}"><img src="${Icons.url(n)}" alt="">${n}</span>`}).join('');
  return `<div class="pst"><span>Damage <b>${dmgNow().toFixed(1)}</b></span><span>Fire rate <b>${(1/P.rate).toFixed(1)}/s${P.multi>1?' ×'+P.multi:''}</b></span><span>Range <b>${Math.round(P.melee?40+28*P.range:P.range*P.ts)}</b></span><span>Speed <b>${Math.round(P.spd)}</b></span></div>${items?`<div class="pit">${items}</div>`:''}`}
+// Build 53: one short sentence for each of the nine new enemies
+const FOETIP={'Tallow Rat':'steals up to 2 embers and runs. Catch it to get them back.','Wax Mimic':'looks like a brown chest, until you come close or hit it.',Draft:'blows you back, bends your sparks and puts out torches.',Glassback:'closes its shell and sends your sparks back, at anyone.',
+ Reflection:'moves opposite to you and throws when you throw.',Squib:'lights up when you hit it or come near. Then run: it bursts.','Cinder Toad':'jumps, and leaves fire where it lands.','Black Taper':'shields those tied to it by a thread. Put it out first.','Ember Gulper':'swallows sparks and spits them out. Hit it while it sees stars.'};
 const HOWTO=()=>{const g=Input.padOn,t=!g&&Input.touchy;return `<h2>How to play</h2><ul class="howto">
 <li>${g?'<b>Move</b>: left stick · <b>Throw sparks</b>: right stick · <b>Flare</b>: RT or RB · <b>Pause</b>: Start · <b>Menus</b>: D-pad, A, B':`<b>Move</b>: ${t?'left stick':'WASD'} · <b>Throw sparks</b>: ${t?'right stick':'arrow keys, or aim with the mouse and hold the left button'} · <b>Flare</b>: ${t?'flare button':'Space, E or right click'} · <b>Pause</b>: ${t?'Pause':'P'}`}</li>
-<li><b>Flicker</b> (${g?'A':t?'smoke button':'Shift or Q'}): your flame goes out for a moment and you dash the way you move. Nothing can hurt you.</li>
+<li><b>Flicker</b> (${g?'A':t?'smoke button':'F or Shift'}): your flame goes out for a moment and you dash the way you move. Nothing can hurt you.</li>
 <li>Your <b>wax is your life and your light</b>. The less wax you have, the less you see.</li>
 <li>Hit <b>torches</b> to light them. Light every torch in a room and the dark lifts.</li>
 <li><b>Shades</b> can only be hurt in the light. <b>Snuffers</b> put your torches out.</li>
+<li>The other creatures of the crypt:<ul class="foes">${Object.entries(FOETIP).map(([n,d])=>`<li><b>${n}</b> ${d}</li>`).join('')}</ul></li>
 <li>A <b>flare</b> bursts into blinding light: it burns enemies, breaks rocks, lights torches and opens cracked walls, then keeps burning for a moment. Each enemy you defeat makes it recharge faster.</li>
 <li>Spend <b>embers</b> on wax seals and shops. A <b>Wax Altar</b> takes 3 wax for an item.</li>
 <li>Reach floor 10 and defeat <b>The Hollow Wick</b> to rekindle the heart of the world.</li></ul>
@@ -1192,7 +1302,7 @@ function pickChar(i){ci=i;Save.set('charIndex',ci);renderPick();snd(600,0.05,'tr
 /* Build 38: behind the title there is always a quiet, empty first room, never what is left of the last run */
 let quiet=false;
 function quietRoom(){floorN=1;taken=[];RS=newRS();P=newPlayer(CHARS[ci]);flickReset();genFloor();if(isNew())snuffStart();entry={x:CX,y:CY};
- tears=[];eb=[];parts=[];booms=[];glows=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
+ tears=[];eb=[];parts=[];booms=[];glows=[];fires=[];holes=[];banner=null;shake=0;hitStop=0;flashT=0;fade=0;quiet=true}
 /* Build 44: the title of a player who has not finished a run yet: name, story, one big Play, three small links */
 function newTitle(){if(!isNew())return;ov.querySelectorAll('.pick,.keys,.tk,.padk,.itchl,.copy,[data-a=fsplay],[data-a=daily]').forEach(e=>e.remove());ov.classList.add('newp');
  const c=document.createElement('div');c.className='slot';ov.append(c)} // the picture puts one big candle there
@@ -1277,8 +1387,8 @@ function heroPic(id,px,dark){px=Math.max(.5,Math.round(px*8)/8);const key=id+px+
  r={c:dark?Scene.dark(c,1.1*px):c,fl:dark?null:fl};if(heroPics.size>40)heroPics.clear();heroPics.set(key,r);return r}
 function putHero(c,id,x,y,s,q,dark){const p=heroPic(id,s*q,dark);c.drawImage(p.c,x-30*s,y-(52+FOOT[id])*s,60*s,70*s);if(p.fl)scn.live.push([x+p.fl[0]*s,y+p.fl[1]*s,p.fl[2]*s])}
 // the shape of whoever gave the last hit, big and dim behind the candle (a long horn or pole points aside, not into it). Painted from a copy, on its own canvas, without chance and without sparks
-function foeShape(c,x,y,size,q){const tall=endBy.kind==='devourer'?1:endBy.kind==='moth'?.4:0;y+=size*.36*tall;size*=1-.2*tall; // a high head or wide wings: all of it stays in the picture
- const e={...endBy,x:P.x,y:P.y-30,t:1.2,wind:0,ch:0,stun:0,inv:0,flash:0,burn:0,wake:0,app:0,champ:false,vx:0,vy:0,st:9,look:{charger:2.45,snuffer:2.9}[endBy.type]},R=reach(e,30),k=size/(e.type==='boss'?e.r:e.r*1.25),n=Math.ceil(2*R*k*q),o=document.createElement('canvas'),g=o.getContext('2d'),old=ctx,rnd0=Math.random,ps=parts;o.width=o.height=n;g.setTransform(k*q,0,0,k*q,(R-e.x)*k*q,(R-e.y)*k*q);
+function foeShape(c,x,y,size,q){const tall=endBy.kind==='devourer'?1:endBy.kind==='moth'?.4:['taper','mirror','squib'].includes(endBy.type)?(ov.classList.contains('pt')?1.3:.7):0;y+=size*.36*tall;size*=1-.2*tall; // a high head, wide wings or a flame on top: all of it stays in the picture
+ const e={...endBy,x:P.x,y:P.y-30,t:1.2,wind:0,ch:0,stun:0,inv:0,flash:0,burn:0,wake:0,app:0,champ:false,vx:0,vy:0,st:9,opn:0,blow:0,shut:0,air:0,fed:0,full:0,dz:0,got:0,shield:0,look:{charger:2.45,snuffer:2.9}[endBy.type]},R=reach(e,30),k=size/(e.type==='boss'?e.r:e.r*1.25),n=Math.ceil(2*R*k*q),o=document.createElement('canvas'),g=o.getContext('2d'),old=ctx,rnd0=Math.random,ps=parts;o.width=o.height=n;g.setTransform(k*q,0,0,k*q,(R-e.x)*k*q,(R-e.y)*k*q);
  const sc=cur.sconces,sp=Look.sprite;ctx=g;noShadow=true;parts=[];cur.sconces=[];Math.random=()=>.999;
  Look.sprite=(key,w,h,paint)=>{const z=document.createElement('canvas'),a=k*q*1.1;z.width=Math.ceil(w*a);z.height=Math.ceil(h*a);const t=z.getContext('2d');t.scale(a,a);t.translate(w/2,h/2);paint(t);return{c:z,w:z.width/a,h:z.height/a,x:w/2,y:h/2}}; // its stones as sharp as this size asks
  try{paintEnemy(e)}finally{ctx=old;noShadow=false;parts=ps;cur.sconces=sc;Math.random=rnd0;Look.sprite=sp}
