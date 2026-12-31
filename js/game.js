@@ -796,7 +796,7 @@ function drawBody(k,x,y,ax,ay){const FC=flameCol();
  else if(k==='tealight'){ctx.fillStyle='#9aa3ad';rr(x-12,y,24,12,3);ctx.fill();ctx.fillStyle='#c9d1d9';ctx.fillRect(x-12,y,24,3);ctx.fillStyle='#f3ead8';ctx.beginPath();ctx.ellipse(x,y+1,10,3.5,0,0,7);ctx.fill();eyes(7,4);wick(y+1);flame(x,y-11,0.8)}
  else{ctx.fillStyle='#f3e6cc';rr(x-10,y-8,20,22,5);ctx.fill();ctx.fillStyle='#dcc8a4';rr(x+3,y-8,5,12,2.5);ctx.fill();ctx.fillStyle='#fffaf0';ctx.fillRect(x-7,y-5,3,13);eyes(2,4);wick(y-8);flame(x,y-19,1)}}
 const PSC=1.2; // heroes are drawn 20% bigger; the hit circle (P.r) stays the same
-function drawPlayer(){const x=P.x,y=P.y;shadow(x,y+14,P.r*PSC);if(P.inv>Math.max(0,flk.out-FLICK.out+FLICK.safe)&&Math.floor(P.inv*14)%2)return; // a flicker protects too, but does not blink: the flame that went out says it
+function drawPlayer(){const x=P.x,y=P.y;shadow(x,y+14,P.r*PSC);if(P.inv>Math.max(0,flk.out-FLICK.out+FLICK.safe+.03)&&Math.floor(P.inv*14)%2)return; // a flicker protects too, but does not blink: the flame that went out says it
  const out=flk.out>0,wax=lim(P.hp/P.maxHp,0,1),melts=P.char==='candle';if(!out)Look.glow(ctx,x,y-20+(melts?14*(1-wax)*PSC:0),62,'255,180,75',.5);
  lean=0;for(const d in cur.hid){const C=DOORC[d],dx=C.x-x,dy=C.y-y,dd=Math.hypot(dx,dy);if(dd<230){const k=(1-dd/230)*1.1;lean+=dx/dd*k+Math.abs(dy/dd)*k*0.6*Math.sin(now*14)}}lean=lim(lean,-1,1);
  const fy=P.fly?-9+Math.sin(now*4)*2:0;if(P.fly&&Math.random()<0.25)parts.push({x:x+rnd(-8,8),y:y+10,vx:rnd(-8,8),vy:-12,l:0.6,ml:0.6,c:'rgba(210,200,220,.6)',s:3});
