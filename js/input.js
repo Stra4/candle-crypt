@@ -3,7 +3,7 @@
  *   Input.move()  -> {x, y}     where to walk   (WASD, left stick)
  *   Input.aim()   -> {x, y, m}  where to attack (arrow keys, right stick)
  * plus named one-shot actions the game listens to with Input.on(name, fn):
- *   'pause', 'bomb', 'confirm', 'left', 'right', 'blur'
+ *   'pause', 'bomb', 'flick', 'confirm', 'left', 'right', 'blur'
  *
  * Mouse: Input.mouse = {on, x, y, down}. While "on", the game aims at the cursor (x, y in canvas CSS
  * pixels), "down" means the left button is held (throw sparks) and the right button fires 'bomb'.
@@ -12,7 +12,7 @@
  *
  * Gamepad (standard mapping, polled every frame once a pad appears): the sticks write into
  * Input.sticks like the touch sticks do. Triggers and bumpers fire 'bomb', Start/Back 'pause',
- * A 'padA', B 'padB'; the D-pad (or a hard push of the left stick) fires 'left'/'right'/'up'/'down'
+ * A 'padA' (a button in a menu, the flicker in play), B 'padB'; the D-pad (or a hard push of the left stick) fires 'left'/'right'/'up'/'down'
  * for menus. Input.padOn says the pad was the last thing used; Input.rumble(ms, k) shakes it.
  *
  * Touch: two virtual joysticks. They can be fixed pads (Input.bindPad) and/or
@@ -38,6 +38,7 @@
   var ACTIONS = {
     pause: ['KeyP', 'Escape'],
     bomb: ['KeyE', 'Space'],
+    flick: ['ShiftLeft', 'ShiftRight', 'KeyQ'],
     confirm: ['Enter'],
     left: ['ArrowLeft', 'KeyA'],
     right: ['ArrowRight', 'KeyD']
