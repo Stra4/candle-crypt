@@ -38,7 +38,7 @@ def watcher(open_):
     r=ev("""(()=>{const O={};for(let f=1;f<=10;f++){floorN=f;CB=biome();P.x=CX;P.y=CY;let n=0,m=0;const N=[];for(let i=0;i<10000;i++)if(pickFoe([])==='eye')n++;for(let i=0;i<200;i++){const q={x:0,y:0,type:'normal',rocks:[],lava:[],spikes:[],sconces:[],en:[]};fill(q);N.push(q.en.length);m=Math.max(m,q.en.filter(e=>e.type==='eye').length)}O[f]=[n/10000,m,Math.min(...N),Math.max(...N)]}return O})()""")
     want={4:1/10.8,5:1.2/7.6,6:1.2/8.6,7:1/9.8,8:1/9.8};check('how often: as the weights say',all(abs(r[str(f)][0]-want.get(f,0))<.02 for f in range(1,11)),{f:r[f][0] for f in r})
     check('two in a room at the most, and as many enemies as before',all(r[str(f)][1]<=2 and r[str(f)][2:]==[3+min(f-1,5),4+min(f-1,5)] for f in range(1,11)),r)
-    check('build 55 or later, players see v1.4 test',int(g.get_attribute('#version','data-build'))>=55 and g.inner_text('#version')=='v1.4 test');g.context.close()
+    check('build 55 or later, players see v1.4',int(g.get_attribute('#version','data-build'))>=55 and g.inner_text('#version')=='v1.4');g.context.close()
 
 if __name__=='__main__':
     group(watcher);print(len(ok),'passed,',len(bad),'failed');sys.exit(1 if bad else 0)
