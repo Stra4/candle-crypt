@@ -53,7 +53,7 @@ def numbers(open_):
     r=ev("""(()=>{const O={},e=__room(9,'gulper');e.spd=0;e.hp=e.mhp=500;P.hp=P.maxHp=1e6;P.x=CX+200;for(let i=0;i<6;i++){__spark(e);__run(1/60)}const o=shoot,A=[];shoot=(x,y,a)=>A.push(a);let t=0;try{while(!(e.dz>0)&&t<3){__run(1/60);t+=1/60}let z=0;O.a=A.slice();while(e.dz>0&&z<5){__run(1/60);z+=1/60}O.z=z}finally{shoot=o}return O})()""")
     check('Gulper: 8 sparks, evenly around',len(r['a'])==8 and all(abs(b-a-0.7853982)<1e-6 for a,b in zip(r['a'],r['a'][1:])),r);check('Gulper: dizzy for 2.4 seconds',2.35<r['z']<2.45,r['z'])
     r=ev("""(()=>{floorN=5;const q=k=>{const e=mk(k,0,0);return [e.r,Math.round(e.hp/2.4*10)/10,e.spd||0]};return [q('wisp'),q('mirror'),q('gulper')]})()""");check('health, size and pace of the three have not moved',r==[[11,5,0],[12,8,0],[15,12,51]],r)
-    t=g.content();check('the page: Reflection from floor 6','<b>Reflection</b> from floor 6' in t);check('build 54 or later, players see v1.4 test',int(g.get_attribute('#version','data-build'))>=54 and g.inner_text('#version')=='v1.4 test');g.context.close()
+    t=g.content();check('the page: Reflection from floor 6','<b>Reflection</b> from floor 6' in t);check('build 54 or later, players see v1.4',int(g.get_attribute('#version','data-build'))>=54 and g.inner_text('#version')=='v1.4');g.context.close()
 
 def saves(open_):
     F=json.load(open(ROOT+'/tests/t54_run53.json'));g,ev=open_(run=F['run'],daily=F['daily'])
