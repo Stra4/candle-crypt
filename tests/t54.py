@@ -35,16 +35,16 @@ def group(k):
 def numbers(open_):
     g,ev=open_();ev("begin(false)")
     L=ev("[ROSTER,ONLY]")
-    check('the lists: only the three that were asked for have changed',L==[[[['bat',3],['slime',3],['spider',2],['skull',2],['rat',2],['ghost',2,2]],
+    check('the lists: only the three that were asked for have changed (and the Watcher of build 55)',L==[[[['bat',3],['slime',3],['spider',2],['skull',2],['rat',2],['ghost',2,2]],
       [['draft',2.4],['rat',1.4],['charger',2],['spider',2],['ghost',1],['slime',1],['gloom',1],['eye',1,4]],
-      [['wisp',1.4],['glass',2],['eye',2],['mirror',1,6],['ghost',1],['bat',1],['skull',1]],
+      [['wisp',1.4],['glass',2],['eye',1.2],['mirror',1,6],['ghost',1],['bat',1],['skull',1]],
       [['squib',2],['toad',2],['charger',1.4],['spider',1.4],['gloom',1],['eye',1],['rat',1]],
       [['gulper',1.4],['taper',1.2],['toad',1],['wisp',1.2],['ghost',1.2],['squib',1],['draft',1],['charger',1]]],{'mirror':1,'taper':1,'wisp':1,'draft':2,'gulper':1,'glass':3,'eye':2,'gloom':2}],L)
     r=ev("""(()=>{const O={};for(let f=1;f<=10;f++){const m={},first={},N=[];for(let i=0;i<400;i++){floorN=f;CB=biome();P.x=CX;P.y=CY;const q={x:0,y:0,type:'normal',rocks:[],lava:[],spikes:[],sconces:[],en:[]};fill(q);N.push(q.en.length);const h={};for(const e of q.en)h[e.type]=(h[e.type]||0)+1;for(const k in h)m[k]=Math.max(m[k]||0,h[k])}for(let i=0;i<8000;i++){const k=pickFoe([]);first[k]=(first[k]||0)+1/8000}O[f]=[m,first,Math.min(...N),Math.max(...N)]}return O})()""")
     check('as many enemies in a room as before',all(r[str(f)][2:]==[3+min(f-1,5),4+min(f-1,5)] for f in range(1,11)),{f:r[f][2:] for f in r})
     check('one Cold Wisp, one Ember Gulper, one Reflection in a room at the most',all(r[f][0].get(k,0)<=1 for f in r for k in('wisp','gulper','mirror')) and all(r[f][0].get('wisp')==1 for f in('5','6','9','10')) and all(r[f][0].get('gulper')==1 for f in('9','10')),{f:r[f][0] for f in r})
     check('Reflection from floor 6, not on 5','mirror' not in r['5'][1] and 'mirror' not in r['5'][0] and r['6'][0].get('mirror')==1)
-    want={('5','wisp'):1.4/8.4,('6','wisp'):1.4/9.4,('6','mirror'):1/9.4,('9','gulper'):1.4/9,('9','wisp'):1.2/9,('5','glass'):2/8.4};check('how often: as the weights say',all(abs(r[f][1][k]-w)<.02 for (f,k),w in want.items()),{f'{f} {k}':[round(r[f][1][k],3),round(w,3)] for (f,k),w in want.items()})
+    want={('5','wisp'):1.4/7.6,('6','wisp'):1.4/8.6,('6','mirror'):1/8.6,('9','gulper'):1.4/9,('9','wisp'):1.2/9,('5','glass'):2/7.6};check('how often: as the weights say',all(abs(r[f][1][k]-w)<.02 for (f,k),w in want.items()),{f'{f} {k}':[round(r[f][1][k],3),round(w,3)] for (f,k),w in want.items()})
     # ---- the Reflection throws less often, for every hero
     r=ev("""CHARS.map(h=>{const e=__room(6,'mirror');P=newPlayer(h);P.x=CX+150;P.y=CY+90;P.hp=P.maxHp=1e6;__run(1.5);const o=shoot,T=[];shoot=()=>T.push(now);try{for(let i=0;i<60*12;i++){P.ax=1;P.ay=0;shotT=.12;now+=1/60;update(1/60)}}finally{shoot=o}const G=T.slice(1).map((t,i)=>t-T[i]);return [h.id,P.rate,T.length,Math.min(...G)]})""")
     check('Reflection: at least 0.9 seconds between two sparks, 2.2 times your own pace if that is longer',all(n>2 and max(.9,q*2.2)-.001<=m<max(.9,q*2.2)+.04 for _,q,n,m in r),r)
@@ -53,7 +53,7 @@ def numbers(open_):
     r=ev("""(()=>{const O={},e=__room(9,'gulper');e.spd=0;e.hp=e.mhp=500;P.hp=P.maxHp=1e6;P.x=CX+200;for(let i=0;i<6;i++){__spark(e);__run(1/60)}const o=shoot,A=[];shoot=(x,y,a)=>A.push(a);let t=0;try{while(!(e.dz>0)&&t<3){__run(1/60);t+=1/60}let z=0;O.a=A.slice();while(e.dz>0&&z<5){__run(1/60);z+=1/60}O.z=z}finally{shoot=o}return O})()""")
     check('Gulper: 8 sparks, evenly around',len(r['a'])==8 and all(abs(b-a-0.7853982)<1e-6 for a,b in zip(r['a'],r['a'][1:])),r);check('Gulper: dizzy for 2.4 seconds',2.35<r['z']<2.45,r['z'])
     r=ev("""(()=>{floorN=5;const q=k=>{const e=mk(k,0,0);return [e.r,Math.round(e.hp/2.4*10)/10,e.spd||0]};return [q('wisp'),q('mirror'),q('gulper')]})()""");check('health, size and pace of the three have not moved',r==[[11,5,0],[12,8,0],[15,12,51]],r)
-    t=g.content();check('the page: Reflection from floor 6','<b>Reflection</b> from floor 6' in t);check('build 54, players see v1.4 test',g.get_attribute('#version','data-build')=='54' and g.inner_text('#version')=='v1.4 test');g.context.close()
+    t=g.content();check('the page: Reflection from floor 6','<b>Reflection</b> from floor 6' in t);check('build 54 or later, players see v1.4 test',int(g.get_attribute('#version','data-build'))>=54 and g.inner_text('#version')=='v1.4 test');g.context.close()
 
 def saves(open_):
     F=json.load(open(ROOT+'/tests/t54_run53.json'));g,ev=open_(run=F['run'],daily=F['daily'])

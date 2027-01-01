@@ -279,7 +279,7 @@ const NEWFOE={rat:s=>({r:10,hp:3.2*s,spd:128+floorN*3,face:1}),mimic:s=>({r:14,h
    The Snuffer is not here: it comes first in some rooms, see fill(). The Mimic neither: it is a chest */
 const ROSTER=[[['bat',3],['slime',3],['spider',2],['skull',2],['rat',2],['ghost',2,2]],
  [['draft',2.4],['rat',1.4],['charger',2],['spider',2],['ghost',1],['slime',1],['gloom',1],['eye',1,4]],
- [['wisp',1.4],['glass',2],['eye',2],['mirror',1,6],['ghost',1],['bat',1],['skull',1]],
+ [['wisp',1.4],['glass',2],['eye',1.2],['mirror',1,6],['ghost',1],['bat',1],['skull',1]],
  [['squib',2],['toad',2],['charger',1.4],['spider',1.4],['gloom',1],['eye',1],['rat',1]],
  [['gulper',1.4],['taper',1.2],['toad',1],['wisp',1.2],['ghost',1.2],['squib',1],['draft',1],['charger',1]]];
 const ONLY={mirror:1,taper:1,wisp:1,draft:2,gulper:1,glass:3,eye:2,gloom:2};
