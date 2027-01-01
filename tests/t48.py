@@ -1,5 +1,5 @@
-# Build 48: the new look (js/look.js, js/icons.js). Only pictures: the saves are those of build 47, the daily crypt that of build 53.
-#   T48_REF=1 BASE=http://localhost:PORT/ python3 tests/t48.py   prints the fingerprints of another build (measured on build 53)
+# Build 48: the new look (js/look.js, js/icons.js). Only pictures: the saves are those of build 47, the daily crypt that of build 55.
+#   T48_REF=1 BASE=http://localhost:PORT/ python3 tests/t48.py   prints the fingerprints of another build (measured on build 55)
 import os,sys,json,re,hashlib,subprocess,tempfile,zipfile,urllib.request
 os.environ['CC_NEW']='1'
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -43,13 +43,13 @@ with sync_playwright() as p:
         if save is not None:c.add_init_script(f"if(!localStorage.getItem('{SK}'))localStorage.setItem('{SK}',{json.dumps(json.dumps(save))})")
         g=c.new_page();g.on('pageerror',lambda e:errs.append(tag[0]+' '+str(e)));g.goto(GAME+q);g.wait_for_selector('#ov [data-a=start]');g.evaluate('document.fonts.ready');g.evaluate(SPY+"0");return g,lambda s:g.evaluate('s=>__ev(s)',s)
 
-    # ---------- the daily crypt is that of build 53 (new enemies) ----------
+    # ---------- the daily crypt is that of build 55 ----------
     REF=json.loads(open(HERE+'/t48_days.json').read()) if os.path.exists(HERE+'/t48_days.json') else {}
     got={}
     for day in DAYS:
         tag[0]=day;g,ev=open_(q='&day='+day);x=ev(f"eval({json.dumps(SIM)});__walk('first',10,0)");g.context.close();got[day]=[sha([x['hero'],x['first'],x['s']],8)]+[sha(x['out'][f'f{f}'],8) for f in range(1,11)]
     if os.environ.get('T48_REF'):print(json.dumps(got));b.close();sys.exit(0)
-    for day in DAYS:check(f'the crypt of {day}: ten floors as in build 53',got[day]==REF.get(day) and len(set(got[day]))==11,[i for i,(m,n) in enumerate(zip(got[day],REF.get(day) or [])) if m!=n])
+    for day in DAYS:check(f'the crypt of {day}: ten floors as in build 55',got[day]==REF.get(day) and len(set(got[day]))==11,[i for i,(m,n) in enumerate(zip(got[day],REF.get(day) or [])) if m!=n])
 
     # ---------- icons ----------
     tag[0]='icons';g,ev=open_()

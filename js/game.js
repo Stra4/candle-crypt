@@ -279,10 +279,10 @@ const NEWFOE={rat:s=>({r:10,hp:3.2*s,spd:128+floorN*3,face:1}),mimic:s=>({r:14,h
    The Snuffer is not here: it comes first in some rooms, see fill(). The Mimic neither: it is a chest */
 const ROSTER=[[['bat',3],['slime',3],['spider',2],['skull',2],['rat',2],['ghost',2,2]],
  [['draft',2.4],['rat',1.4],['charger',2],['spider',2],['ghost',1],['slime',1],['gloom',1],['eye',1,4]],
- [['wisp',2],['glass',2],['eye',2],['mirror',1.4],['ghost',1],['bat',1],['skull',1]],
+ [['wisp',1.4],['glass',2],['eye',1.2],['mirror',1,6],['ghost',1],['bat',1],['skull',1]],
  [['squib',2],['toad',2],['charger',1.4],['spider',1.4],['gloom',1],['eye',1],['rat',1]],
- [['gulper',2],['taper',1.2],['toad',1],['wisp',1.2],['ghost',1.2],['squib',1],['draft',1],['charger',1]]];
-const ONLY={mirror:1,taper:1,wisp:2,draft:2,gulper:2,glass:3,eye:2,gloom:2};
+ [['gulper',1.4],['taper',1.2],['toad',1],['wisp',1.2],['ghost',1.2],['squib',1],['draft',1],['charger',1]]];
+const ONLY={mirror:1,taper:1,wisp:1,draft:2,gulper:1,glass:3,eye:2,gloom:2};
 function pickFoe(have){const L=ROSTER[BIOMES.indexOf(CB)].filter(([k,,from])=>floorN>=(from||1)&&!(have.filter(o=>o.type===k).length>=ONLY[k]));
  let q=rand()*L.reduce((a,o)=>a+o[1],0);for(const [k,often] of L)if((q-=often)<=0)return k;return L[0][0]}
 function mk(type,x,y,small){const s=1+0.35*(floorN-1);const e={type,x,y,t:rnd(0,6),flash:0,wake:0.6,vx:0,vy:0,n:0,small};
@@ -487,7 +487,7 @@ const NEWAI={
   for(const g of cur.sconces)if(g.lit&&inWind(e,g.x,g.y+12,.8)&&(e.sn=(e.sn||0)+dt)>.5){e.sn=0;if(snuff(g))puff(g.x,g.y-20,'#8a8090',12)}
   if(e.blow<=0){e.aim=0;e.st=rnd(2.6,3.6)}},
  glass(e,dt,dx,dy,d,ux,uy){e.ct-=dt;if(e.ct<=0){e.shut=e.shut?0:1;e.ct=e.shut?1.5:rnd(2,2.8);snd(e.shut?900:600,.1,'triangle',.03)}if(!e.shut){e.x+=ux*e.spd*dt;e.y+=uy*e.spd*dt;e.face=ux<0?-1:1}},
- mirror(e,dt){const X=2*CX-P.x-e.x,Y=2*CY-P.y-e.y,l=Math.hypot(X,Y)||1,v=Math.min(l*6,P.spd*.92);e.x+=X/l*v*dt;e.y+=Y/l*v*dt;e.sc-=dt;if(shotT>0&&e.sc<=0){e.sc=Math.max(.5,P.rate*1.5);shoot(e.x,e.y-6,Math.atan2(-P.ay,-P.ax),190+floorN*6,'#7fb0ff')}},
+ mirror(e,dt){const X=2*CX-P.x-e.x,Y=2*CY-P.y-e.y,l=Math.hypot(X,Y)||1,v=Math.min(l*6,P.spd*.92);e.x+=X/l*v*dt;e.y+=Y/l*v*dt;e.sc-=dt;if(shotT>0&&e.sc<=0){e.sc=Math.max(.9,P.rate*2.2);shoot(e.x,e.y-6,Math.atan2(-P.ay,-P.ax),190+floorN*6,'#7fb0ff')}},
  squib(e,dt,dx,dy,d,ux,uy){if(e.lit>0){e.lit-=dt;const v=132+floorN*3;e.x+=ux*v*dt;e.y+=uy*v*dt;if(e.lit<=0||d<e.r+P.r+4)kill(e);return}
   e.wt-=dt;if(e.wt<=0){e.wa=rnd(0,6.28);e.wt=rnd(.8,1.8)}e.x+=Math.cos(e.wa)*34*dt;e.y+=Math.sin(e.wa)*34*dt;if(d<96)lightFuse(e)},
  toad(e,dt,dx,dy,d,ux,uy){if(e.air>0){e.air-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.air>0)return;
@@ -495,7 +495,7 @@ const NEWAI={
   e.jt-=dt;if(e.jt>0)return;let l=Math.min(200,d);while(l>10&&!(openAt(cur,e.x+ux*l,e.y+uy*l,e.r)&&reachAt(cur,e.x+ux*l,e.y+uy*l)))l-=20;l=Math.max(0,l); // over rocks, never down onto one
   e.air=.56;e.vx=ux*l/.56;e.vy=uy*l/.56;snd(330,.15,'triangle',.04)},
  taper(e){for(const o of cur.en)if(!o.dead&&o.type!=='taper'&&o.type!=='boss'&&Math.hypot(o.x-e.x,o.y-e.y)<185)o.shield=.12},
- gulper(e,dt,dx,dy,d,ux,uy){if(e.full>0){e.full-=dt;if(e.full<=0){for(let i=0;i<12;i++)shoot(e.x,e.y,i*Math.PI/6,150+floorN*5,'#ffb12e');snd(180,.4,'sawtooth',.06);puff(e.x,e.y,'#ffb12e',22);e.dz=1.8;e.fed=0}}
+ gulper(e,dt,dx,dy,d,ux,uy){if(e.full>0){e.full-=dt;if(e.full<=0){for(let i=0;i<8;i++)shoot(e.x,e.y,i*Math.PI/4,150+floorN*5,'#ffb12e');snd(180,.4,'sawtooth',.06);puff(e.x,e.y,'#ffb12e',22);e.dz=2.4;e.fed=0}}
   else if(e.dz>0)e.dz-=dt;else{e.x+=ux*e.spd*dt;e.y+=uy*e.spd*dt}}};
 /* Build 52: the flicker, for every hero. The flame goes out, a short dash the way you walk (or last walked), and nothing hurts meanwhile.
    It lives here and not in P, so none of it is ever saved with a run. Its smoke takes plain Math.random(), never the numbers of a daily crypt */
