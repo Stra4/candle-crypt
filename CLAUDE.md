@@ -87,7 +87,7 @@
   - Η κρύπτη της ημέρας άλλαξε ξανά: τα `t47` και `t48` συγκρίνουν πια με το build 54.
 - Build 55 (γράφει ακόμα «v1.4 test»): Watcher στους ορόφους 5 και 6 με βάρος 1,2 αντί για 2, μετά από 1.000 παρτίδες του build 54. Στις άλλες περιοχές μένει 1. Το t55 το ελέγχει. Η κρύπτη της ημέρας άλλαξε στους ορόφους 5 και 6: τα `t47` και `t48` συγκρίνουν πια με το build 55.
 - Build 56 (**v1.4**, η τελική για το itch): ίδιο παιχνίδι με το build 55, αλλάζει μόνο η έκδοση που βλέπουν οι παίκτες. Το t56 ελέγχει ότι οι αποθηκεύσεις του build 47 (`t56_save47.json`, φτιαγμένες από το ίδιο το build 47) ανοίγουν και συνεχίζουν.
-- **Το build 56 (v1.4) είναι στο `main` και στο GitHub Pages** από τις 01/01/2027. Στο itch.io είναι ακόμα το build 47.
+- **Το build 56 (v1.4) είναι στο `main` και στο GitHub Pages** από τις 01/01/2027, και στο itch.io από τις 02/01/2027.
   - **Σημεία επιστροφής** (δεν υπάρχουν tags): `9872849` = build 55 («v1.4 test»), `dd7e8ad` = build 53 («v1.4 test»), `9d51af3` = build 52 («v1.4 test»), `e8f273d` = build 51 («v1.3 test»), `4d9ad5d` = build 50, `652fe65` = build 47 (v1.2). Μόνο αν το πει ο δημιουργός, ποτέ force push.
   - Στο build 55: στο `main`, `git revert -m 1 0174f92`. Στο build 53: το ίδιο, και μετά `git revert -m 1 1900a57` (φεύγουν μαζί τα build 54 και 55). Στο build 52: και τα δύο, και μετά `git revert -m 1 06044ad`. Στο build 51: και τα τρία, και μετά `git revert -m 1 9cde16a`. Στο build 50: και τα τέσσερα, και μετά `git revert -m 1 46343d1`. Στο build 47: και τα πέντε, και μετά `git revert -m 1 4b864e4`. Αν το git σταματήσει στο `CLAUDE.md`, κράτα το σημερινό και συνέχισε· τα αρχεία του παιχνιδιού γυρίζουν μόνα τους.
 - Τα «?» relics έδωσαν κατάρα πιο συχνά από καλό item (35% κατάρα). Απόφαση: μένει όπως είναι προς το παρόν.
@@ -96,7 +96,7 @@
 - Το itch.io είναι διαφορετικό origin από το GitHub Pages, άρα τα localStorage saves ΔΕΝ μεταφέρονται αυτόματα. Γι' αυτό υπάρχει το "save code" (build 35): export στο GitHub, import στο itch.
 - Build 36: τα ?unlock=all, ?ads=test και ?ads=crazygames δουλεύουν μόνο σε localhost / 127.0.0.1 (τα χρειάζονται τα τεστ και η παραγωγή βίντεο), online αγνοούνται. Embed mode μέσα σε iframe, link Feedback, εμφάνιση έκδοσης («Build NN») στην αρχική, μικρό κουμπί Pause στο κινητό χωρίς full screen (στο build 37 το αντικατέστησε το Pause της ενιαίας διάταξης).
 - Πακέτο για το itch: `python3 tools/make_itch_zip.py` → `dist/candle-crypt-itch-bNN.zip` (το dist/ δεν μπαίνει στο git). Ρυθμίσεις itch: viewport 960×600, Fullscreen button, Mobile friendly (landscape).
-- **Στο itch.io (https://zengrovegames.itch.io/candle-crypt) είναι ανεβασμένο το build 47** (zip από το `main`, commit `92bad2c`, 29/12/2026).
+- **Στο itch.io (https://zengrovegames.itch.io/candle-crypt) είναι ανεβασμένο το build 56** (v1.4, zip από το `main`, commit `97beebd`, 02/01/2027). Το build 47 μένει κρυμμένο στο itch για επιστροφή.
 - Το itch.io **δεν** ενημερώνεται αυτόματα: το zip το ανεβάζει ο δημιουργός με το χέρι. Άλλαξε τη γραμμή «είναι ανεβασμένο το build …» **μόνο όταν ο δημιουργός επιβεβαιώσει** ότι ανέβασε νέο build, όχι όταν γίνεται merge ή φτιάχνεται zip.
 
 ## Κανόνες ασφαλείας
